@@ -16,6 +16,7 @@ namespace Samples.Blazor.App.Host
         /// <param name="services"></param>
         public void ConfigureServices(IServiceCollection services)
         {
+            services.AddHttpLogging(_ => { });
             //Add plugin assembly type to application part so that controllers in this assembly can be discovered by asp.net
             services.AddControllersWithViews();               
             services.AddRazorPages();
