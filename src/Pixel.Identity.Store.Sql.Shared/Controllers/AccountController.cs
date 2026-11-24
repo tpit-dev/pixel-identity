@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Pixel.Identity.Core;
+﻿using Pixel.Identity.Core;
 using Pixel.Identity.Core.Controllers;
 
 namespace Pixel.Identity.Store.Sql.Shared.Controllers

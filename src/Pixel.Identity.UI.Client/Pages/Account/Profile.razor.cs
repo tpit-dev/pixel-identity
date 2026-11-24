@@ -1,12 +1,11 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using MudBlazor;
 using Pixel.Identity.Shared.Models;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Account
 {
@@ -31,7 +30,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
 
         ChangeEmailModel changeEmailModel = new();
 
-        bool isEditingEmail = false;
+        bool isEditingEmail;
 
         /// <summary>
         /// Get the user details for logged in user and show user details.

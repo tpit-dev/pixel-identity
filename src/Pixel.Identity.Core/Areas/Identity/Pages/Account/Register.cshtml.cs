@@ -1,12 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
-using System.Text.Encodings.Web;
 
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {    
@@ -64,7 +63,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         {
             this.userManager = userManager;
             this.userStore = userStore;
-            this.emailStore = GetEmailStore();
+            emailStore = GetEmailStore();
             this.signInManager = signInManager;
             this.logger = logger;
             this.emailSender = emailSender;
@@ -98,7 +97,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                     var callbackUrl = Url.Page(
                         "/Account/ConfirmEmail",
                         pageHandler: null,
-                        values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
+                        values: new { area = "Identity", userId, code, returnUrl },
                         protocol: Request.Scheme);
 
                     await emailSender.SendEmailAsync(Input.Email, "Confirm your email",
@@ -106,13 +105,11 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 
                     if (userManager.Options.SignIn.RequireConfirmedAccount)
                     {
-                        return RedirectToPage("RegisterConfirmation", new { email = Input.Email, returnUrl = returnUrl });
+                        return RedirectToPage("RegisterConfirmation", new { email = Input.Email, returnUrl });
                     }
-                    else
-                    {
-                        await signInManager.SignInAsync(user, isPersistent: false);
-                        return LocalRedirect(returnUrl);
-                    }
+
+                    await signInManager.SignInAsync(user, isPersistent: false);
+                    return LocalRedirect(returnUrl);
                 }
                 foreach (var error in result.Errors)
                 {

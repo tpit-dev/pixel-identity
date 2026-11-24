@@ -1,5 +1,5 @@
-﻿using Pixel.Identity.Shared.ViewModels;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.Shared.Request
 {
@@ -15,8 +15,8 @@ namespace Pixel.Identity.Shared.Request
         }
         public RemoveUserRolesRequest(string userName, IEnumerable<UserRoleViewModel> rolesToRemove)
         {
-            this.UserName = userName;
-            this.RolesToRemove.AddRange(rolesToRemove);
+            UserName = userName;
+            RolesToRemove.AddRange(rolesToRemove);
         }
 
     }

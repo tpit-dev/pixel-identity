@@ -1,11 +1,12 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Roles
 {
@@ -29,7 +30,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
         private MudTable<UserRoleViewModel> rolesTable;
         private GetRolesRequest rolesRequest = new GetRolesRequest();
-        private bool resetCurrentPage = false;
+        private bool resetCurrentPage;
 
         /// <summary>
         /// Get roles from api endpoint for the current page of the data table
@@ -51,7 +52,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
                     TotalItems = sessionPage.ItemsCount
                 };
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SnackBar.Add($"Error while retrieving roles.{ex.Message}", Severity.Error);
             }
@@ -103,7 +104,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         async Task DeleteRoleAsync(UserRoleViewModel userRole)
         {
             bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!",
-                yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions() { FullWidth = true });
+                yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
                 var result = await Service.DeleteRoleAsync(userRole.RoleName);

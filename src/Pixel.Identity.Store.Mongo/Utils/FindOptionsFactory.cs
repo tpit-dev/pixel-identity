@@ -6,7 +6,7 @@ namespace Pixel.Identity.Store.Mongo.Utils
     {
         public static FindOptions<TItem> LimitTo<TItem>(int limit)
         {
-            return new FindOptions<TItem>()
+            return new FindOptions<TItem>
             {
                 Limit = limit,
             };

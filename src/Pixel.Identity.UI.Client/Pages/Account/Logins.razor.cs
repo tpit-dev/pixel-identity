@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Models;
 using Pixel.Identity.UI.Client.Services;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Account
 {
@@ -19,7 +19,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         public IExternalLoginsService ExternalLoginsService { get; set; }
 
 
-        bool hasLocalAccount = false;
+        bool hasLocalAccount;
         List<UserLoginInfo> externalLogins = new List<UserLoginInfo>(4);
 
 
@@ -27,7 +27,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         {
             hasLocalAccount = await AccountService.GetHasPasswordAsync();
             var userExternalLogins = await ExternalLoginsService.GetExternalLoginsAsync();          
-            this.externalLogins.AddRange(userExternalLogins);
+            externalLogins.AddRange(userExternalLogins);
             await base.OnInitializedAsync();
         }
 
@@ -37,7 +37,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
             if (result.IsSuccess)
             {
                 SnackBar.Add("External login removed successfully.", Severity.Success);
-                this.externalLogins.Remove(userLoginInfo);
+                externalLogins.Remove(userLoginInfo);
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>

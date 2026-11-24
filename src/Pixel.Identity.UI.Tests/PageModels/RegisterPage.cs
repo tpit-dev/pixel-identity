@@ -1,6 +1,6 @@
-﻿using Microsoft.Playwright;
-using System.Threading;
+﻿using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.PageModels
 {
@@ -24,7 +24,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public async Task GoToAsync()
         {           
             await page.ClickAsync("#registerPageLink");
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex(".*/Account/Register/*"), new PageWaitForURLOptions()
+            await page.WaitForURLAsync(new Regex(".*/Account/Register/*"), new PageWaitForURLOptions
             {
                 WaitUntil = WaitUntilState.NetworkIdle,
                 Timeout = 60000

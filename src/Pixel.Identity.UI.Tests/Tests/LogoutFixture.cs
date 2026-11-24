@@ -1,9 +1,9 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
 using Pixel.Identity.UI.Tests.PageModels;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Tests;
 
@@ -30,12 +30,12 @@ internal class LogoutFixture : PageTest
     [Test, Order(1)]
     public async Task Validate_That_Can_Sign_Out()
     {
-        var loginPage = new LoginPage(this.Page);      
+        var loginPage = new LoginPage(Page);      
         await loginPage.GoToAsync(baseUrl);
         await loginPage.LoginAsync(configuration["UserEmail"], configuration["UserSecret"], false);
-        var logoutPage = new LogoutPage(this.Page);
+        var logoutPage = new LogoutPage(Page);
         await logoutPage.LogoutAsync();
-        await Expect(this.Page.Locator("#loginPageLink")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#loginPageLink")).ToBeVisibleAsync();
     }
 
 }

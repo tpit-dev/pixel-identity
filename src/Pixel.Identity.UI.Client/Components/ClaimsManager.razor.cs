@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Components;
-using MudBlazor;
-using Pixel.Identity.Shared.ViewModels;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.UI.Client.Components
 {
@@ -28,7 +28,7 @@ namespace Pixel.Identity.UI.Client.Components
         private MudTable<ClaimViewModel> table;
 
 
-        private ClaimViewModel selectedClaim = null;
+        private ClaimViewModel selectedClaim;
         private ClaimViewModel elementBeforeEdit;
         private string searchString = "";
 
@@ -41,7 +41,7 @@ namespace Pixel.Identity.UI.Client.Components
 
         async Task UpdateItemAsync()
         {
-            var success = await this.OnUpdateItem(elementBeforeEdit, selectedClaim);
+            var success = await OnUpdateItem(elementBeforeEdit, selectedClaim);
             if(!success)
             {
                 ResetItemToOriginalValues(selectedClaim);

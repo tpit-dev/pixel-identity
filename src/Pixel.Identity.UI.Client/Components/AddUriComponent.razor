@@ -19,7 +19,7 @@
 
 @code {
 
-    string error = null;
+    string error;
     string uri = string.Empty;
 
     [CascadingParameter]
@@ -34,7 +34,7 @@
         {
             if(!ExistingUris.Any(u => u.Equals(result)))
             {
-                MudDialog.Close(DialogResult.Ok<Uri>(result));
+                MudDialog.Close(DialogResult.Ok(result));
                 return;
             }
             error = "Uri is already added.";

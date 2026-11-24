@@ -1,11 +1,11 @@
-﻿using Dawn;
+﻿using System.ComponentModel;
+using System.Security.Claims;
+using Dawn;
 using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Pixel.Identity.Store.Mongo.Extensions;
 using Pixel.Identity.Store.Mongo.Models;
-using System.ComponentModel;
-using System.Security.Claims;
 
 namespace Pixel.Identity.Store.Mongo.Stores
 {
@@ -39,7 +39,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         public ApplicationRoleStore(IMongoCollection<TRole> rolesCollection, IdentityErrorDescriber describer)
         {
             this.rolesCollection = rolesCollection;
-            this.ErrorDescriber = describer ?? new IdentityErrorDescriber();
+            ErrorDescriber = describer ?? new IdentityErrorDescriber();
         }  
 
         /// <inheritdoc/>  
@@ -193,7 +193,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// <returns>The role claim entity.</returns>
         protected virtual TRoleClaim CreateRoleClaim(TRole role, Claim claim)
         {            
-            var roleClaim = new TRoleClaim()
+            var roleClaim = new TRoleClaim
             {
                 RoleId = role.Id               
             };

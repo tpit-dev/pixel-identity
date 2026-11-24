@@ -1,8 +1,8 @@
-﻿using Pixel.Identity.Shared.Models;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
+using Pixel.Identity.Shared.Models;
 
 namespace Pixel.Identity.UI.Client.Services
 {
@@ -42,7 +42,7 @@ namespace Pixel.Identity.UI.Client.Services
         ///</inheritdoc>
         public async Task<IEnumerable<UserLoginInfo>> GetExternalLoginsAsync()
         {
-            return await httpClient.GetFromJsonAsync<IEnumerable<UserLoginInfo>>($"api/externallogins");
+            return await httpClient.GetFromJsonAsync<IEnumerable<UserLoginInfo>>("api/externallogins");
         }
 
         ///</inheritdoc>

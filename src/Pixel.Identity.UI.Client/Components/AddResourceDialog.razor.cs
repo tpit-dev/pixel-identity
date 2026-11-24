@@ -1,13 +1,13 @@
-using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
 
 namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddResourceDialog : ComponentBase
     {
-        string error = null;
+        string error;
         string resource = string.Empty;
 
         [CascadingParameter]
@@ -23,11 +23,10 @@ namespace Pixel.Identity.UI.Client.Components
         {
             if (!ExistingResources.Any(u => u.Equals(resource)))
             {
-                MudDialog.Close(DialogResult.Ok<string>(resource));
+                MudDialog.Close(DialogResult.Ok(resource));
                 return;
             }
             error = "Resource is already added.";
-            return;
         }
 
         /// <summary>

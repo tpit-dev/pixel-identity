@@ -36,8 +36,8 @@ internal class User
 
     public User(string email, string password)
     {
-        this.Email = email;
-        this.Password = password;
+        Email = email;
+        Password = password;
     }
 }
 

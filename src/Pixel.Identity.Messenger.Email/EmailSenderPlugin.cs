@@ -12,7 +12,7 @@ namespace Pixel.Identity.Messenger.Email
             var smtpOptions = new SmtpOptions();
             configuration.GetSection(SmtpOptions.Smtp).Bind(smtpOptions);
 
-            services.AddSingleton<SmtpOptions>(smtpOptions);
+            services.AddSingleton(smtpOptions);
             services.AddTransient<IEmailSender, EmailSender>();
         }
     }

@@ -1,6 +1,6 @@
-﻿using Pixel.Identity.Shared.ViewModels;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.Shared.Request
 {
@@ -36,8 +36,8 @@ namespace Pixel.Identity.Shared.Request
         /// <param name="claimToAdd"></param>
         public AddClaimRequest(string owner, ClaimViewModel claimToAdd)
         {
-            this.Owner = owner;
-            this.ClaimToAdd = claimToAdd;
+            Owner = owner;
+            ClaimToAdd = claimToAdd;
         }
     }
 }

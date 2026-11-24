@@ -1,16 +1,16 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddClaimDialog : ComponentBase
     {
-        string error = null;
+        string error;
         ClaimViewModel model = new ();
 
         [CascadingParameter]
@@ -38,7 +38,7 @@ namespace Pixel.Identity.UI.Client.Components
                     var result = await Service.AddClaimAsync(Owner, model);
                     if (result.IsSuccess)
                     {
-                        MudDialog.Close(DialogResult.Ok<ClaimViewModel>(model));
+                        MudDialog.Close(DialogResult.Ok(model));
                         return;
                     }
                     error = result.ToString();

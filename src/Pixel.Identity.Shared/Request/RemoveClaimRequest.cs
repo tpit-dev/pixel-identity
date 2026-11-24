@@ -1,6 +1,6 @@
-﻿using Pixel.Identity.Shared.ViewModels;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.Shared.Request
 {
@@ -35,8 +35,8 @@ namespace Pixel.Identity.Shared.Request
         /// <param name="claimToRemove"></param>
         public RemoveClaimRequest(string owner, ClaimViewModel claimToRemove)
         {
-            this.Owner = owner;
-            this.ClaimToRemove = claimToRemove;
+            Owner = owner;
+            ClaimToRemove = claimToRemove;
         }
     }
 }

@@ -31,7 +31,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
-        [HttpGet()]
+        [HttpGet]
         public abstract Task<PagedList<ScopeViewModel>> GetAll([FromQuery] GetScopesRequest request);
       
 
@@ -43,7 +43,7 @@ namespace Pixel.Identity.Core.Controllers
             return scope;
         }
 
-        [HttpPost()]
+        [HttpPost]
         public async Task<IActionResult> Create([FromBody] ScopeViewModel scope)
         {
             if (ModelState.IsValid)
@@ -55,7 +55,7 @@ namespace Pixel.Identity.Core.Controllers
             return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
         }
 
-        [HttpPut()]
+        [HttpPut]
         public async Task<IActionResult> Update([FromBody] ScopeViewModel scope)
         {
             if (ModelState.IsValid)
@@ -64,11 +64,11 @@ namespace Pixel.Identity.Core.Controllers
                 {
                     return BadRequest(new BadRequestResponse(new[] { "Missing Id on scope." }));
                 }
-                var existing = await this.scopeManager.FindByIdAsync(scope.Id);
+                var existing = await scopeManager.FindByIdAsync(scope.Id);
                 if (existing != null)
                 {
                     var openIdScopeDescriptor = mapper.Map<OpenIddictScopeDescriptor>(scope);
-                    await this.scopeManager.UpdateAsync(existing, openIdScopeDescriptor, CancellationToken.None);
+                    await scopeManager.UpdateAsync(existing, openIdScopeDescriptor, CancellationToken.None);
                     return Ok();
                 }
                 return NotFound(new NotFoundResponse($"Failed to find scope with Id : {scope.Id}"));

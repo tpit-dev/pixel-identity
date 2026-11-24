@@ -1,6 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using System.Threading.Tasks;
+using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Users;
 
@@ -17,8 +17,8 @@ internal class EditUserPage
     public EditUserPage(IPage page)
     {
         this.page = page;
-        this.dialogComponent = new DialogComponent(this.page);
-        this.claimsManager = new UserClaimsManagerComponent(this.page, this.dialogComponent);
+        dialogComponent = new DialogComponent(this.page);
+        claimsManager = new UserClaimsManagerComponent(this.page, dialogComponent);
     }
 
     /// <summary>
@@ -38,17 +38,17 @@ internal class EditUserPage
     /// <returns></returns>
     public async Task<bool> TryAddRole(string roleToAdd)
     {
-        await this.page.Locator("button#btnAddRole").ClickAsync();
-        var dialog = this.page.Locator("div[role='dialog']");
+        await page.Locator("button#btnAddRole").ClickAsync();
+        var dialog = page.Locator("div[role='dialog']");
         await dialog.Locator("input.mud-select-input").FillAsync(roleToAdd);
-        await this.page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions()
+        await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });       
-        var exists = (await this.page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
+        var exists = (await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
         if (exists)
         {
-            await this.page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
+            await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
             await dialog.Locator("button#btnAddRole").ClickAsync();           
             return await dialogComponent.EnsureSuccessAsync();           
         }
@@ -61,13 +61,13 @@ internal class EditUserPage
     /// <returns></returns>
     public async Task<bool> TryRemoveRole(string roleToRemove)
     {
-        int count = await this.page.Locator("div#rolesCollection div.mud-grid-item").CountAsync();
+        int count = await page.Locator("div#rolesCollection div.mud-grid-item").CountAsync();
         for (int i = 0; i < count; i++)
         {
-            var text = await this.page.Locator("div#rolesCollection div.mud-grid-item").Nth(i).InnerTextAsync();
+            var text = await page.Locator("div#rolesCollection div.mud-grid-item").Nth(i).InnerTextAsync();
             if (text.Trim().Equals(roleToRemove))
             {
-                var deleteButton = this.page.Locator("div#rolesCollection div.mud-grid-item button").Nth(i);
+                var deleteButton = page.Locator("div#rolesCollection div.mud-grid-item button").Nth(i);
                 await deleteButton.ClickAsync();               
                 return await dialogComponent.EnsureSuccessAsync();
             }
@@ -81,7 +81,7 @@ internal class EditUserPage
     /// <returns></returns>
     public async Task<bool> AddClaimAsync(string type, string value, bool includeInAccessToken, bool includeInIdentityToken)
     {
-       return await this.claimsManager.AddClaimAsync(type, value, includeInAccessToken, includeInIdentityToken);
+       return await claimsManager.AddClaimAsync(type, value, includeInAccessToken, includeInIdentityToken);
     }
 
     /// <summary>
@@ -90,6 +90,6 @@ internal class EditUserPage
     /// <returns>Number of claims deleted</returns>
     public async Task<int> DeleteClaimsAsync(string claimType, string claimValue)
     {
-        return await this.claimsManager.DeleteClaimsAsync(claimType, claimValue);
+        return await claimsManager.DeleteClaimsAsync(claimType, claimValue);
     }
 }

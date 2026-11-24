@@ -1,9 +1,9 @@
-﻿using Pixel.Identity.Shared.Models;
-using Pixel.Identity.Shared.Request;
-using Pixel.Identity.Shared.ViewModels;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
+using Pixel.Identity.Shared.Models;
+using Pixel.Identity.Shared.Request;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.UI.Client.Services
 {
@@ -58,7 +58,7 @@ namespace Pixel.Identity.UI.Client.Services
         public async Task<OperationResult> AddClaimAsync(string owner, ClaimViewModel claimToAdd)
         {
             var request = new AddClaimRequest(owner, claimToAdd);
-            var result = await httpClient.PostAsJsonAsync<AddClaimRequest>($"{GetEndPoint()}/add/claim", request);
+            var result = await httpClient.PostAsJsonAsync($"{GetEndPoint()}/add/claim", request);
             return await OperationResult.FromResponseAsync(result);
         }
 
@@ -66,7 +66,7 @@ namespace Pixel.Identity.UI.Client.Services
         public async Task<OperationResult> RemoveClaimAsync(string owner, ClaimViewModel claimToRemove)
         {
             var request = new RemoveClaimRequest(owner, claimToRemove);
-            var result = await httpClient.PostAsJsonAsync<RemoveClaimRequest>($"{GetEndPoint()}/delete/claim", request);
+            var result = await httpClient.PostAsJsonAsync($"{GetEndPoint()}/delete/claim", request);
             return await OperationResult.FromResponseAsync(result);
         }
 
@@ -75,7 +75,7 @@ namespace Pixel.Identity.UI.Client.Services
         public async Task<OperationResult> UpdateClaimAsync(string owner, ClaimViewModel original, ClaimViewModel modified)
         {
             var request = new UpdateClaimRequest(owner, original, modified);
-            var result = await httpClient.PostAsJsonAsync<UpdateClaimRequest>($"{GetEndPoint()}/update/claim", request);
+            var result = await httpClient.PostAsJsonAsync($"{GetEndPoint()}/update/claim", request);
             return await OperationResult.FromResponseAsync(result);
         }
     }
@@ -88,7 +88,7 @@ namespace Pixel.Identity.UI.Client.Services
 
         protected override string GetEndPoint()
         {
-            return $"api/users";
+            return "api/users";
         }
     }
 
@@ -100,7 +100,7 @@ namespace Pixel.Identity.UI.Client.Services
 
         protected override string GetEndPoint()
         {
-            return $"api/roles";
+            return "api/roles";
         }
     }
 }

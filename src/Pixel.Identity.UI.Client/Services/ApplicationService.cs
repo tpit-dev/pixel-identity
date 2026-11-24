@@ -1,12 +1,12 @@
-﻿using Microsoft.AspNetCore.WebUtilities;
+﻿using System.Collections.Generic;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.WebUtilities;
 using Pixel.Identity.Shared.Models;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
 using Pixel.Identity.Shared.ViewModels;
-using System.Collections.Generic;
-using System.Net.Http;
-using System.Net.Http.Json;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Services
 {
@@ -76,7 +76,7 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add("applicationFilter", request.ApplicationFilter);
             }
-            return await this.httpClient.GetFromJsonAsync<PagedList<ApplicationViewModel>>(QueryHelpers.AddQueryString("api/applications", queryStringParam));           
+            return await httpClient.GetFromJsonAsync<PagedList<ApplicationViewModel>>(QueryHelpers.AddQueryString("api/applications", queryStringParam));           
         }
 
         /// <inheritdoc/>
@@ -88,14 +88,14 @@ namespace Pixel.Identity.UI.Client.Services
         /// <inheritdoc/>
         public async Task<OperationResult> AddApplicationDescriptorAsync(ApplicationViewModel applicationDescriptor)
         {
-            var result = await httpClient.PostAsJsonAsync<ApplicationViewModel>("api/applications", applicationDescriptor);
+            var result = await httpClient.PostAsJsonAsync("api/applications", applicationDescriptor);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateApplicationDescriptorAsync(ApplicationViewModel applicationDescriptor)
         {
-            var result = await httpClient.PutAsJsonAsync<ApplicationViewModel>("api/applications", applicationDescriptor);
+            var result = await httpClient.PutAsJsonAsync("api/applications", applicationDescriptor);
             return await OperationResult.FromResponseAsync(result);
         }
 

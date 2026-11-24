@@ -1,6 +1,6 @@
-﻿using Microsoft.Playwright;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.ComponentModels;
 
@@ -27,7 +27,7 @@ internal abstract class ClaimsManagerComponent
     {
         this.page = page;
         this.dialogComponent = dialogComponent;
-        this.claimsTable = new TableComponent(page, page.Locator("#tblClaims"));
+        claimsTable = new TableComponent(page, page.Locator("#tblClaims"));
     }
 
     protected abstract string GetApiBasePath();  
@@ -89,7 +89,7 @@ internal abstract class ClaimsManagerComponent
         bool newIncludeInAccessToken, bool newIncludeInIdentityToken)
     {
         await claimsTable.SearchAsync(claimType);
-        var rows = await claimsTable.GetMatchingRowsAsync(async (row) =>
+        var rows = await claimsTable.GetMatchingRowsAsync(async row =>
         {
             bool isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
             bool isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
@@ -123,7 +123,7 @@ internal abstract class ClaimsManagerComponent
     public async Task<int> DeleteClaimsAsync(string claimType, string claimValue)
     {
         await claimsTable.SearchAsync(claimType);
-        var rows = await claimsTable.GetMatchingRowsAsync(async (row) =>
+        var rows = await claimsTable.GetMatchingRowsAsync(async row =>
         {
             bool isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
             bool isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
@@ -135,7 +135,7 @@ internal abstract class ClaimsManagerComponent
             {
                 await row.Locator("#btnDelete").ClickAsync();
             },
-            new PageRunAndWaitForRequestFinishedOptions()
+            new PageRunAndWaitForRequestFinishedOptions
             {
                 Predicate = request => request.Url.EndsWith($"{GetApiBasePath()}/delete/claim") && request.Method == "POST"
             });

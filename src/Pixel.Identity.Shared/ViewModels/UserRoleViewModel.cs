@@ -23,13 +23,13 @@ namespace Pixel.Identity.Shared.ViewModels
 
         public UserRoleViewModel(string roleName)
         {
-            this.RoleId = string.Empty;
-            this.RoleName = roleName;
+            RoleId = string.Empty;
+            RoleName = roleName;
         }
 
         public UserRoleViewModel(string roleId, string roleName) : this(roleName)
         {
-            this.RoleId = roleId;         
+            RoleId = roleId;         
         }
     }
 }

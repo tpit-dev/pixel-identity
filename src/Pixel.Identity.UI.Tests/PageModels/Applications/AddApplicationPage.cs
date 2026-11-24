@@ -1,7 +1,8 @@
-﻿using Microsoft.Playwright;
-using Pixel.Identity.UI.Tests.Helpers;
-using System.Linq;
+﻿using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Playwright;
+using Pixel.Identity.UI.Tests.Helpers;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Applications;
 
@@ -43,13 +44,13 @@ internal class AddApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task ApplyPreset(string preset)
     {
-        await this.page.Locator("input#cbPresets+div.mud-select-input").ClickAsync();
-        var count = await this.page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        await page.Locator("input#cbPresets+div.mud-select-input").ClickAsync();
+        var count = await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
         for (int i = 0; i < count; i++)
         {
-            if ((await this.page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(preset))
+            if ((await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(preset))
             {
-                await this.page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
                 break;
             }
         }
@@ -69,8 +70,8 @@ internal class AddApplicationPage : ApplicationPage
         switch (application.FromTemplate)
         {
             case "Authorization Code Flow":
-                await this.AddRedirectUri(application.RedirectUris);
-                await this.AddPostLogoutRedirectUri(application.PostLogoutRedirectUris);
+                await AddRedirectUri(application.RedirectUris);
+                await AddPostLogoutRedirectUri(application.PostLogoutRedirectUris);
                 break;
             case "Client Credentials Flow":
             case "Introspection":
@@ -121,22 +122,22 @@ internal class AddApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task Submit(bool hasClientSecret)
     {
-        await this.page.Locator("button[type='submit']").ClickAsync();
+        await page.Locator("button[type='submit']").ClickAsync();
         if (hasClientSecret)
         {
-            await this.page.Locator("div[role='dialog'] button").ClickAsync();
+            await page.Locator("div[role='dialog'] button").ClickAsync();
         }
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex(".*/applications/list"), new PageWaitForURLOptions()
+        await page.WaitForURLAsync(new Regex(".*/applications/list"), new PageWaitForURLOptions
         { 
                WaitUntil = WaitUntilState.NetworkIdle
         });
         //wait for the snackbar to show up
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions()
+        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
         await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions()
+        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
         {
             State = WaitForSelectorState.Detached,
             Timeout = 5000

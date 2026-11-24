@@ -40,7 +40,7 @@ namespace Pixel.Identity.Shared.Responses
     {
         public object Result { get; set; } = default!;
 
-        public OkResponse() : base()
+        public OkResponse()
         {
         }
 
@@ -54,19 +54,19 @@ namespace Pixel.Identity.Shared.Responses
     {
         public List<string> Errors { get; set; } = new List<string>();
 
-        public BadRequestResponse() : base()
+        public BadRequestResponse()
         {
         }
 
         public BadRequestResponse(IEnumerable<string> errors) : base(400, string.Empty)
         {
-            this.Errors.AddRange(errors);
+            Errors.AddRange(errors);
         }
     }
 
     public class NotFoundResponse : ResponseBase
     {
-        public NotFoundResponse() : base()
+        public NotFoundResponse()
         {
         }
 
@@ -88,7 +88,7 @@ namespace Pixel.Identity.Shared.Responses
         [JsonExtensionData]
         public IDictionary<string, object?> Extensions { get; } = new Dictionary<string, object?>(StringComparer.Ordinal);
 
-        public ProblemResponse() : base()
+        public ProblemResponse()
         {
         }
 

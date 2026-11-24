@@ -1,3 +1,7 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -16,10 +20,6 @@ using Pixel.Identity.Provider.Extensions;
 using Pixel.Identity.Shared;
 using Quartz;
 using Serilog;
-using System.IO;
-using System.Linq;
-using System;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Pixel.Identity.Provider
 {
@@ -67,7 +67,7 @@ namespace Pixel.Identity.Provider
             services.Configure<ForwardedHeadersOptions>(options =>
             {
                 options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-                options.KnownNetworks.Clear();
+                options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
             });
 
@@ -107,7 +107,7 @@ namespace Pixel.Identity.Provider
 
             services.AddPlugin<IServicePlugin>(pluginsOptions["EmailSender"].Single(), (p, s) => 
             {
-                p.ConfigureService(s, this.Configuration);
+                p.ConfigureService(s, Configuration);
             });
 
             var authenticationBuilder = services.AddAuthentication();
@@ -115,7 +115,7 @@ namespace Pixel.Identity.Provider
             {
                 services.AddPlugin<IExternalAuthProvider>(externalProvider, (p, s) =>
                 { 
-                    p.AddProvider(this.Configuration, authenticationBuilder); 
+                    p.AddProvider(Configuration, authenticationBuilder); 
                 });              
             }        
        
@@ -141,7 +141,6 @@ namespace Pixel.Identity.Provider
             if (env.IsDevelopment())
             {
                 app.UseExceptionHandler("/error-local-development");
-                app.UseWebAssemblyDebugging();
                 app.UseSwagger();
                 app.UseSwaggerUI(options =>
                 {
@@ -244,7 +243,7 @@ namespace Pixel.Identity.Provider
         private void ConfigureOpenIddict(IServiceCollection services, IDataStoreConfigurator configurator)
         {
             //Configure Identity will call services.AddIdentity which will AddAuthentication  
-            configurator.ConfigureIdentity(this.Configuration, services) 
+            configurator.ConfigureIdentity(Configuration, services) 
             .AddSignInManager()
             .AddDefaultTokenProviders();
 
@@ -325,7 +324,7 @@ namespace Pixel.Identity.Provider
                 // Register the ASP.NET Core host.
                 options.UseAspNetCore();
             });
-            configurator.ConfigureOpenIdDictStore(this.Configuration, openIdBuilder);
+            configurator.ConfigureOpenIdDictStore(Configuration, openIdBuilder);
         }
 
         /// <summary>
@@ -361,7 +360,7 @@ namespace Pixel.Identity.Provider
             using var buffer = new MemoryStream();
             stream.CopyTo(buffer);
 
-            return new X509Certificate2(
+            return X509CertificateLoader.LoadPkcs12(
                 buffer.ToArray(),
                 password,
                 X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet);

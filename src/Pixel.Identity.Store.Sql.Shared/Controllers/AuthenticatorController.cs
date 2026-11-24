@@ -1,8 +1,7 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
+﻿using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Pixel.Identity.Core.Controllers;
-using System.Text.Encodings.Web;
 
 namespace Pixel.Identity.Store.Sql.Shared.Controllers
 {

@@ -21,7 +21,7 @@ public class SqlConfigurator : IDataStoreConfigurator
         MapsterProfile.Configure(config);
 
         #if DEBUG
-        config.Compile(true);
+        config.Compile();
         #endif
 
         services.AddSingleton<IMapper>(new Mapper(config));

@@ -1,18 +1,18 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddRoleDialog : ComponentBase
     {
-        string error = null;
+        string error;
         UserRoleViewModel selectedOption;
 
         [CascadingParameter]
@@ -42,7 +42,7 @@ namespace Pixel.Identity.UI.Client.Components
                     var result = await RolesService.AssignRolesToUserAsync(Owner, new[] { selectedOption });
                     if (result.IsSuccess)
                     {
-                        MudDialog.Close(DialogResult.Ok<UserRoleViewModel>(selectedOption));
+                        MudDialog.Close(DialogResult.Ok(selectedOption));
                         return;
                     }
                     error = result.ToString();
@@ -67,7 +67,7 @@ namespace Pixel.Identity.UI.Client.Components
             // if text is null or empty, don't return values (drop-down will not open)
             if (string.IsNullOrEmpty(value))
                 return null;
-            var result = await RolesService.GetRolesAsync(new GetRolesRequest()
+            var result = await RolesService.GetRolesAsync(new GetRolesRequest
             {
                 CurrentPage = 1,
                 PageSize = 10,

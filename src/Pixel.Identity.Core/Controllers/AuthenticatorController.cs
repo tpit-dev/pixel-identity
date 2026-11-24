@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Pixel.Identity.Shared.Models;
 using Pixel.Identity.Shared.Responses;
-using System.Globalization;
-using System.Text;
-using System.Text.Encodings.Web;
 
 namespace Pixel.Identity.Core.Controllers
 {
@@ -57,7 +57,7 @@ namespace Pixel.Identity.Core.Controllers
         /// Get the details required for setting up authenticator for the user
         /// </summary>
         /// <returns></returns>
-        [HttpGet()]
+        [HttpGet]
         public async Task<IActionResult> GetUserAuthenticatorAndUri()
         {
             var user = await userManager.GetUserAsync(User);
@@ -68,7 +68,7 @@ namespace Pixel.Identity.Core.Controllers
 
             var sharedKeyAndQrCode = await LoadSharedKeyAndQrCodeUriAsync(user);
           
-            return Ok(new EnableAuthenticatorModel()
+            return Ok(new EnableAuthenticatorModel
             {
                 SharedKey = sharedKeyAndQrCode.Item1,
                 AuthenticatorUri = sharedKeyAndQrCode.Item2

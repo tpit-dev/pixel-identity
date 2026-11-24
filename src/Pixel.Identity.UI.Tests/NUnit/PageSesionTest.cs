@@ -1,7 +1,7 @@
-﻿using Microsoft.Playwright;
-using NUnit.Framework;
-using System;
+﻿using System;
 using System.Threading.Tasks;
+using Microsoft.Playwright;
+using NUnit.Framework;
 
 namespace Pixel.Identity.UI.Tests.NUnit;
 
@@ -42,8 +42,8 @@ internal class PageSesionTest
     [OneTimeTearDown]
     public async Task BrowserTearDown()
     {
-        await this.Context.CloseAsync().ConfigureAwait(false);
-        this.Browser = null;
+        await Context.CloseAsync().ConfigureAwait(false);
+        Browser = null;
     }
 
     public virtual BrowserNewContextOptions ContextOptions()

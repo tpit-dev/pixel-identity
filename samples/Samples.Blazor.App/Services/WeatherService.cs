@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Sample.Blazor.App;
-using System.Net.Http.Json;
 
 namespace Samples.Blazor.App.Services
 {

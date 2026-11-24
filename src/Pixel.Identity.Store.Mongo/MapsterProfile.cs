@@ -1,10 +1,10 @@
+using System.Security.Cryptography;
 using Mapster;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using OpenIddict.MongoDb.Models;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.Store.Mongo.Models;
-using System.Security.Cryptography;
 
 namespace Pixel.Identity.Store.Mongo;
 
@@ -19,17 +19,17 @@ public static class MapsterProfile
         // Type property as Obsolete with IsError = True. Mapster maps by matching source members, and
         // ApplicationViewModel has no Type member, so the obsolete property is never touched.
 
-        Func<ApplicationViewModel, JsonWebKeySet?> jsonWebKeySetMapper = (a) =>
+        Func<ApplicationViewModel, JsonWebKeySet> jsonWebKeySetMapper = viewModel =>
         {
-            if (!string.IsNullOrEmpty(a.JsonWebKeySet))
+            if (string.IsNullOrEmpty(viewModel.JsonWebKeySet))
+                return null;
+            
+            var jsonWebKey = JsonWebKeyConverter.ConvertFromECDsaSecurityKey(GetECDsaSigningKey(viewModel.JsonWebKeySet));
+            
+            return new JsonWebKeySet
             {
-                var jsonWebKey = JsonWebKeyConverter.ConvertFromECDsaSecurityKey(GetECDsaSigningKey(a.JsonWebKeySet));
-                return new JsonWebKeySet()
-                {
-                    Keys = { jsonWebKey }
-                };
-            }
-            return default;
+                Keys = { jsonWebKey }
+            };
         };
 
         config.NewConfig<ApplicationViewModel, OpenIddictApplicationDescriptor>()

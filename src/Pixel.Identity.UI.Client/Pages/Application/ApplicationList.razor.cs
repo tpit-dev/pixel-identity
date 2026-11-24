@@ -1,12 +1,12 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Application
 {
@@ -30,7 +30,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
         private MudTable<ApplicationViewModel> applicationsTable;
         private GetApplicationsRequest applicationsRequest = new GetApplicationsRequest();
-        private bool resetCurrentPage = false;
+        private bool resetCurrentPage;
 
         /// <summary>
         /// Get roles from api endpoint for the current page of the data table
@@ -83,7 +83,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// </summary>
         void AddNewApplication()
         {
-            Navigator.NavigateTo($"applications/new");
+            Navigator.NavigateTo("applications/new");
         }
 
         /// <summary>
@@ -103,7 +103,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         async Task DeleteApplicationAsync(ApplicationViewModel application)
         {
             bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!",
-                yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions() { FullWidth = true });
+                yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
                 var result = await Service.DeleteApplicationDescriptorAsync(application);

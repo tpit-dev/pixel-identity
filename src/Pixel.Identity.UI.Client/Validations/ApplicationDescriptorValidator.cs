@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using OpenIddict.Abstractions;
 using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.UI.Client.Validations
@@ -26,7 +27,7 @@ namespace Pixel.Identity.UI.Client.Validations
             //PostLogoutRedirectUris are required for Authorization code flow
             RuleFor(x => x.PostLogoutRedirectUris).Must((c, m) =>
             {
-                if (c.Permissions.Contains(OpenIddict.Abstractions.OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode))
+                if (c.Permissions.Contains(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode))
                 {
                     return m.Count > 0;
                 }
@@ -36,7 +37,7 @@ namespace Pixel.Identity.UI.Client.Validations
             //RedirectUris are required for Authorization code flow
             RuleFor(x => x.RedirectUris).Must((c, m) =>
             {
-                if (c.Permissions.Contains(OpenIddict.Abstractions.OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode))
+                if (c.Permissions.Contains(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode))
                 {
                     return m.Count > 0;
                 }

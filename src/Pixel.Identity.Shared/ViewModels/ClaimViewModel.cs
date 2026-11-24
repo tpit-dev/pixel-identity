@@ -36,7 +36,7 @@ namespace Pixel.Identity.Shared.ViewModels
         /// </summary>
         [Required]
         [DataMember(IsRequired = true)]
-        public bool IncludeInIdentityToken { get; set; } = false;
+        public bool IncludeInIdentityToken { get; set; }
 
         /// <summary>
         /// constructor
@@ -65,8 +65,8 @@ namespace Pixel.Identity.Shared.ViewModels
         public static ClaimViewModel FromClaim(Claim claim)
         {
             var claimViewModel = new ClaimViewModel(claim.Type, claim.Value);
-            claimViewModel.IncludeInAccessToken = GetPropertyValue(nameof(ClaimViewModel.IncludeInAccessToken));
-            claimViewModel.IncludeInIdentityToken = GetPropertyValue(nameof(ClaimViewModel.IncludeInIdentityToken));       
+            claimViewModel.IncludeInAccessToken = GetPropertyValue(nameof(IncludeInAccessToken));
+            claimViewModel.IncludeInIdentityToken = GetPropertyValue(nameof(IncludeInIdentityToken));       
             return claimViewModel;
 
             bool GetPropertyValue(string propertyName)
@@ -85,9 +85,9 @@ namespace Pixel.Identity.Shared.ViewModels
         /// <returns></returns>
         public Claim ToClaim()
         {
-            var claim = new Claim(this.Type, this.Value);
-            claim.Properties.Add(nameof(IncludeInAccessToken), this.IncludeInAccessToken.ToString());
-            claim.Properties.Add(nameof(IncludeInIdentityToken), this.IncludeInIdentityToken.ToString());
+            var claim = new Claim(Type, Value);
+            claim.Properties.Add(nameof(IncludeInAccessToken), IncludeInAccessToken.ToString());
+            claim.Properties.Add(nameof(IncludeInIdentityToken), IncludeInIdentityToken.ToString());
             return claim;
         }
     }

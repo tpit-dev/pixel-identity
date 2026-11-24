@@ -1,6 +1,5 @@
-﻿using Microsoft.Playwright;
-using Pixel.Identity.UI.Tests.Helpers;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Applications;
 
@@ -27,18 +26,18 @@ internal class EditApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task Submit(bool hasClientSecret)
     {
-        await this.page.Locator("button[type='submit']").ClickAsync();
+        await page.Locator("button[type='submit']").ClickAsync();
         if (hasClientSecret)
         {
-            await this.page.Locator("div[role='dialog'] button").ClickAsync();
+            await page.Locator("div[role='dialog'] button").ClickAsync();
         }
         //wait for the snackbar to show up
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions()
+        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
         await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions()
+        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
         {
             State = WaitForSelectorState.Detached,
             Timeout = 5000

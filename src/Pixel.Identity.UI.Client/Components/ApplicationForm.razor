@@ -1,4 +1,6 @@
-﻿<MudTextField UserAttributes="@(new (){{"id","txtClientId"}})" Label="Client ID"
+﻿@using OpenIddict.Abstractions
+@using Pixel.Identity.Shared.Helpers
+<MudTextField UserAttributes="@(new (){{"id","txtClientId"}})" Label="Client ID"
               @bind-Value="Application.ClientId" For="@(() => Application.ClientId)" />
 <MudTextField UserAttributes="@(new (){{"id","txtDisplayName"}})" Label="Display Name" Class="mt-3"
               @bind-Value="Application.DisplayName" For="@(() => Application.DisplayName)" />
@@ -45,7 +47,7 @@
 
 <br />
 
-@if(Application.Permissions.Contains(OpenIddict.Abstractions.OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode))
+@if(Application.Permissions.Contains(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode))
 {
     <div id="redirectUriCollection">
         <div class="d-flex flex-wrap">
@@ -136,7 +138,7 @@
                                 OnDeleteItem="@RemoveSetting"
                                 Items="(Application.Settings ?? new())">
                 <ItemTemplate Context="item">
-                    <MudText Color="Color.Info" UserAttributes="@(new (){{"id", item.Key}})" Class="ml-2" Typo="Typo.subtitle1">@($"{Pixel.Identity.Shared.Helpers.TokenLifeTimesHelper.GetNameFromValue(item.Key)} : {item.Value}")</MudText>
+                    <MudText Color="Color.Info" UserAttributes="@(new (){{"id", item.Key}})" Class="ml-2" Typo="Typo.subtitle1">@($"{TokenLifeTimesHelper.GetNameFromValue(item.Key)} : {item.Value}")</MudText>
                 </ItemTemplate>
             </EditableCollection>
         </ChildContent>       

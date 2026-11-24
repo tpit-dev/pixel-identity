@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc.ApplicationModels;
-using System.Reflection;
+﻿using System.Reflection;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 
 namespace Pixel.Identity.Core.Conventions
 {

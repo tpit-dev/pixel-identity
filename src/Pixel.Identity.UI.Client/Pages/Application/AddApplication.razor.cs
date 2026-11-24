@@ -1,9 +1,9 @@
+using System;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Application
 {
@@ -34,12 +34,12 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         protected override void OnInitialized()
         {
             base.OnInitialized();
-            this.application.ApplyPreset(ApplicationPreset.AuthorizationCodeFlow);
+            application.ApplyPreset(ApplicationPreset.AuthorizationCodeFlow);
         }
 
         void ApplyPreset(ApplicationPreset preset)
         {
-            this.application.ApplyPreset(preset);
+            application.ApplyPreset(preset);
         }
 
         /// <summary>
@@ -51,12 +51,12 @@ namespace Pixel.Identity.UI.Client.Pages.Application
             if(application.IsConfidentialClient)
             {
                 await DialogService.ShowMessageBoxAsync("Information", "Store client secret safely as it can't be viewed later.",
-                 "Ok", options: new DialogOptions() { FullWidth = true });
+                 "Ok", options: new DialogOptions { FullWidth = true });
             }
             var result = await Service.AddApplicationDescriptorAsync(application);
             if (result.IsSuccess)
             {
-                Navigator.NavigateTo($"applications/list");
+                Navigator.NavigateTo("applications/list");
                 SnackBar.Add("Added successfully.", Severity.Success);               
                 return;
             }

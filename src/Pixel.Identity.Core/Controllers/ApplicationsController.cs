@@ -39,7 +39,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="request"><see cref="GetApplicationsRequest"/></param>
         /// <returns>Collection of <see cref="ApplicationViewModel"/></returns>
-        [HttpGet()]
+        [HttpGet]
         public abstract Task<PagedList<ApplicationViewModel>> GetAll([FromQuery] GetApplicationsRequest request);
 
         /// <summary>
@@ -153,7 +153,7 @@ namespace Pixel.Identity.Core.Controllers
         /// <returns></returns>
         protected virtual async Task AllowOriginsAsync(IEnumerable<Uri> origins)
         {
-            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(this.HttpContext, null);         
+            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);         
             foreach (var uri in origins)
             {
                 string origin = $"{uri.Scheme}://{uri.Authority}";
@@ -171,7 +171,7 @@ namespace Pixel.Identity.Core.Controllers
         /// <returns></returns>
         protected virtual async Task RemoveOriginsAsync(IEnumerable<Uri> origins)
         {
-            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(this.HttpContext, null);
+            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);
             foreach (var uri in origins)
             {
                 string origin = $"{uri.Scheme}://{uri.Authority}";

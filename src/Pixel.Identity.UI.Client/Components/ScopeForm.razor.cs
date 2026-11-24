@@ -1,7 +1,7 @@
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Components
 {
@@ -27,7 +27,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             var parameters = new DialogParameters();
             parameters.Add("ExistingResources", Scope.Resources);
-            var dialog = await Dialog.ShowAsync<AddResourceDialog>("Add Resource", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddResourceDialog>("Add Resource", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is string resource)
             {

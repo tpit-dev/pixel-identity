@@ -1,11 +1,11 @@
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Components
 {
@@ -29,7 +29,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             if (null != selectedOption)
             {
-                MudDialog.Close(DialogResult.Ok<ScopeViewModel>(selectedOption));
+                MudDialog.Close(DialogResult.Ok(selectedOption));
             }
         }
 
@@ -48,7 +48,7 @@ namespace Pixel.Identity.UI.Client.Components
             // if text is null or empty, don't return values (drop-down will not open)
             if (string.IsNullOrEmpty(value))
                 return null;
-            var result = await ScopesService.GetScopesAsync(new GetScopesRequest()
+            var result = await ScopesService.GetScopesAsync(new GetScopesRequest
             {
                 CurrentPage = 1,
                 PageSize = 10,

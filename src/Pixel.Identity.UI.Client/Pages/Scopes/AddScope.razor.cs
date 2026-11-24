@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Scopes
 {
@@ -36,7 +36,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
             if (result.IsSuccess)
             {                
                 SnackBar.Add("Added successfully.", Severity.Success);
-                Navigator.NavigateTo($"scopes/list");
+                Navigator.NavigateTo("scopes/list");
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error);

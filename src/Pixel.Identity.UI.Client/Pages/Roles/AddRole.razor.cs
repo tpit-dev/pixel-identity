@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Roles
 {
@@ -35,7 +35,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
             if (result.IsSuccess)
             {
                 SnackBar.Add("Added successfully.", Severity.Success);
-                Navigator.NavigateTo($"roles/list");
+                Navigator.NavigateTo("roles/list");
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error);

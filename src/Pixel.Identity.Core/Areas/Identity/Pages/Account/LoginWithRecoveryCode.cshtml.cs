@@ -1,8 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.ComponentModel.DataAnnotations;
 
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
@@ -51,7 +51,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user == null)
             {
-                throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+                throw new InvalidOperationException("Unable to load two-factor authentication user.");
             }
 
             ReturnUrl = returnUrl;
@@ -69,7 +69,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user == null)
             {
-                throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+                throw new InvalidOperationException("Unable to load two-factor authentication user.");
             }
 
             var recoveryCode = Input.RecoveryCode.Replace(" ", string.Empty);
@@ -88,12 +88,10 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 logger.LogWarning("User account locked out.");
                 return RedirectToPage("./Lockout");
             }
-            else
-            {
-                logger.LogWarning("Invalid recovery code entered.");
-                ModelState.AddModelError(string.Empty, "Invalid recovery code entered.");
-                return Page();
-            }
+
+            logger.LogWarning("Invalid recovery code entered.");
+            ModelState.AddModelError(string.Empty, "Invalid recovery code entered.");
+            return Page();
         }
     }
 }

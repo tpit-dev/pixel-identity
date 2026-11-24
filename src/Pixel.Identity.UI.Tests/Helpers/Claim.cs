@@ -12,7 +12,7 @@ internal class Claim
 
     public Claim(string type, string value)
     {
-        this.Type = type;
-        this.Value = value;
+        Type = type;
+        Value = value;
     }
 }

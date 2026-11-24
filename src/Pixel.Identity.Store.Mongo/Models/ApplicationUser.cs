@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using Pixel.Identity.Store.Mongo.Contracts;
-using System.Security.Claims;
 
 namespace Pixel.Identity.Store.Mongo.Models
 {
@@ -64,7 +64,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <param name="email">emaild of the user</param>
         public ApplicationUser(string userName, string email) : base(userName)
         {
-            this.Email = email;
+            Email = email;
         }
 
         /// <summary>
@@ -74,7 +74,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <returns>True if user belongs to specified role</returns>
         public virtual bool HasRole(TKey roleId)
         {
-            return this.Roles.Contains(roleId);
+            return Roles.Contains(roleId);
         }
 
         /// <summary>
@@ -84,7 +84,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <returns>True if Claim belongs to user</returns>
         public virtual bool HasClaim(Claim claim)
         {
-            return this.Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value);
+            return Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value);
         }
 
         /// <summary>
@@ -94,7 +94,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <returns>True if UserLoginInfo belongs to user</returns>
         public virtual bool HasLogin(UserLoginInfo userLoginInfo)
         {
-            return this.Logins.Any(e => e.LoginProvider == userLoginInfo.LoginProvider && e.ProviderKey == userLoginInfo.ProviderKey);
+            return Logins.Any(e => e.LoginProvider == userLoginInfo.LoginProvider && e.ProviderKey == userLoginInfo.ProviderKey);
         }
 
         /// <summary>
@@ -104,7 +104,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <returns>True if Token exists for user</returns>
         public virtual bool HasToken(TUserToken token)
         {
-            return this.Tokens.Any(t => t.LoginProvider == token.LoginProvider && t.Name == token.Name && t.Value == token.Value);
+            return Tokens.Any(t => t.LoginProvider == token.LoginProvider && t.Name == token.Name && t.Value == token.Value);
         }
     }
 }

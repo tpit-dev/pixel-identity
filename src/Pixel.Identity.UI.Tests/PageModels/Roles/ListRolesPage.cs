@@ -1,6 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using System.Threading.Tasks;
+using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Roles;
 

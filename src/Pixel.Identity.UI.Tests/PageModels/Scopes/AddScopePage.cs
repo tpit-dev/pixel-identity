@@ -1,5 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 {
@@ -57,17 +58,17 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             }
             await page.ClickAsync("#btnAddScope");
 
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex(".*/scopes/list"), new PageWaitForURLOptions()
+            await page.WaitForURLAsync(new Regex(".*/scopes/list"), new PageWaitForURLOptions
             {
                 WaitUntil = WaitUntilState.NetworkIdle
             });
             //wait for the snackbar to show up
-            await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions()
+            await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });
             await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions()
+            await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
             {
                 State = WaitForSelectorState.Detached,
                 Timeout = 5000

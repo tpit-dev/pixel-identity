@@ -1,5 +1,5 @@
-﻿using Pixel.Identity.Shared.ViewModels;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.Shared.Request
 {
@@ -16,8 +16,8 @@ namespace Pixel.Identity.Shared.Request
 
         public AddUserRolesRequest(string userName, IEnumerable<UserRoleViewModel> rolesToAdd)
         {
-            this.UserName = userName;
-            this.RolesToAdd.AddRange(rolesToAdd);
+            UserName = userName;
+            RolesToAdd.AddRange(rolesToAdd);
         }
 
     }

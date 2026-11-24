@@ -1,8 +1,8 @@
-﻿using Pixel.Identity.Shared.Models;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Pixel.Identity.Shared.Models;
 
 namespace Pixel.Identity.UI.Client.Services
 {
@@ -80,13 +80,13 @@ namespace Pixel.Identity.UI.Client.Services
         public async Task<bool> GetHasPasswordAsync()
         {
             return await JsonSerializer.DeserializeAsync<bool>
-                       (await httpClient.GetStreamAsync($"api/account/haspassword"));
+                       (await httpClient.GetStreamAsync("api/account/haspassword"));
         }
 
         /// <inheritdoc/> 
         public async Task<OperationResult> ChangePasswordAsync(ChangePasswordModel model)
         {
-            var result = await httpClient.PostAsJsonAsync<ChangePasswordModel>($"api/account/password/change", model);
+            var result = await httpClient.PostAsJsonAsync("api/account/password/change", model);
             return await OperationResult.FromResponseAsync(result);
         }
 
@@ -94,35 +94,35 @@ namespace Pixel.Identity.UI.Client.Services
         /// <inheritdoc/> 
         public async Task<OperationResult> SetPasswordAsync(SetPasswordModel model)
         {
-            var result = await httpClient.PostAsJsonAsync<SetPasswordModel>($"api/account/password/set", model);
+            var result = await httpClient.PostAsJsonAsync("api/account/password/set", model);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> ChangeEmailAsync(ChangeEmailModel model)
         {
-            var result = await httpClient.PostAsJsonAsync<ChangeEmailModel>($"api/account/email/change", model);
+            var result = await httpClient.PostAsJsonAsync("api/account/email/change", model);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> ResendEmailConfirmationAsync(ResendEmailConfirmationModel model)
         {
-            var result = await httpClient.PostAsJsonAsync<ResendEmailConfirmationModel>($"api/account/email/resendconfirm", model);
+            var result = await httpClient.PostAsJsonAsync("api/account/email/resendconfirm", model);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> SendPasswordResetLinkAsync(ForgotPasswordModel model)
         {
-            var result = await httpClient.PostAsJsonAsync<ForgotPasswordModel>($"api/account/password/sendresetlink", model);
+            var result = await httpClient.PostAsJsonAsync("api/account/password/sendresetlink", model);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> DeleteAccountAsync(DeleteAccountModel model)
         {
-            var result = await httpClient.PostAsJsonAsync<DeleteAccountModel>($"api/account/delete", model);
+            var result = await httpClient.PostAsJsonAsync("api/account/delete", model);
             return await OperationResult.FromResponseAsync(result);
         }
     }

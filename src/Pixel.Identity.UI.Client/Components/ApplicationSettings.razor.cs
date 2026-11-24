@@ -1,8 +1,8 @@
+using System;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Helpers;
-using System;
-using System.Collections.Generic;
 
 namespace Pixel.Identity.UI.Client.Components;
 
@@ -32,8 +32,7 @@ public partial class ApplicationSettings : ComponentBase
             error = "Failed to convert value to TimeSpan";
             return;
         }
-        MudDialog.Close(DialogResult.Ok<KeyValuePair<string,string>>(new KeyValuePair<string, string>(TokenLifeTimesHelper.GetValueFromName(selectedSetting), configuredValue)));
-        return;
+        MudDialog.Close(DialogResult.Ok(new KeyValuePair<string, string>(TokenLifeTimesHelper.GetValueFromName(selectedSetting), configuredValue)));
     }  
 
     void Cancel() => MudDialog.Cancel();

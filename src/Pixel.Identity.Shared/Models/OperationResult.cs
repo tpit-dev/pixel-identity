@@ -1,9 +1,9 @@
-﻿using Pixel.Identity.Shared.Responses;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
+using Pixel.Identity.Shared.Responses;
 
 namespace Pixel.Identity.Shared.Models
 {
@@ -17,12 +17,12 @@ namespace Pixel.Identity.Shared.Models
 
         protected OperationResult(HttpStatusCode statusCode)
         {
-            this.StatusCode = statusCode;
+            StatusCode = statusCode;
         }
 
         protected OperationResult(HttpStatusCode statusCode, IEnumerable<string> errorMessages) : this(statusCode)
         {
-            this.ErrorMessages.AddRange(errorMessages);
+            ErrorMessages.AddRange(errorMessages);
         }
 
         public static OperationResult Success(HttpStatusCode statusCode) => new OperationResult(statusCode);
@@ -63,7 +63,7 @@ namespace Pixel.Identity.Shared.Models
             {
                 return $"{StatusCode} success";
             }
-            return $"{StatusCode} : {string.Join(';', this.ErrorMessages)}";
+            return $"{StatusCode} : {string.Join(';', ErrorMessages)}";
         }
     }
 }

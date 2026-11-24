@@ -1,5 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.PageModels;
 
@@ -22,10 +23,10 @@ internal class LogoutPage
     /// <returns></returns>
     public async Task LogoutAsync()
     {
-        await this.page.ClickAsync("#signedInMenu");
-        await this.page.ClickAsync("#signOutMenuItem");
-        await this.page.ClickAsync("#confirmLogoutButton");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex(".*/authentication/logged-out"), new PageWaitForURLOptions() 
+        await page.ClickAsync("#signedInMenu");
+        await page.ClickAsync("#signOutMenuItem");
+        await page.ClickAsync("#confirmLogoutButton");
+        await page.WaitForURLAsync(new Regex(".*/authentication/logged-out"), new PageWaitForURLOptions
         { 
             WaitUntil = WaitUntilState.NetworkIdle 
         });       

@@ -1,11 +1,11 @@
-﻿using McMaster.NETCore.Plugins;
+﻿using System;
+using System.IO;
+using System.Linq;
+using McMaster.NETCore.Plugins;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Pixel.Identity.Core.Plugins;
-using System;
-using System.IO;
-using System.Linq;
 
 namespace Pixel.Identity.Provider.Extensions
 {

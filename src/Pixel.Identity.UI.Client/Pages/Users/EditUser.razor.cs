@@ -1,10 +1,10 @@
+using System;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Components;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Users
 {
@@ -33,7 +33,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
 
         UserDetailsViewModel user;
 
-        bool hasErrors = false;
+        bool hasErrors;
       
         /// <summary>
         /// Retrieve user deatails when userName parameter is set
@@ -43,7 +43,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         {
             if(!string.IsNullOrEmpty(userId))
             {
-                this.user = await GetUserDetailsAsync(userId);
+                user = await GetUserDetailsAsync(userId);
             }           
         }
 
@@ -80,7 +80,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             if (result.IsSuccess)
             {
                 SnackBar.Add("User details updated successfully.", Severity.Success);
-                this.user = await GetUserDetailsAsync(userId);
+                user = await GetUserDetailsAsync(userId);
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>
@@ -119,7 +119,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             if (result.IsSuccess)
             {
                 SnackBar.Add("User account unlocked successfully.", Severity.Success);
-                this.user.LockoutEnd = null;
+                user.LockoutEnd = null;
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>
@@ -156,7 +156,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             parameters.Add("Owner", user.UserName);
             parameters.Add("ExistingRoles", user.UserRoles);
             parameters.Add("RolesService", RolesService);
-            var dialog = await Dialog.ShowAsync<AddRoleDialog>("Add New Role", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddRoleDialog>("Add New Role", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;         
             if (!result.Canceled && result.Data is UserRoleViewModel role)
             {
@@ -175,7 +175,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             parameters.Add("Owner", user.UserName);
             parameters.Add("ExistingClaims", user.UserClaims);
             parameters.Add("Service", ClaimsService);
-            var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ClaimViewModel claim)
             {

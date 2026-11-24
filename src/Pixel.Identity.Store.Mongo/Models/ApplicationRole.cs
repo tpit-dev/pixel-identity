@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using Pixel.Identity.Store.Mongo.Contracts;
-using System.Security.Claims;
 
 namespace Pixel.Identity.Store.Mongo.Models
 {
@@ -48,7 +48,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <returns>True if Claim exists on Role</returns>
         public virtual bool HasClaim(Claim claim)
         {
-            return this.Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value);
+            return Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value);
         }
     }
 }

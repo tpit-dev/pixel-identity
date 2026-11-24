@@ -1,12 +1,12 @@
-﻿using Microsoft.AspNetCore.WebUtilities;
+﻿using System.Collections.Generic;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.WebUtilities;
 using Pixel.Identity.Shared.Models;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
 using Pixel.Identity.Shared.ViewModels;
-using System.Collections.Generic;
-using System.Net.Http;
-using System.Net.Http.Json;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Services
 {
@@ -77,7 +77,7 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add("scopesFilter", request.ScopesFilter);
             }
-            return await this.httpClient.GetFromJsonAsync<PagedList<ScopeViewModel>>(QueryHelpers.AddQueryString("api/scopes", queryStringParam));          
+            return await httpClient.GetFromJsonAsync<PagedList<ScopeViewModel>>(QueryHelpers.AddQueryString("api/scopes", queryStringParam));          
         }
 
         /// <inheritdoc/>
@@ -89,14 +89,14 @@ namespace Pixel.Identity.UI.Client.Services
         /// <inheritdoc/>
         public async Task<OperationResult> AddScopeAsync(ScopeViewModel scope)
         {
-            var result = await httpClient.PostAsJsonAsync<ScopeViewModel>("api/scopes", scope);
+            var result = await httpClient.PostAsJsonAsync("api/scopes", scope);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateScopeAsync(ScopeViewModel scope)
         {
-            var result = await httpClient.PutAsJsonAsync<ScopeViewModel>("api/scopes", scope);
+            var result = await httpClient.PutAsJsonAsync("api/scopes", scope);
             return await OperationResult.FromResponseAsync(result);
         }
 

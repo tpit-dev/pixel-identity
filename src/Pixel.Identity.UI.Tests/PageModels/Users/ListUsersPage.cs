@@ -1,6 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using System.Threading.Tasks;
+using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Users;
 
@@ -35,7 +35,7 @@ internal class ListUsersPage : ListPage
             {
                 return request.Url.Contains("api/users?") && request.Method == "GET";
             });
-            await this.page.Locator("div#tblUsers table tbody tr").Nth(0).WaitForAsync(new LocatorWaitForOptions()
+            await page.Locator("div#tblUsers table tbody tr").Nth(0).WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });
@@ -49,7 +49,7 @@ internal class ListUsersPage : ListPage
     public async Task ShowNewUserDialogAsync()
     {
         await page.ClickAsync("#btnNew");
-        await this.page.Locator("div[role='dialog']").WaitForAsync(new LocatorWaitForOptions()
+        await page.Locator("div[role='dialog']").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });       

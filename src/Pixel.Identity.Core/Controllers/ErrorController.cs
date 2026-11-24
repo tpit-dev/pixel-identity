@@ -33,7 +33,7 @@ public class ErrorController : Controller
         }
 
         //For razor pages or mvc pages, we want to return a view with error details
-        return View("Error", new ErrorViewModel()
+        return View("Error", new ErrorViewModel
         {
             RequestId = HttpContext.TraceIdentifier,
             Message = context.Error.Message,
@@ -60,7 +60,7 @@ public class ErrorController : Controller
         }
 
         //For razor pages or mvc pages, we want to return a view with error details
-        return View("Error", new ErrorViewModel()
+        return View("Error", new ErrorViewModel
         {
             RequestId = HttpContext.TraceIdentifier,
             Message = context.Error.Message

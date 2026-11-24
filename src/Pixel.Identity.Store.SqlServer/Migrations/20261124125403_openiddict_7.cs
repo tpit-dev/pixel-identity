@@ -1,6 +1,6 @@
-using Microsoft.EntityFrameworkCore.Migrations;
-
 #nullable disable
+
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Pixel.Identity.Store.SqlServer.Migrations;
 

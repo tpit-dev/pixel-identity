@@ -1,5 +1,5 @@
-﻿using Microsoft.Playwright;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.PageModels;
 
@@ -35,17 +35,17 @@ internal class LoginPage
     /// <returns></returns>
     public async Task LoginAsync(string userEmail, string password, bool rememberMe)
     {
-        await this.page.FillAsync("#Input_Email",userEmail);
-        await this.page.FillAsync("#Input_Password", password);
+        await page.FillAsync("#Input_Email",userEmail);
+        await page.FillAsync("#Input_Password", password);
         if(rememberMe)
         {
-            await this.page.CheckAsync("#Input_RememberMe");
+            await page.CheckAsync("#Input_RememberMe");
         }
         //await page.RunAndWaitForNavigationAsync(async () =>
         //{
         //    await this.page.ClickAsync("#login-submit");
         //});
-        await this.page.ClickAsync("#login-submit");
+        await page.ClickAsync("#login-submit");
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ internal class LoginPage
     /// <returns></returns>
     public async Task ClickForgotPasswordAsync()
     {
-        var forgotPassword = this.page.Locator("#forgot-password");
+        var forgotPassword = page.Locator("#forgot-password");
         await forgotPassword.ClickAsync();
     }
 
@@ -64,7 +64,7 @@ internal class LoginPage
     /// <returns></returns>
     public async Task ClickResendEmailConfirmationAsync()
     {
-        var resentConfirmation = this.page.Locator("#resend-confirmation");
+        var resentConfirmation = page.Locator("#resend-confirmation");
         await resentConfirmation.ClickAsync();
     }
 

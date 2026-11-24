@@ -15,11 +15,11 @@ public class CorsPolicyController : Core.Controllers.CorsPolicyController
 
     protected override IAsyncEnumerable<object> ListApplicationsAsync()
     {
-        Func<IQueryable<object>, IQueryable<OpenIddictEntityFrameworkCoreApplication>> query = (apps) =>
+        Func<IQueryable<object>, IQueryable<OpenIddictEntityFrameworkCoreApplication>> query = apps =>
         {
             return apps.Where(app => true).Select(s => s as OpenIddictEntityFrameworkCoreApplication);
         };
-        return this.applicationManager.ListAsync(query, CancellationToken.None);
+        return applicationManager.ListAsync(query, CancellationToken.None);
     }
 }
 

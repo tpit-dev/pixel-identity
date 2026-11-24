@@ -1,5 +1,5 @@
 ﻿<MudTable UserAttributes="@(new (){{"id","tblClaims"}})" Items="@(Claims ?? Enumerable.Empty<ClaimViewModel>())" Dense="false" Hover="true" ReadOnly="false"
-          CanCancelEdit="true" Filter="@(new Func<ClaimViewModel,bool>(FilterFunc))" @ref="table"
+          CanCancelEdit="true" Filter="@(FilterFunc)" @ref="table"
           @bind-SelectedItem="selectedClaim" SortLabel="Sort By" CommitEditTooltip="Commit Edit"
           OnCommitEditClick="UpdateItemAsync" 
           RowEditPreview="BackupItem" RowEditCancel="ResetItemToOriginalValues"

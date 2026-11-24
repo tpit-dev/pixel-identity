@@ -31,27 +31,27 @@ public class ApplicationsController : Core.Controllers.ApplicationsController
         Func<IQueryable<object>, IQueryable<OpenIddictEntityFrameworkCoreApplication>> query;
         if (string.IsNullOrEmpty(request.ApplicationFilter))
         {
-            query = (apps) => apps.Where(app => true).Skip(request.Skip).Take(request.Take)
+            query = apps => apps.Where(app => true).Skip(request.Skip).Take(request.Take)
             .Select(s => s as OpenIddictEntityFrameworkCoreApplication).OrderBy(s => s.ClientId);
         }
         else
         {
-            query = (apps) => apps.Where(app => (app as OpenIddictEntityFrameworkCoreApplication).DisplayName.Contains(request.ApplicationFilter)
+            query = apps => apps.Where(app => (app as OpenIddictEntityFrameworkCoreApplication).DisplayName.Contains(request.ApplicationFilter)
             || (app as OpenIddictEntityFrameworkCoreApplication).ClientId.Contains(request.ApplicationFilter))
                .Skip(request.Skip).Take(request.Take).Select(s => s as OpenIddictEntityFrameworkCoreApplication).OrderBy(s => s.ClientId);
         }
 
-        long count = string.IsNullOrEmpty(request.ApplicationFilter) ? await this.applicationManager.CountAsync() :
-           await this.applicationManager.CountAsync<object>(query, CancellationToken.None);
+        long count = string.IsNullOrEmpty(request.ApplicationFilter) ? await applicationManager.CountAsync() :
+           await applicationManager.CountAsync<object>(query, CancellationToken.None);
        
-        await foreach (var app in this.applicationManager.ListAsync(query, CancellationToken.None))
+        await foreach (var app in applicationManager.ListAsync(query, CancellationToken.None))
         {
             var applicationDescriptor = mapper.Map<ApplicationViewModel>(app);
             applicationDescriptor.ClientSecret = string.Empty;
             applicationDescriptors.Add(applicationDescriptor);
         }
 
-        return new PagedList<ApplicationViewModel>()
+        return new PagedList<ApplicationViewModel>
         {
             Items = applicationDescriptors,
             ItemsCount = (int)count,

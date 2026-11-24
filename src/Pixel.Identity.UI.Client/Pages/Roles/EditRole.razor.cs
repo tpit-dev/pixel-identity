@@ -1,10 +1,10 @@
+using System;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Components;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Roles
 {
@@ -30,10 +30,10 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
 
         UserRoleViewModel model;
 
-        bool canEditRoleName = false;
+        bool canEditRoleName;
         string roleName = string.Empty;
 
-        bool hasErrors = false;
+        bool hasErrors;
        
         /// <summary>
         /// Retrieve role details when role name parameter is set
@@ -41,8 +41,8 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            this.model = await GetRoleDetailsAsync(Id);
-            this.roleName = this.model.RoleName;
+            model = await GetRoleDetailsAsync(Id);
+            roleName = model.RoleName;
         }
 
         /// <summary>
@@ -91,8 +91,8 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
             if (result.IsSuccess)
             {                
                 SnackBar.Add("Updated successfully.", Severity.Success);              
-                this.model = await GetRoleDetailsAsync(Id);
-                this.roleName = this.model.RoleName;
+                model = await GetRoleDetailsAsync(Id);
+                roleName = model.RoleName;
                 ToggleEditRoleName();
                 return;
             }
@@ -109,12 +109,12 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
             parameters.Add("Owner", model.RoleName);
             parameters.Add("ExistingClaims", model.Claims);
             parameters.Add("Service", RoleClaimsService);
-            var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ClaimViewModel claim)
             {
                 model.Claims.Add(claim);
-                SnackBar.Add($"Claim was added.", Severity.Success);
+                SnackBar.Add("Claim was added.", Severity.Success);
             }
         }
 
@@ -149,7 +149,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
             var result = await RoleClaimsService.UpdateClaimAsync(model.RoleName, original, modified);
             if (result.IsSuccess)
             {
-                SnackBar.Add($"Claim was updated.", Severity.Success);
+                SnackBar.Add("Claim was updated.", Severity.Success);
                 return true;
             }
             SnackBar.Add(result.ToString(), Severity.Error);

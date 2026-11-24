@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
 using Pixel.Identity.Shared.ViewModels;
-using System.Security.Claims;
 
 namespace Pixel.Identity.Core.Controllers
 {
@@ -45,11 +45,11 @@ namespace Pixel.Identity.Core.Controllers
         {
             if (!string.IsNullOrEmpty(id))
             {
-                var role = await this.roleManager.FindByIdAsync(id);
+                var role = await roleManager.FindByIdAsync(id);
                 if (role != null)
                 {
                     var userRoleViewModel = new UserRoleViewModel(role.Id.ToString(), role.Name);
-                    var claims = await this.roleManager.GetClaimsAsync(role) ?? Enumerable.Empty<Claim>();
+                    var claims = await roleManager.GetClaimsAsync(role) ?? Enumerable.Empty<Claim>();
                     foreach (var claim in claims)
                     {
                         userRoleViewModel.Claims.Add(ClaimViewModel.FromClaim(claim));
@@ -64,7 +64,7 @@ namespace Pixel.Identity.Core.Controllers
         /// Get the available roles as a paging list i.e. n items at a time.
         /// </summary>
         /// <returns></returns>
-        [HttpGet()]
+        [HttpGet]
         public PagedList<UserRoleViewModel> GetAll([FromQuery] GetRolesRequest getRolesRequest)
         {
             List<UserRoleViewModel> userRoles = new();
@@ -72,14 +72,14 @@ namespace Pixel.Identity.Core.Controllers
             IQueryable<TRole> roles = default;
             if (!string.IsNullOrEmpty(getRolesRequest.RoleFilter))
             {
-                count = this.roleManager.Roles.Where(r => r.Name.Contains(getRolesRequest.RoleFilter)).Count();
-                roles = this.roleManager.Roles.Where(r => r.Name.Contains(getRolesRequest.RoleFilter))
+                count = roleManager.Roles.Where(r => r.Name.Contains(getRolesRequest.RoleFilter)).Count();
+                roles = roleManager.Roles.Where(r => r.Name.Contains(getRolesRequest.RoleFilter))
                     .Skip(getRolesRequest.Skip).Take(getRolesRequest.Take).OrderBy(r => r.Name);
             }
             else
             {
-                count = this.roleManager.Roles.Count();
-                roles = this.roleManager.Roles.Skip(getRolesRequest.Skip).Take(getRolesRequest.Take).OrderBy(r => r.Name);
+                count = roleManager.Roles.Count();
+                roles = roleManager.Roles.Skip(getRolesRequest.Skip).Take(getRolesRequest.Take).OrderBy(r => r.Name);
             }
             foreach (var role in roles)
             {
@@ -98,7 +98,7 @@ namespace Pixel.Identity.Core.Controllers
         {
             if (ModelState.IsValid)
             {
-                var result = await roleManager.CreateAsync(new TRole() { Name = userRole.RoleName });
+                var result = await roleManager.CreateAsync(new TRole { Name = userRole.RoleName });
                 if (result.Succeeded)
                 {
                     var role = await roleManager.FindByNameAsync(userRole.RoleName);
@@ -184,7 +184,7 @@ namespace Pixel.Identity.Core.Controllers
                 var role = await roleManager.FindByNameAsync(request.Owner);
                 if (role != null)
                 {
-                    var claims = await this.roleManager.GetClaimsAsync(role);
+                    var claims = await roleManager.GetClaimsAsync(role);
                     foreach (var claim in claims)
                     {
                         if (claims.Any(a => a.Type.Equals(request.ClaimToAdd.Type) && a.Value.Equals(request.ClaimToAdd.Value)))
@@ -213,7 +213,7 @@ namespace Pixel.Identity.Core.Controllers
                 var role = await roleManager.FindByNameAsync(request.Owner);
                 if (role != null)
                 {
-                    var claims = await this.roleManager.GetClaimsAsync(role);
+                    var claims = await roleManager.GetClaimsAsync(role);
                     var claimToRemove = claims.FirstOrDefault(c => c.Type.Equals(request.Original.Type)
                         && c.Value.Equals(request.Original.Value));
                     if (claimToRemove != null)
@@ -242,7 +242,7 @@ namespace Pixel.Identity.Core.Controllers
                 var role = await roleManager.FindByNameAsync(request.Owner);
                 if (role != null)
                 {
-                    var claims = await this.roleManager.GetClaimsAsync(role);
+                    var claims = await roleManager.GetClaimsAsync(role);
                     if (claims != null)
                     {
                         var claimToRemove = claims.FirstOrDefault(a => a.Type.Equals(request.ClaimToRemove.Type) && a.Value.Equals(request.ClaimToRemove.Value));
@@ -252,7 +252,7 @@ namespace Pixel.Identity.Core.Controllers
                             return Ok();
                         }
                     }                   
-                    return NotFound(new NotFoundResponse($"Claim doesn't exist on role."));
+                    return NotFound(new NotFoundResponse("Claim doesn't exist on role."));
                 }
                 return NotFound(new NotFoundResponse($"Role : {request.Owner} not found."));
             }

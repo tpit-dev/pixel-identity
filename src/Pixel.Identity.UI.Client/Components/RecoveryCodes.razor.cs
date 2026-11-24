@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Components;
-using MudBlazor;
-using Pixel.Identity.UI.Client.Services;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
+using Pixel.Identity.UI.Client.Services;
 
 namespace Pixel.Identity.UI.Client.Components
 {
@@ -12,7 +12,7 @@ namespace Pixel.Identity.UI.Client.Components
 
         List<string> recoveryCodes = new List<string>();
 
-        int recoveryCodesCount = 0;
+        int recoveryCodesCount;
 
         [Inject]
         public IAuthenticatorService Service { get; set; }
@@ -47,9 +47,9 @@ namespace Pixel.Identity.UI.Client.Components
             try
             {
                 var codes = await Service.GenerateRecoveryCodesAsync();
-                this.recoveryCodes.Clear();
-                this.recoveryCodes.AddRange(codes);
-                this.recoveryCodesCount = this.recoveryCodes.Count;
+                recoveryCodes.Clear();
+                recoveryCodes.AddRange(codes);
+                recoveryCodesCount = recoveryCodes.Count;
             }
             catch(Exception ex)
             {

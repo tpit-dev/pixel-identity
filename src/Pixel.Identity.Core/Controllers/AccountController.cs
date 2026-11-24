@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Text;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Pixel.Identity.Shared.Models;
 using Pixel.Identity.Shared.Responses;
-using System.Text;
-using System.Text.Encodings.Web;
 
 namespace Pixel.Identity.Core.Controllers
 {
@@ -172,7 +172,7 @@ namespace Pixel.Identity.Core.Controllers
                     var code = await userManager.GenerateChangeEmailTokenAsync(user, model.NewEmail);
                     code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
                     var callbackUrl = Url.Page("/Account/ConfirmEmailChange", pageHandler: null,
-                        values: new { area = "Identity", userId = userId, email = model.NewEmail, code = code },
+                        values: new { area = "Identity", userId, email = model.NewEmail, code },
                         protocol: Request.Scheme);
                     await emailSender.SendEmailAsync(model.NewEmail, "Confirm your email",
                         $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
@@ -205,7 +205,7 @@ namespace Pixel.Identity.Core.Controllers
                 var code = await userManager.GenerateEmailConfirmationTokenAsync(user);
                 code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
                 var callbackUrl = Url.Page("/Account/ConfirmEmail", pageHandler: null,
-                    values: new { area = "Identity", userId = userId, code = code }, protocol: Request.Scheme);
+                    values: new { area = "Identity", userId, code }, protocol: Request.Scheme);
                 await emailSender.SendEmailAsync(model.Email, "Confirm your email",
                     $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 

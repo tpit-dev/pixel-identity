@@ -4,6 +4,8 @@
  * the license and the contributors participating to this project.
  */
 
+using System.Collections.Immutable;
+using System.Security.Claims;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -15,8 +17,6 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using Pixel.Identity.Core.ViewModels;
 using Pixel.Identity.Shared.ViewModels;
-using System.Collections.Immutable;
-using System.Security.Claims;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Pixel.Identity.Core.Controllers
@@ -378,7 +378,7 @@ namespace Pixel.Identity.Core.Controllers
         // Notify OpenIddict that the authorization grant has been denied by the resource owner.
         public IActionResult VerifyDeny() => Forbid(
             authenticationSchemes: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
-            properties: new AuthenticationProperties()
+            properties: new AuthenticationProperties
             {
                 // This property points to the address OpenIddict will automatically
                 // redirect the user to after rejecting the authorization demand.
@@ -479,7 +479,8 @@ namespace Pixel.Identity.Core.Controllers
 
                 return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
             }
-            else if (request.IsAuthorizationCodeGrantType() || request.IsDeviceCodeGrantType() || request.IsRefreshTokenGrantType())
+
+            if (request.IsAuthorizationCodeGrantType() || request.IsDeviceCodeGrantType() || request.IsRefreshTokenGrantType())
             {
                 // Retrieve the claims principal stored in the authorization code/refresh token.
                 var result = await HttpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
@@ -517,9 +518,9 @@ namespace Pixel.Identity.Core.Controllers
                 // Override the user claims present in the principal in case they
                 // changed since the authorization code/refresh token was issued.
                 identity.SetClaim(Claims.Subject, await _userManager.GetUserIdAsync(user))
-                        .SetClaim(Claims.Email, await _userManager.GetEmailAsync(user))
-                        .SetClaim(Claims.Name, await _userManager.GetUserNameAsync(user))
-                        .SetClaims(Claims.Role, (await _userManager.GetRolesAsync(user)).ToImmutableArray());
+                    .SetClaim(Claims.Email, await _userManager.GetEmailAsync(user))
+                    .SetClaim(Claims.Name, await _userManager.GetUserNameAsync(user))
+                    .SetClaims(Claims.Role, (await _userManager.GetRolesAsync(user)).ToImmutableArray());
                
                 await AddUserClaimsAsync(identity, user);
                
@@ -528,7 +529,8 @@ namespace Pixel.Identity.Core.Controllers
                 // Returning a SignInResult will ask OpenIddict to issue the appropriate access/identity tokens.
                 return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
             }
-            else if(request.IsClientCredentialsGrantType()) 
+
+            if(request.IsClientCredentialsGrantType()) 
             {
                 // Note: the client credentials are automatically validated by OpenIddict:
                 // if client_id or client_secret are invalid, this action won't be invoked.
@@ -563,8 +565,8 @@ namespace Pixel.Identity.Core.Controllers
                 identity.SetDestinations(GetDestinations);
 
                 return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
-            }  
-            
+            }
+
             throw new InvalidOperationException("The specified grant type is not supported.");
         }
         #endregion

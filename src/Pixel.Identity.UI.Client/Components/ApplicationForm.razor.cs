@@ -1,13 +1,12 @@
-using Microsoft.AspNetCore.Components;
-using Microsoft.IdentityModel.Tokens;
-using MudBlazor;
-using OpenIddict.Abstractions;
-using Pixel.Identity.Shared.Helpers;
-using Pixel.Identity.Shared.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
+using OpenIddict.Abstractions;
+using Pixel.Identity.Shared.Helpers;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.UI.Client.Components
 {
@@ -22,7 +21,7 @@ namespace Pixel.Identity.UI.Client.Components
         [CascadingParameter]
         public ApplicationViewModel Application { get; set; }
 
-        List<SwitchItemViewModel> endPointPermissions = new List<SwitchItemViewModel>()
+        List<SwitchItemViewModel> endPointPermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Authorization, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.DeviceAuthorization, false)),
@@ -32,7 +31,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Token, false))
         };
 
-        List<SwitchItemViewModel> grantTypePermissions = new List<SwitchItemViewModel>()
+        List<SwitchItemViewModel> grantTypePermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.GrantTypes.ClientCredentials, false)),          
@@ -42,7 +41,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.GrantTypes.DeviceCode, false))
         };
 
-        List<SwitchItemViewModel> responseTypePermissions = new List<SwitchItemViewModel>()
+        List<SwitchItemViewModel> responseTypePermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.ResponseTypes.Code, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.ResponseTypes.CodeIdToken, false)),
@@ -50,7 +49,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.ResponseTypes.CodeToken, false))
         };
 
-        List<SwitchItemViewModel> scopePermissions = new List<SwitchItemViewModel>()
+        List<SwitchItemViewModel> scopePermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Scopes.Address, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Scopes.Email, false)),
@@ -59,7 +58,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Scopes.Roles, false))
         };
 
-        List<SwitchItemViewModel> requirements = new List<SwitchItemViewModel>()
+        List<SwitchItemViewModel> requirements = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange, false))
         };
@@ -82,11 +81,11 @@ namespace Pixel.Identity.UI.Client.Components
                 var scopes = Application.Permissions.Where(p => p.StartsWith("scp:"));
                 foreach (var scope in scopes)
                 {
-                    if (this.scopePermissions.Any(sp => sp.ItemValue.Equals(scope)))
+                    if (scopePermissions.Any(sp => sp.ItemValue.Equals(scope)))
                     {
                         continue;
                     }
-                    this.scopePermissions.Add(new SwitchItemViewModel(scope, true));
+                    scopePermissions.Add(new SwitchItemViewModel(scope, true));
                 }
             }
         }
@@ -122,7 +121,7 @@ namespace Pixel.Identity.UI.Client.Components
         async Task AddScope()
         {
             var parameters = new DialogParameters();
-            var dialog = await Dialog.ShowAsync<AddScopeDialog>("Add New Scope", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddScopeDialog>("Add New Scope", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ScopeViewModel customScope)
             {
@@ -141,7 +140,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             var parameters = new DialogParameters();
             parameters.Add("ExistingUris", Application.RedirectUris);
-            var dialog = await Dialog.ShowAsync<AddUriComponent>("Add New Uri", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true }) ;
+            var dialog = await Dialog.ShowAsync<AddUriComponent>("Add New Uri", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true }) ;
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is Uri uriToAdd)
             {
@@ -161,7 +160,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             var parameters = new DialogParameters();           
             parameters.Add("ExistingUris", Application.PostLogoutRedirectUris);
-            var dialog = await Dialog.ShowAsync<AddUriComponent>("Add New Uri", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddUriComponent>("Add New Uri", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if(!result.Canceled && result.Data is Uri uriToAdd)
             {
@@ -201,7 +200,7 @@ namespace Pixel.Identity.UI.Client.Components
         }
 
         string passwordInputIcon = Icons.Material.Filled.VisibilityOff;
-        bool isPasswordVisible = false;
+        bool isPasswordVisible;
         InputType passwordInputFieldType = InputType.Password;
         void OnTogglePasswordVisibility()
         {
@@ -228,7 +227,7 @@ namespace Pixel.Identity.UI.Client.Components
                 configuredSettingNames.Add(TokenLifeTimesHelper.GetNameFromValue(setting.Key));
             }
             parameters.Add("ConfiguredSettings", configuredSettingNames);
-            var dialog = await Dialog.ShowAsync<ApplicationSettings>("Add New Setting", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<ApplicationSettings>("Add New Setting", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is KeyValuePair<string, string> settingToAdd)
             {

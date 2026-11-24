@@ -1,3 +1,6 @@
+using System;
+using System.Net.Http;
+using System.Threading.Tasks;
 using FluentValidation;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -8,9 +11,6 @@ using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
 using Pixel.Identity.UI.Client.Validations;
-using System;
-using System.Net.Http;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client
 {

@@ -24,25 +24,25 @@ namespace Pixel.Identity.Store.Sql.Shared.Controllers
         }
 
         ///<inheritdoc/>
-        [HttpGet()]
+        [HttpGet]
         public override async Task<PagedList<ScopeViewModel>> GetAll([FromQuery] GetScopesRequest request)
         {
             List<ScopeViewModel> scopeDescriptors = new List<ScopeViewModel>();
 
-            Func<IQueryable<object>, IQueryable<object>> query = (scopes) => scopes.Where(s => string.IsNullOrEmpty(request.ScopesFilter) ? true :
+            Func<IQueryable<object>, IQueryable<object>> query = scopes => scopes.Where(s => string.IsNullOrEmpty(request.ScopesFilter) ? true :
                 (s as OpenIddictEntityFrameworkCoreScope).DisplayName.Contains(request.ScopesFilter)
                 || (s as OpenIddictEntityFrameworkCoreScope).Name.Contains(request.ScopesFilter))
                 .Skip(request.Skip).Take(request.Take);
 
-            long count = string.IsNullOrEmpty(request.ScopesFilter)? await this.scopeManager.CountAsync() :
-                await this.scopeManager.CountAsync<object>(query, CancellationToken.None);
-            await foreach (var scope in this.scopeManager.ListAsync<object>(query, CancellationToken.None))
+            long count = string.IsNullOrEmpty(request.ScopesFilter)? await scopeManager.CountAsync() :
+                await scopeManager.CountAsync(query, CancellationToken.None);
+            await foreach (var scope in scopeManager.ListAsync(query, CancellationToken.None))
             {
                 var scopeDescriptor = mapper.Map<ScopeViewModel>(scope);
                 scopeDescriptors.Add(scopeDescriptor);
             }
 
-            return new PagedList<ScopeViewModel>()
+            return new PagedList<ScopeViewModel>
             {
                 Items = scopeDescriptors,
                 ItemsCount = (int)count,
@@ -55,20 +55,20 @@ namespace Pixel.Identity.Store.Sql.Shared.Controllers
         [HttpDelete("{scopeId}")]
         public override async Task<IActionResult> Delete(string scopeId)
         {
-            var result = await this.scopeManager.FindByIdAsync(scopeId);
+            var result = await scopeManager.FindByIdAsync(scopeId);
             var scope = mapper.Map<ScopeViewModel>(result);
             if (scope != null)
             {
                 Func<IQueryable<object>, IQueryable<OpenIddictEntityFrameworkCoreApplication>> query
-                   = (apps) => apps.Where(app => (app as OpenIddictEntityFrameworkCoreApplication)
+                   = apps => apps.Where(app => (app as OpenIddictEntityFrameworkCoreApplication)
                      .Permissions.Contains(scope.Name))
                      .Select(s => s as OpenIddictEntityFrameworkCoreApplication);
-                long count = await this.applicationManager.CountAsync(query, CancellationToken.None);
+                long count = await applicationManager.CountAsync(query, CancellationToken.None);
                 if (count > 0)
                 {
                     return BadRequest(new BadRequestResponse(new[] { $"Scope is in use by {count} applications." }));
                 }
-                await this.scopeManager.DeleteAsync(result, CancellationToken.None);
+                await scopeManager.DeleteAsync(result, CancellationToken.None);
                 return Ok();
             }
             return NotFound(new NotFoundResponse($"Scope with id : {scopeId}  doesn't exist"));

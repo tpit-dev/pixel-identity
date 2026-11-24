@@ -1,9 +1,9 @@
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
-using System.Text;
 
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
@@ -37,14 +37,14 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 return RedirectToPage("/Index");
             }
 
-            var user = await this.userManager.FindByIdAsync(userId);
+            var user = await userManager.FindByIdAsync(userId);
             if (user == null)
             {
                 return NotFound($"Unable to load user with ID '{userId}'.");
             }
 
             code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
-            var result = await this.userManager.ConfirmEmailAsync(user, code);
+            var result = await userManager.ConfirmEmailAsync(user, code);
             if(result.Succeeded)
             {
                 StatusMessage = "Thank you for confirming your email.";

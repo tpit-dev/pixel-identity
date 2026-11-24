@@ -1,6 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using System.Threading.Tasks;
+using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Tests.PageModels
 {
@@ -58,7 +58,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public async Task<bool> EditAsync(string key)
         {
             await SearchAsync(key);
-            return await table.EditFirstMatchingRowAsync(async (row) => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
+            return await table.EditFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
                                                                                    ?? false, GetRequestUrl());
         }
 
@@ -70,7 +70,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public async Task<bool> DeleteAsync(string key)
         {
             await SearchAsync(key);
-            return await table.DeleteFirstMatchingRowAsync(async (row) => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
+            return await table.DeleteFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
                                                                                     ?? false, GetRequestUrl());
         }
 

@@ -1,11 +1,12 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Scopes
 {
@@ -30,7 +31,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
         private MudTable<ScopeViewModel> scopesTable;
         private GetScopesRequest scopesRequest = new GetScopesRequest();
-        private bool resetCurrentPage = false;
+        private bool resetCurrentPage;
 
         /// <summary>
         /// Get scopes from api service endpoint for the current page of the data table
@@ -52,7 +53,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
                     TotalItems = sessionPage.ItemsCount
                 };
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SnackBar.Add($"Error while retrieving scopes.{ex.Message}", Severity.Error);
             }
@@ -86,7 +87,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         async Task DeleteScopeAsync(ScopeViewModel scope)
         {
             bool? dialogResult = await Dialog.ShowMessageBoxAsync("Warning", "Are you sure you want to delete ?",
-                yesText: "Delete", cancelText: "Cancel", options: new DialogOptions() { FullWidth = true });
+                yesText: "Delete", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
                 var result = await Service.DeleteScopeAsync(scope);

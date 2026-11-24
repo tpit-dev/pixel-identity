@@ -1,7 +1,7 @@
 ﻿@page "/roles/list"
 @attribute [Authorize(Policy = Policies.CanManageRoles)]
 
-<MudTable T="UserRoleViewModel"  UserAttributes="@(new (){{"id","tblRoles"}})" ServerData="@(new Func<TableState, CancellationToken, Task<TableData<UserRoleViewModel>>>(GetRolesDataAsync))"
+<MudTable T="UserRoleViewModel"  UserAttributes="@(new (){{"id","tblRoles"}})" ServerData="@(GetRolesDataAsync)"
           Dense="false" Hover="true" ReadOnly="true" SortLabel="Sort By" Elevation="4" @ref="rolesTable">
     <ToolBarContent>
         <MudText Typo="Typo.h6">User Roles</MudText>

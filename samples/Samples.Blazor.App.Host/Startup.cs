@@ -34,7 +34,6 @@ namespace Samples.Blazor.App.Host
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
-                app.UseWebAssemblyDebugging();
             }
             else
             {

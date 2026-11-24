@@ -1,13 +1,13 @@
-﻿using Microsoft.AspNetCore.WebUtilities;
-using Pixel.Identity.Shared.Models;
-using Pixel.Identity.Shared.Request;
-using Pixel.Identity.Shared.Responses;
-using Pixel.Identity.Shared.ViewModels;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.WebUtilities;
+using Pixel.Identity.Shared.Models;
+using Pixel.Identity.Shared.Request;
+using Pixel.Identity.Shared.Responses;
+using Pixel.Identity.Shared.ViewModels;
 
 namespace Pixel.Identity.UI.Client.Services
 {
@@ -95,27 +95,27 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add("roleFilter", request.RoleFilter);
             }
-            return await this.httpClient.GetFromJsonAsync<PagedList<UserRoleViewModel>>(QueryHelpers.AddQueryString("api/roles", queryStringParam));
+            return await httpClient.GetFromJsonAsync<PagedList<UserRoleViewModel>>(QueryHelpers.AddQueryString("api/roles", queryStringParam));
         }
 
         /// <inheritdoc/>
         public async Task<UserRoleViewModel> GetRoleByIdAsync(string roleId)
         {
             return await JsonSerializer.DeserializeAsync<UserRoleViewModel>
-                      (await httpClient.GetStreamAsync($"api/roles/{roleId}"), new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+                      (await httpClient.GetStreamAsync($"api/roles/{roleId}"), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> CreateRoleAsync(UserRoleViewModel userRoleViewModel)
         {
-            var response = await httpClient.PostAsJsonAsync<UserRoleViewModel>("api/roles", userRoleViewModel);
+            var response = await httpClient.PostAsJsonAsync("api/roles", userRoleViewModel);
             return await OperationResult.FromResponseAsync(response);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateRoleNameAsync(UpdateRoleNameRequest request)
         {
-            var response = await httpClient.PutAsJsonAsync<UpdateRoleNameRequest>("api/roles", request);
+            var response = await httpClient.PutAsJsonAsync("api/roles", request);
             return await OperationResult.FromResponseAsync(response);
         }
 
@@ -130,7 +130,7 @@ namespace Pixel.Identity.UI.Client.Services
         public async Task<OperationResult> AssignRolesToUserAsync(string userName, IEnumerable<UserRoleViewModel> rolesToAssign)
         {
             var request = new AddUserRolesRequest(userName, rolesToAssign);
-            var result = await httpClient.PostAsJsonAsync<AddUserRolesRequest>("api/roles/assign", request);
+            var result = await httpClient.PostAsJsonAsync("api/roles/assign", request);
             return await OperationResult.FromResponseAsync(result);
         }
 
@@ -138,7 +138,7 @@ namespace Pixel.Identity.UI.Client.Services
         public async Task<OperationResult> RemoveRolesFromUserAsync(string userName, IEnumerable<UserRoleViewModel> rolesToRemove)
         {
             var request = new RemoveUserRolesRequest(userName, rolesToRemove);
-            var result = await httpClient.PostAsJsonAsync<RemoveUserRolesRequest>("api/roles/remove", request);
+            var result = await httpClient.PostAsJsonAsync("api/roles/remove", request);
             return await OperationResult.FromResponseAsync(result);
         }    
     }

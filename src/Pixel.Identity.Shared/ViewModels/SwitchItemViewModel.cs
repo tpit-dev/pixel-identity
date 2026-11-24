@@ -10,16 +10,16 @@
 
         public SwitchItemViewModel(string itemValue, bool isSelected)
         {
-            this.ItemValue = itemValue;
-            this.IsSelected = isSelected;
-            this.DisplayName = itemValue.Contains(":") ? itemValue.Substring(itemValue.IndexOf(":") + 1) : itemValue;
+            ItemValue = itemValue;
+            IsSelected = isSelected;
+            DisplayName = itemValue.Contains(":") ? itemValue.Substring(itemValue.IndexOf(":") + 1) : itemValue;
         }
 
         public SwitchItemViewModel(string displayName, string itemValue, bool isSelected)
         {
-            this.ItemValue = itemValue;
-            this.IsSelected = isSelected;
-            this.DisplayName = displayName;
+            ItemValue = itemValue;
+            IsSelected = isSelected;
+            DisplayName = displayName;
         }
     }
 }

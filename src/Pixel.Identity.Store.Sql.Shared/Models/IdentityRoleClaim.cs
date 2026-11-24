@@ -24,7 +24,7 @@ public class IdentityRoleClaim : IdentityRoleClaim<Guid>
     public override Claim ToClaim()
     {
         var claim = base.ToClaim();
-        foreach (var property in this.Properties?.Trim(']', '[').Split(',', StringSplitOptions.None).Select(r => r.Trim('\"')))
+        foreach (var property in Properties?.Trim(']', '[').Split(',').Select(r => r.Trim('\"')))
         {
             var keyValue = property.Split(':');
             claim.Properties.Add(keyValue[0], keyValue[1]);
@@ -47,6 +47,6 @@ public class IdentityRoleClaim : IdentityRoleClaim<Guid>
             sb.Append("\"");
             sb.Append(',');
         }
-        this.Properties = $"[{sb.ToString().Trim(',')}]";
+        Properties = $"[{sb.ToString().Trim(',')}]";
     }
 }

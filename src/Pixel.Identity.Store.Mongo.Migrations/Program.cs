@@ -6,10 +6,9 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using OpenIddict.MongoDb;
 
-
 using IHost host = Host.CreateDefaultBuilder(args).Build();
-var switchMappings = new Dictionary<string, string>()
-           {
+var switchMappings = new Dictionary<string, string>
+{
                { "--mongo-host", "mongo-host" },
                { "--mongo-db", "mongo-db" }           };
 

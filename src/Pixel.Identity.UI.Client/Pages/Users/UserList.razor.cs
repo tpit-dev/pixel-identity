@@ -1,12 +1,13 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Components;
 using Pixel.Identity.UI.Client.Services;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Users
 {
@@ -30,7 +31,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         private MudTable<UserDetailsViewModel> usersTable;
         private GetUsersRequest usersRequest = new GetUsersRequest();
         private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
-        private bool resetCurrentPage = false;
+        private bool resetCurrentPage;
 
         /// <summary>
         /// Get roles from api endpoint for the current page of the data table
@@ -52,7 +53,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
                     TotalItems = sessionPage.ItemsCount
                 };
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 SnackBar.Add($"Error while retrieving users.{ex.Message}", Severity.Error);
             }
@@ -83,7 +84,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// </summary>
         async Task OpenNewUserDialogAsync()
         {
-            var dialogReference = await DialogService.ShowAsync<AddUserDialog>("Add New User", new DialogOptions()
+            var dialogReference = await DialogService.ShowAsync<AddUserDialog>("Add New User", new DialogOptions
             {
                 CloseButton = true,
                 CloseOnEscapeKey = true,
@@ -112,7 +113,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         async Task DeleteUserAsync(UserDetailsViewModel userDetails)
         {
             bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!", 
-                yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions() { FullWidth = true });
+                yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if(dialogResult.GetValueOrDefault())
             {
                 var result = await Service.DeleteUserAsync(userDetails);

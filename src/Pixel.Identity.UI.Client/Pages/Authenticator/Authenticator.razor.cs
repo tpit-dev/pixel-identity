@@ -1,6 +1,6 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using Pixel.Identity.UI.Client.Services;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Authenticator
 {

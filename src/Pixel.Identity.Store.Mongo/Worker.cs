@@ -1,13 +1,12 @@
+using System.Configuration;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
-using Pixel.Identity.Shared;
 using OpenIddict.Abstractions;
-using Pixel.Identity.Shared;
 using OpenIddict.MongoDb.Models;
+using Pixel.Identity.Shared;
 using Pixel.Identity.Store.Mongo.Models;
-using System.Configuration;
-using System.Security.Claims;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Pixel.Identity.Store.Mongo;
@@ -34,7 +33,7 @@ public class Worker : IHostedService
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        using var scope = this.serviceProvider.CreateScope();
+        using var scope = serviceProvider.CreateScope();
         
         var applicationManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
 
@@ -84,13 +83,13 @@ public class Worker : IHostedService
             var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
             if (await scopeManager.CountAsync() == 0)
             {
-                await scopeManager.CreateAsync(new OpenIddictScopeDescriptor()
+                await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
                 {
                     Name = "persistence-api",
                     DisplayName = "Persistence Api"
                 });
 
-                await scopeManager.CreateAsync(new OpenIddictScopeDescriptor()
+                await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
                 {
                     Name = "offline_access",
                     DisplayName = "Offline Access"
@@ -101,7 +100,7 @@ public class Worker : IHostedService
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
             if (roleManager.Roles.Count() == 0)
             {
-                await roleManager.CreateAsync(new ApplicationRole() { Name = "IdentityAdmin" });
+                await roleManager.CreateAsync(new ApplicationRole { Name = "IdentityAdmin" });
                 var role = await roleManager.FindByNameAsync("IdentityAdmin");
                
                 await AddClaimAsync("identity_read_write", "users");
@@ -142,7 +141,7 @@ public class Worker : IHostedService
 
         //For each application, add redirect uri to allowed origin list on default cors policy
         var defaultCorsPolicy = corsOptions.Value.GetPolicy(corsOptions.Value.DefaultPolicyName);
-        Func<IQueryable<object>, IQueryable<OpenIddictMongoDbApplication>> query = (apps) =>
+        Func<IQueryable<object>, IQueryable<OpenIddictMongoDbApplication>> query = apps =>
         {
             return apps.Where(app => true).Select(s => s as OpenIddictMongoDbApplication);
         };      

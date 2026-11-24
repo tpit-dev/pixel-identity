@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Scopes
 {
@@ -26,7 +26,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
 
         ScopeViewModel scope;
 
-        bool hasErrors = false;
+        bool hasErrors;
 
         /// <summary>
         /// Retrieve the Scope details when Id parameter is set
@@ -34,7 +34,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            this.scope = await GetScopeDetailsAsync(Id);
+            scope = await GetScopeDetailsAsync(Id);
         }
 
         /// <summary>
@@ -47,7 +47,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
             if (result.IsSuccess)
             {
                 SnackBar.Add("Updated successfully.", Severity.Success);
-                this.scope = await GetScopeDetailsAsync(Id);
+                scope = await GetScopeDetailsAsync(Id);
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>

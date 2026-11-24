@@ -1,6 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
-using System.Security.Claims;
 
 namespace Pixel.Identity.Store.Mongo.Models
 {
@@ -18,7 +18,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         public override Claim ToClaim()
         {
             var claim = base.ToClaim();
-            foreach (var property in this.Properties)
+            foreach (var property in Properties)
             {
                 var keyValue = property.Split(':');
                 claim.Properties.Add(keyValue[0], keyValue[1]);
@@ -29,11 +29,11 @@ namespace Pixel.Identity.Store.Mongo.Models
         /// <inheritdoc/>  
         public override void InitializeFromClaim(Claim claim)
         {
-            this.ClaimType = claim.Type;
-            this.ClaimValue = claim.Value;
+            ClaimType = claim.Type;
+            ClaimValue = claim.Value;
             foreach (var (key, value) in claim.Properties)
             {
-                this.Properties.Add($"{key}:{value}");
+                Properties.Add($"{key}:{value}");
             }            
         }
     }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
+using OpenIddict.Abstractions;
 using Pixel.Identity.Core;
 using Pixel.Identity.Core.Conventions;
 using Pixel.Identity.Store.Mongo.Extensions;
@@ -23,7 +24,7 @@ namespace Pixel.Identity.Store.Mongo
             MapsterProfile.Configure(config);
 
             #if DEBUG
-            config.Compile(true);
+            config.Compile();
             #endif
 
             services.AddSingleton<IMapper>(new Mapper(config));
@@ -53,9 +54,9 @@ namespace Pixel.Identity.Store.Mongo
             var mongoDbSettings = configuration.GetSection(nameof(MongoDbSettings)).Get<MongoDbSettings>();
             return services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
             {
-                options.ClaimsIdentity.UserNameClaimType = OpenIddict.Abstractions.OpenIddictConstants.Claims.Name;
-                options.ClaimsIdentity.UserIdClaimType = OpenIddict.Abstractions.OpenIddictConstants.Claims.Subject;
-                options.ClaimsIdentity.RoleClaimType = OpenIddict.Abstractions.OpenIddictConstants.Claims.Role;
+                options.ClaimsIdentity.UserNameClaimType = OpenIddictConstants.Claims.Name;
+                options.ClaimsIdentity.UserIdClaimType = OpenIddictConstants.Claims.Subject;
+                options.ClaimsIdentity.RoleClaimType = OpenIddictConstants.Claims.Role;
 
                 options.SignIn.RequireConfirmedPhoneNumber = identityOptions.SignIn.RequireConfirmedPhoneNumber;
                 options.SignIn.RequireConfirmedEmail = identityOptions.SignIn.RequireConfirmedEmail;

@@ -38,7 +38,7 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("list/origins")]
         public async Task<IActionResult> GetAllowedOrigins()
         {
-           var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(this.HttpContext, null);
+           var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);
            return Ok(defaultCorsPolicy.Origins);
         }
 
@@ -89,7 +89,7 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("/refresh/origins")]
         public async Task<IActionResult> RefreshOrigins()
         {
-            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(this.HttpContext, null);
+            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);
            
             defaultCorsPolicy.Origins.Clear();
           

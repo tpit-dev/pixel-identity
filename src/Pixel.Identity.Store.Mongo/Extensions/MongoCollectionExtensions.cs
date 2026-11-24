@@ -1,7 +1,7 @@
-﻿using MongoDB.Driver;
+﻿using System.Linq.Expressions;
+using MongoDB.Driver;
 using Pixel.Identity.Store.Mongo.Contracts;
 using Pixel.Identity.Store.Mongo.Utils;
-using System.Linq.Expressions;
 
 namespace Pixel.Identity.Store.Mongo.Extensions
 {

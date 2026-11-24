@@ -16,6 +16,6 @@ public class PluginOptions
     /// <returns></returns>
     public IEnumerable<Plugin> this[string type]
     {
-        get => this.Collection.Where(p => p.Type.Equals(type));
+        get => Collection.Where(p => p.Type.Equals(type));
     }
 }

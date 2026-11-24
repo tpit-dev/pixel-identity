@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
-using System;
-using System.Threading.Tasks;
 
 namespace Pixel.Identity.UI.Client.Pages.Application
 {
@@ -29,7 +29,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
 
         ApplicationViewModel application;
 
-        bool hasErrors = false;
+        bool hasErrors;
        
         /// <summary>
         /// Fetch application details when clientId is set
@@ -37,7 +37,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            this.application = await GetApplicationDetailsAsync(this.clientId);
+            application = await GetApplicationDetailsAsync(clientId);
         }   
         
         /// <summary>
@@ -50,7 +50,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
             if (result.IsSuccess)
             {
                 SnackBar.Add("Updated successfully.", Severity.Success);
-                this.application = await GetApplicationDetailsAsync(this.clientId);             
+                application = await GetApplicationDetailsAsync(clientId);             
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error);

@@ -1,11 +1,12 @@
-﻿using Dawn;
+﻿using System.ComponentModel;
+using System.Globalization;
+using System.Security.Claims;
+using Dawn;
 using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Pixel.Identity.Store.Mongo.Extensions;
 using Pixel.Identity.Store.Mongo.Models;
-using System.ComponentModel;
-using System.Security.Claims;
 
 namespace Pixel.Identity.Store.Mongo.Stores
 {
@@ -225,7 +226,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             ThrowIfDisposedOrCancelled(cancellationToken);
 
             var roleEntity = await FindRoleAsync(roleName, cancellationToken)
-                ?? throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.CurrentCulture, "Role {0} does not exist.", roleName));
+                ?? throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, "Role {0} does not exist.", roleName));
             if(!user.HasRole(roleEntity.Id))
             {
                 user.Roles.Add(roleEntity.Id);
@@ -582,7 +583,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// <inheritdoc/>  
         protected override Task<TUserToken> FindTokenAsync(TUser user, string loginProvider, string name, CancellationToken cancellationToken)
         {          
-            return Task.FromResult<TUserToken>(user.Tokens?.FirstOrDefault(x => x.LoginProvider == loginProvider && x.Name == name));
+            return Task.FromResult(user.Tokens?.FirstOrDefault(x => x.LoginProvider == loginProvider && x.Name == name));
         }
 
         /// <inheritdoc/>  
@@ -610,7 +611,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// <inheritdoc/>
         protected override TUserClaim CreateUserClaim(TUser user, Claim claim)
         {            
-            var roleClaim = new TUserClaim()
+            var roleClaim = new TUserClaim
             {
                 UserId = user.Id               
             };

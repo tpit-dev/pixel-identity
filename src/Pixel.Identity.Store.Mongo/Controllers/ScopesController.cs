@@ -1,7 +1,6 @@
 ﻿using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MongoDB.Driver.Linq;
 using OpenIddict.Abstractions;
 using OpenIddict.MongoDb.Models;
 using Pixel.Identity.Shared;
@@ -25,7 +24,7 @@ namespace Pixel.Identity.Store.Mongo.Controllers
         }
 
         ///<inheritdoc/>
-        [HttpGet()]
+        [HttpGet]
         public override async Task<PagedList<ScopeViewModel>> GetAll([FromQuery] GetScopesRequest request)
         {           
             List<ScopeViewModel> scopeDescriptors = new List<ScopeViewModel>();
@@ -33,24 +32,24 @@ namespace Pixel.Identity.Store.Mongo.Controllers
             Func<IQueryable<object>, IQueryable<OpenIddictMongoDbScope>> query;
             if (string.IsNullOrEmpty(request.ScopesFilter))
             {
-                query = (scopes) => scopes.Skip(request.Skip).Take(request.Take).Select(s => s as OpenIddictMongoDbScope);
-                count = await this.scopeManager.CountAsync();
+                query = scopes => scopes.Skip(request.Skip).Take(request.Take).Select(s => s as OpenIddictMongoDbScope);
+                count = await scopeManager.CountAsync();
             }
             else
             {
-                query = (scopes) => scopes.Where(s => (s as OpenIddictMongoDbScope).DisplayName.StartsWith(request.ScopesFilter)
+                query = scopes => scopes.Where(s => (s as OpenIddictMongoDbScope).DisplayName.StartsWith(request.ScopesFilter)
                 || (s as OpenIddictMongoDbScope).Name.Contains(request.ScopesFilter))
                .Take(request.Take).Skip(request.Skip).Select(s => s as OpenIddictMongoDbScope);
-                count = await this.scopeManager.CountAsync(query, CancellationToken.None);
+                count = await scopeManager.CountAsync(query, CancellationToken.None);
             }
                        
-            await foreach (var scope in this.scopeManager.ListAsync(query, CancellationToken.None))
+            await foreach (var scope in scopeManager.ListAsync(query, CancellationToken.None))
             {
                 var scopeDescriptor = mapper.Map<ScopeViewModel>(scope);
                 scopeDescriptors.Add(scopeDescriptor);
             }
 
-            return new PagedList<ScopeViewModel>()
+            return new PagedList<ScopeViewModel>
             {
                 Items = scopeDescriptors,
                 ItemsCount = (int)count,
@@ -63,20 +62,20 @@ namespace Pixel.Identity.Store.Mongo.Controllers
         [HttpDelete("{scopeId}")]
         public override async Task<IActionResult> Delete(string scopeId)
         {
-            var result = await this.scopeManager.FindByIdAsync(scopeId);
+            var result = await scopeManager.FindByIdAsync(scopeId);
             var scope = mapper.Map<ScopeViewModel>(result);
             if (scope != null)
             {
                 Func<IQueryable<object>, IQueryable<OpenIddictMongoDbApplication>> query
-                   = (apps) => apps.Where(app => (app as OpenIddictMongoDbApplication)
+                   = apps => apps.Where(app => (app as OpenIddictMongoDbApplication)
                      .Permissions.Any(p => p.Contains(scope.Name)))
                      .Select(s => s as OpenIddictMongoDbApplication);
-                long count = await this.applicationManager.CountAsync(query, CancellationToken.None);
+                long count = await applicationManager.CountAsync(query, CancellationToken.None);
                 if (count > 0)
                 {
                     return BadRequest(new BadRequestResponse(new[] { $"Scope is in use by {count} applications." }));
                 }
-                await this.scopeManager.DeleteAsync(result, CancellationToken.None);
+                await scopeManager.DeleteAsync(result, CancellationToken.None);
                 return Ok();
             }
             return NotFound(new NotFoundResponse($"Scope with id : {scopeId}  doesn't exist"));

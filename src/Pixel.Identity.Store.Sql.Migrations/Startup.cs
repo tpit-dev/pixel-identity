@@ -2,7 +2,6 @@
 using Pixel.Identity.Store.Sql.Shared.Models;
 using Pixel.Identity.Store.Sql.Shared.Stores;
 
-
 namespace Pixel.Identity.Store.Sql.Migrations;
 
 public class Startup

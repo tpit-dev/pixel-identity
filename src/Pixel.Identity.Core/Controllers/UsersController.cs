@@ -1,4 +1,6 @@
-﻿using MapsterMapper;
+﻿using System.Text;
+using System.Text.Encodings.Web;
+using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -7,8 +9,6 @@ using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
 using Pixel.Identity.Shared.ViewModels;
-using System.Text;
-using System.Text.Encodings.Web;
 
 namespace Pixel.Identity.Core.Controllers
 {
@@ -42,7 +42,7 @@ namespace Pixel.Identity.Core.Controllers
             this.mapper = mapper;
             this.userManager = userManager;
             this.userStore = userStore;
-            this.emailStore = GetEmailStore();
+            emailStore = GetEmailStore();
             this.emailSender = emailSender;
         }
 
@@ -68,19 +68,19 @@ namespace Pixel.Identity.Core.Controllers
             IEnumerable<TUser> applicationUsers;
             if (!string.IsNullOrEmpty(request.UsersFilter))
             {
-                count = this.userManager.Users.Where(u => u.UserName.Contains(request.UsersFilter)
+                count = userManager.Users.Where(u => u.UserName.Contains(request.UsersFilter)
                 || u.Email.Contains(request.UsersFilter)).Skip(request.Skip).Take(request.Take).Count();
-                applicationUsers = this.userManager.Users.Where(u => u.UserName.Contains(request.UsersFilter)
+                applicationUsers = userManager.Users.Where(u => u.UserName.Contains(request.UsersFilter)
                 || u.Email.Contains(request.UsersFilter)).Skip(request.Skip).Take(request.Take).OrderBy(u => u.UserName);
             }
             else
             {
-                count = this.userManager.Users.Count();
-                applicationUsers = this.userManager.Users.Skip(request.Skip).Take(request.Take).OrderBy(u => u.UserName);
+                count = userManager.Users.Count();
+                applicationUsers = userManager.Users.Skip(request.Skip).Take(request.Take).OrderBy(u => u.UserName);
             }
 
             var userDetails = mapper.Map<IEnumerable<UserDetailsViewModel>>(applicationUsers);
-            return new PagedList<UserDetailsViewModel>()
+            return new PagedList<UserDetailsViewModel>
             {
                 Items = new List<UserDetailsViewModel>(userDetails),
                 ItemsCount = count,
@@ -101,12 +101,12 @@ namespace Pixel.Identity.Core.Controllers
             if (user != null)
             {
                 var userDetails = mapper.Map<UserDetailsViewModel>(user);
-                var userRoles = await this.userManager.GetRolesAsync(user);
+                var userRoles = await userManager.GetRolesAsync(user);
                 foreach (var userRole in userRoles)
                 {
                     userDetails.UserRoles.Add(new UserRoleViewModel(userRole));
                 }
-                var userClaims = await this.userManager.GetClaimsAsync(user);
+                var userClaims = await userManager.GetClaimsAsync(user);
                 foreach (var claim in userClaims)
                 {
                     userDetails.UserClaims.Add(ClaimViewModel.FromClaim(claim));
@@ -124,12 +124,12 @@ namespace Pixel.Identity.Core.Controllers
             if (user != null)
             {
                 var userDetails = mapper.Map<UserDetailsViewModel>(user);
-                var userRoles = await this.userManager.GetRolesAsync(user);
+                var userRoles = await userManager.GetRolesAsync(user);
                 foreach (var userRole in userRoles)
                 {
                     userDetails.UserRoles.Add(new UserRoleViewModel(userRole));
                 }
-                var userClaims = await this.userManager.GetClaimsAsync(user);
+                var userClaims = await userManager.GetClaimsAsync(user);
                 foreach(var claim in userClaims)
                 {
                     userDetails.UserClaims.Add(ClaimViewModel.FromClaim(claim));
@@ -176,7 +176,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        [HttpPost()]
+        [HttpPost]
         [Authorize(Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> AddUserAsync(RegisterViewModel model)
         {
@@ -198,21 +198,19 @@ namespace Pixel.Identity.Core.Controllers
                     var callbackUrl = Url.Page(
                         "/Account/ConfirmEmail",
                         pageHandler: null,
-                        values: new { area = "Identity", userId = userId, code = code, returnUrl = Url.Content("~/") },
+                        values: new { area = "Identity", userId, code, returnUrl = Url.Content("~/") },
                         protocol: Request.Scheme);
 
                     await emailSender.SendEmailAsync(model.Email, "Confirm your email",
                         $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
                     return Ok();
                 }
-                else
+
+                foreach (var error in result.Errors)
                 {
-                    foreach (var error in result.Errors)
-                    {
-                        ModelState.AddModelError(error.Code, error.Description);
-                    }
-                    return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+                    ModelState.AddModelError(error.Code, error.Description);
                 }
+                return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
 
             }
             return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
@@ -293,7 +291,7 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.FindByNameAsync(request.Owner);
                 if (user != null)
                 {
-                    var claims = await this.userManager.GetClaimsAsync(user);
+                    var claims = await userManager.GetClaimsAsync(user);
                     foreach (var claim in claims)
                     {
                         if (claims.Any(a => a.Type.Equals(request.ClaimToAdd.Type) && a.Value.Equals(request.ClaimToAdd.Value)))
@@ -319,7 +317,7 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.FindByNameAsync(request.Owner);
                 if (user != null)
                 {
-                    var claims = await this.userManager.GetClaimsAsync(user);
+                    var claims = await userManager.GetClaimsAsync(user);
                     var claimToRemove = claims.FirstOrDefault(c => c.Type.Equals(request.Original.Type)
                         && c.Value.Equals(request.Original.Value));
                     if (claimToRemove != null)
@@ -344,7 +342,7 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.FindByNameAsync(request.Owner);
                 if (user != null)
                 {
-                    var claims = await this.userManager.GetClaimsAsync(user);
+                    var claims = await userManager.GetClaimsAsync(user);
                     if (claims != null)
                     {
                         var claimToRemove = claims.FirstOrDefault(a => a.Type.Equals(request.ClaimToRemove.Type) && a.Value.Equals(request.ClaimToRemove.Value));
@@ -354,7 +352,7 @@ namespace Pixel.Identity.Core.Controllers
                             return Ok();
                         }
                     }
-                    return NotFound(new NotFoundResponse($"Claim doesn't exist on role."));
+                    return NotFound(new NotFoundResponse("Claim doesn't exist on role."));
                 }
                 return NotFound(new NotFoundResponse($"Role : {request.Owner} not found."));
             }
