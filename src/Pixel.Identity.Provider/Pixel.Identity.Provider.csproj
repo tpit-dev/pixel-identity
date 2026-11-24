@@ -10,7 +10,7 @@
     <BaseOutputPath>..\..\.builds\Identity</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AutoMapper" Version="13.0.1" />
+    <PackageReference Include="Mapster" Version="10.0.14" />
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="McMaster.NETCore.Plugins.Mvc" Version="1.4.0" />
     <PackageReference Include="OpenIddict.AspNetCore" Version="7.9.0" />

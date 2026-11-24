@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Mapster;
+using MapsterMapper;
 using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -18,17 +19,14 @@ namespace Pixel.Identity.Store.Mongo
         ///<inheritdoc/>
         public void ConfigureAutoMap(IServiceCollection services)
         {
-            var configuration = new MapperConfiguration(cfg =>
-            {
-                cfg.AddProfile<AutoMapProfile>();
-            });
+            var config = new TypeAdapterConfig();
+            MapsterProfile.Configure(config);
 
             #if DEBUG
-            configuration.AssertConfigurationIsValid();
+            config.Compile(true);
             #endif
 
-            var mapper = configuration.CreateMapper();
-            services.AddSingleton(mapper);
+            services.AddSingleton<IMapper>(new Mapper(config));
         }
 
         ///<inheritdoc/>

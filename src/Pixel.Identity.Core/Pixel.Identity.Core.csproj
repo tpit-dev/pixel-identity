@@ -8,7 +8,7 @@
     <ProjectReference Include="..\Pixel.Identity.Shared\Pixel.Identity.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="AutoMapper" Version="13.0.1" />
+    <PackageReference Include="Mapster" Version="10.0.14" />
     <PackageReference Include="OpenIddict.AspNetCore" Version="7.9.0" />
   </ItemGroup>
   <ItemGroup>
