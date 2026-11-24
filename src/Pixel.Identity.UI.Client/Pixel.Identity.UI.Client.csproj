@@ -17,7 +17,3 @@
     <ProjectReference Include="..\Pixel.Identity.Shared\Pixel.Identity.Shared.csproj" />
   </ItemGroup>
 </Project>
-
-
-
-

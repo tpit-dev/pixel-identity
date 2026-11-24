@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using Pixel.Identity.Core;
@@ -16,18 +18,38 @@ using Quartz;
 using Serilog;
 using System.IO;
 using System.Linq;
+using System;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Pixel.Identity.Provider
 {
     public class Startup
     {
-        public Startup(IConfiguration configuration)
+        public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
             Configuration = configuration;
+            _fileProvider = environment.ContentRootFileProvider;
+            // Startup is constructed before the application container exists, so the
+            // Provider section is bound here. Only the Provider section is read.
+            var providerOptions = configuration.GetSection("Provider").Get<ProviderOptions>()
+                ?? new ProviderOptions();
+
+            var validation = new ProviderOptionsValidator(environment.IsProduction())
+                .Validate(Options.DefaultName, providerOptions);
+            if (validation.Failed)
+            {
+                throw new OptionsValidationException(
+                    Options.DefaultName,
+                    typeof(ProviderOptions),
+                    validation.Failures);
+            }
+
+            _providerOptions = providerOptions;
         }
 
         public IConfiguration Configuration { get; }
+        private readonly IFileProvider _fileProvider;
+        private readonly ProviderOptions _providerOptions;
 
         /// <summary>
         /// This method gets called by the runtime. Use this method to add services to the container.
@@ -55,7 +77,7 @@ namespace Pixel.Identity.Provider
             {               
                 //Allow unauthorized users to access registration page when allow user registration setting is true so that users can
                 //register for a new account on their own.
-                if(bool.TryParse(Configuration["AllowUserRegistration"] ?? "true", out bool allowUserRegistration) && allowUserRegistration)
+                if (_providerOptions.AllowUserRegistration)
                 {
                     options.Conventions.AllowAnonymousToAreaPage("Identity", "/Account/Register");
                 }
@@ -260,11 +282,11 @@ namespace Pixel.Identity.Provider
                 //https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html
                 //OpenIdDict uses two types of credentials to secure the token it issues.
                 //1.Encryption credentials are used to ensure the content of tokens cannot be read by malicious parties
-                if (!string.IsNullOrEmpty(Configuration["Identity:Certificates:EncryptionCertificatePath"]))
+                if (!string.IsNullOrEmpty(_providerOptions.Certificates.EncryptionCertificatePath))
                 {
-                    var encryptionKeyBytes = File.ReadAllBytes(Configuration["Identity:Certificates:EncryptionCertificatePath"]);
-                    X509Certificate2 encryptionKey = new X509Certificate2(encryptionKeyBytes, Configuration["Identity:EncryptionCertificateKey"],
-                         X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet);
+                    var encryptionKey = LoadCertificate(
+                        _providerOptions.Certificates.EncryptionCertificatePath,
+                        _providerOptions.Certificates.EncryptionCertificateKey);
                     options.AddEncryptionCertificate(encryptionKey);
                 }
                 else
@@ -273,12 +295,12 @@ namespace Pixel.Identity.Provider
                 }
 
                 //2.Signing credentials are used to protect against tampering
-                if (!string.IsNullOrEmpty(Configuration["Identity:Certificates:SigningCertificatePath"]))
+                if (!string.IsNullOrEmpty(_providerOptions.Certificates.SigningCertificatePath))
                 {
 
-                    var signingKeyBytes = File.ReadAllBytes(Configuration["Identity:Certificates:SigningCertificatePath"]);
-                    X509Certificate2 signingKey = new X509Certificate2(signingKeyBytes, Configuration["Identity:SigningCertificateKey"],
-                         X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet);
+                    var signingKey = LoadCertificate(
+                        _providerOptions.Certificates.SigningCertificatePath,
+                        _providerOptions.Certificates.SigningCertificateKey);
                     options.AddSigningCertificate(signingKey);
                 }
                 else
@@ -322,5 +344,28 @@ namespace Pixel.Identity.Provider
             // Register the Quartz.NET service and configure it to block shutdown until jobs are complete.
             services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
         }
+
+        private X509Certificate2 LoadCertificate(string? path, string? password)
+        {
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(password))
+            {
+                throw new InvalidOperationException("A certificate path and password are required.");
+            }
+            var fileInfo = _fileProvider.GetFileInfo(path);
+            if (!fileInfo.Exists)
+            {
+                throw new FileNotFoundException($"Certificate file '{path}' was not found.", path);
+            }
+
+            using var stream = fileInfo.CreateReadStream();
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+
+            return new X509Certificate2(
+                buffer.ToArray(),
+                password,
+                X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet);
+        }
     }
 }
+

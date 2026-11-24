@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using Pixel.Identity.Shared;
 using OpenIddict.EntityFrameworkCore.Models;
 using Pixel.Identity.Store.Sql.Shared.Stores;
 using System.Configuration;
@@ -19,14 +20,16 @@ public class Worker : IHostedService
 {
     private readonly IServiceProvider serviceProvider;
     private readonly IConfiguration configuration;
+    private readonly ProviderOptions providerOptions;
     private readonly IOptions<CorsOptions> corsOptions;
     private readonly ILogger<Worker> logger;
 
-    public Worker(IServiceProvider serviceProvider, IConfiguration configuration, IOptions<CorsOptions> corsOptions, ILogger<Worker> logger)
+    public Worker(IServiceProvider serviceProvider, IConfiguration configuration, IOptions<CorsOptions> corsOptions, IOptions<ProviderOptions> providerOptions, ILogger<Worker> logger)
     {
         this.serviceProvider = serviceProvider;
         this.configuration = configuration;
         this.corsOptions = corsOptions;
+        this.providerOptions = providerOptions.Value;
         this.logger = logger;
     }
 
@@ -37,7 +40,7 @@ public class Worker : IHostedService
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         //Apply migrations if autoMigrate configuration is enabled. In production, migrations should be applied
         //using sql scripts provided with release. This can be handy to quickly spin a container or in dev / ci-cd environments
-        if (bool.TryParse(configuration["AutoMigrate"] ?? "false", out bool autoMigrate) && autoMigrate)
+        if (providerOptions.AutoMigrate)
         {
             await context.Database.MigrateAsync();
             logger.LogInformation("Entity framework migration was applied based on 'AutoMigrate' configuraation flag");
@@ -47,7 +50,7 @@ public class Worker : IHostedService
 
         if (await applicationManager.FindByClientIdAsync("pixel-identity-ui") is null)
         {
-            if (!string.IsNullOrEmpty(configuration["IdentityHost"]))
+            if (!string.IsNullOrEmpty(providerOptions.IdentityHost))
             {
                 await applicationManager.CreateAsync(new OpenIddictApplicationDescriptor
                 {
@@ -58,11 +61,11 @@ public class Worker : IHostedService
                     DisplayName = "Pixel Identity",
                     PostLogoutRedirectUris =
                 {
-                    new Uri($"{configuration["IdentityHost"]}/authentication/logout-callback")
+                    new Uri($"{providerOptions.IdentityHost}/authentication/logout-callback")
                 },
                     RedirectUris =
                 {
-                    new Uri($"{configuration["IdentityHost"]}/authentication/login-callback")
+                    new Uri($"{providerOptions.IdentityHost}/authentication/login-callback")
                 },
                     Permissions =
                 {
@@ -131,12 +134,12 @@ public class Worker : IHostedService
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         if(userManager.Users.Count() == 0)
         {
-            if (!string.IsNullOrEmpty(configuration["InitAdminUser"]) && !string.IsNullOrEmpty(configuration["InitAdminUserPass"]))
+            if (!string.IsNullOrEmpty(providerOptions.InitAdminUser) && !string.IsNullOrEmpty(providerOptions.InitAdminUserPass))
             {
                 var adminUser = new ApplicationUser();
-                await userManager.SetUserNameAsync(adminUser, configuration["InitAdminUser"]);
-                await userManager.SetEmailAsync(adminUser, configuration["InitAdminUser"]);
-                await userManager.CreateAsync(adminUser, configuration["InitAdminUserPass"]);
+                await userManager.SetUserNameAsync(adminUser, providerOptions.InitAdminUser);
+                await userManager.SetEmailAsync(adminUser, providerOptions.InitAdminUser);
+                await userManager.CreateAsync(adminUser, providerOptions.InitAdminUserPass);
                 await userManager.ConfirmEmailAsync(adminUser, await userManager.GenerateEmailConfirmationTokenAsync(adminUser));
                 //assign IdentityAdmin role to user
                 await userManager.AddToRoleAsync(adminUser, "IdentityAdmin");
@@ -170,3 +173,6 @@ public class Worker : IHostedService
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
+
+
+
