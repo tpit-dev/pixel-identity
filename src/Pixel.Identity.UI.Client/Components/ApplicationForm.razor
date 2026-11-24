@@ -39,7 +39,7 @@
 </MudStack>
 @if (Application.IsConfidentialClient)
 {
-    <MudTextField UserAttributes="@(new (){{"id","txtJsonWebKeySet"}})" T="string" Label="Json Web Key Set" Variant="Variant.Text" @bind-Value="@Application.JsonWebKeySet" AutoGrow HelperText="public key of ECDSA private/public key pair used by the server to validate the client assertions" />
+    <MudTextField UserAttributes="@(new (){{"id","txtJsonWebKeySet"}})" T="string" Label="Json Web Key Set" Variant="Variant.Text" @bind-Value="@Application.JsonWebKeySet" Lines="3" MaxLines="10" HelperText="public key of ECDSA private/public key pair used by the server to validate the client assertions" />
     <ValidationMessage For="() => Application.JsonWebKeySet"></ValidationMessage>
 }
 

@@ -3,7 +3,7 @@
 @using Microsoft.Extensions.Configuration;
 @inject IConfiguration Configuration
 
-<MudToolBar Spacing="5">
+<MudToolBar>
     @if(bool.TryParse(Configuration["AllowUserRegistration"] ?? "true", out bool allowUserRegistration) && allowUserRegistration)
     {
         <MudButton id="registerPageLink" Href="authentication/register"
