@@ -26,7 +26,7 @@ namespace Pixel.Identity.Shared.ViewModels
                     applicationViewModel.Requirements.Add(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Authorization);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Token);
-                    applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Logout);
+                    applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Revocation);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.RefreshToken);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.ResponseTypes.Code);
@@ -40,7 +40,7 @@ namespace Pixel.Identity.Shared.ViewModels
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.ClientCredentials);
                     break;
                 case ApplicationPreset.DeviceAuthorizationFlow:                   
-                    applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Device);
+                    applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.DeviceAuthorization);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Token);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.DeviceCode);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.RefreshToken);

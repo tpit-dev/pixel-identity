@@ -25,9 +25,9 @@ namespace Pixel.Identity.UI.Client.Components
         List<SwitchItemViewModel> endPointPermissions = new List<SwitchItemViewModel>()
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Authorization, false)),
-            (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Device, false)),
+            (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.DeviceAuthorization, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Introspection, false)),
-            (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Logout, false)),
+            (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Revocation, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Revocation, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Token, false))
         };

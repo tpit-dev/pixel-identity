@@ -1,3 +1,4 @@
+using System.Configuration;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +9,6 @@ using OpenIddict.Abstractions;
 using Pixel.Identity.Shared;
 using OpenIddict.EntityFrameworkCore.Models;
 using Pixel.Identity.Store.Sql.Shared.Stores;
-using System.Configuration;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Pixel.Identity.Store.Sql.Shared;
@@ -19,15 +19,13 @@ namespace Pixel.Identity.Store.Sql.Shared;
 public class Worker : IHostedService
 {
     private readonly IServiceProvider serviceProvider;
-    private readonly IConfiguration configuration;
     private readonly ProviderOptions providerOptions;
     private readonly IOptions<CorsOptions> corsOptions;
     private readonly ILogger<Worker> logger;
 
-    public Worker(IServiceProvider serviceProvider, IConfiguration configuration, IOptions<CorsOptions> corsOptions, IOptions<ProviderOptions> providerOptions, ILogger<Worker> logger)
+    public Worker(IServiceProvider serviceProvider, IOptions<CorsOptions> corsOptions, IOptions<ProviderOptions> providerOptions, ILogger<Worker> logger)
     {
         this.serviceProvider = serviceProvider;
-        this.configuration = configuration;
         this.corsOptions = corsOptions;
         this.providerOptions = providerOptions.Value;
         this.logger = logger;
@@ -70,7 +68,7 @@ public class Worker : IHostedService
                     Permissions =
                 {
                     Permissions.Endpoints.Authorization,
-                    Permissions.Endpoints.Logout,
+                    Permissions.Endpoints.EndSession,
                     Permissions.Endpoints.Token,
                     Permissions.Endpoints.Introspection,
                     Permissions.GrantTypes.AuthorizationCode,

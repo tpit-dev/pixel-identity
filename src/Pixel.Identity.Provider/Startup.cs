@@ -258,25 +258,25 @@ namespace Pixel.Identity.Provider
             {
                 // Enable the authorization, logout, token and userinfo endpoints.
                 options.SetAuthorizationEndpointUris("connect/authorize")
-                .SetLogoutEndpointUris("connect/logout")
+                .SetEndSessionEndpointUris("connect/logout")
                 .SetTokenEndpointUris("connect/token")
-                .SetUserinfoEndpointUris("connect/userinfo")
+                .SetUserInfoEndpointUris("connect/userinfo")
                 .SetIntrospectionEndpointUris("connect/introspect")
-                .SetDeviceEndpointUris("connect/device")
-                .SetVerificationEndpointUris("connect/verify");
+                .SetDeviceAuthorizationEndpointUris("connect/device")
+                .SetEndUserVerificationEndpointUris("connect/verify");
 
                 //when integration with third-party APIs/resource servers is desired
                 options.DisableAccessTokenEncryption();
 
                 // Disables the transport security requirement (HTTPS). Service is supposed
                 // to run behind a reverse-proxy with tls termination
-                options.UseAspNetCore().EnableTokenEndpointPassthrough().EnableUserinfoEndpointPassthrough()
-                       .EnableVerificationEndpointPassthrough().EnableStatusCodePagesIntegration()
+                options.UseAspNetCore().EnableTokenEndpointPassthrough().EnableUserInfoEndpointPassthrough()
+                       .EnableEndUserVerificationEndpointPassthrough().EnableStatusCodePagesIntegration()
                        .DisableTransportSecurityRequirement();
 
                 options.DisableScopeValidation();
 
-                options.AllowAuthorizationCodeFlow().AllowDeviceCodeFlow()
+                options.AllowAuthorizationCodeFlow().AllowDeviceAuthorizationFlow()
                     .AllowRefreshTokenFlow().AllowClientCredentialsFlow().AllowPasswordFlow();
 
                 //https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html
@@ -311,9 +311,9 @@ namespace Pixel.Identity.Provider
                 // Register the ASP.NET Core host and configure the ASP.NET Core-specific options.
                 options.UseAspNetCore()
                 .EnableAuthorizationEndpointPassthrough()
-                .EnableLogoutEndpointPassthrough()
+                .EnableEndSessionEndpointPassthrough()
                 .EnableTokenEndpointPassthrough()
-                .EnableUserinfoEndpointPassthrough()
+                .EnableUserInfoEndpointPassthrough()
                 .EnableStatusCodePagesIntegration();
             })
             // Register the OpenIddict validation components.

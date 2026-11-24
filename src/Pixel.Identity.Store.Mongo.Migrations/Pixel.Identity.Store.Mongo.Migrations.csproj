@@ -9,10 +9,10 @@
 	<ItemGroup>	
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />	
 		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />	
-		<PackageReference Include="MongoDB.Driver" Version="2.27.0" />
-		<PackageReference Include="OpenIddict.Abstractions" Version="5.7.0" />		
-		<PackageReference Include="OpenIddict.MongoDb" Version="5.7.0" />
-		<PackageReference Include="OpenIddict.MongoDb.Models" Version="5.7.0" />
+		<PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+		<PackageReference Include="OpenIddict.Abstractions" Version="7.9.0" />		
+		<PackageReference Include="OpenIddict.MongoDb" Version="7.9.0" />
+		<PackageReference Include="OpenIddict.MongoDb.Models" Version="7.9.0" />
 	</ItemGroup>
 	<ItemGroup>
 	  <None Update="appsettings.json">

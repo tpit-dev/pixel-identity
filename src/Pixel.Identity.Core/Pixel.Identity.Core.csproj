@@ -9,7 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AutoMapper" Version="13.0.1" />
-    <PackageReference Include="OpenIddict.AspNetCore" Version="5.7.0" />
+    <PackageReference Include="OpenIddict.AspNetCore" Version="7.9.0" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Pixel.Identity.Core.Extensions" />
