@@ -6,7 +6,7 @@
     <MudGrid Spacing="2" Justify="Justify.FlexStart" Class="p-2">
          <MudItem xs="8">
                <MudText Typo="Typo.h4">Create New</MudText>
-         </MudItem/>
+         </MudItem>
          <MudItem xs="4">
               <MudSelect UserAttributes="@(new (){{"id","cbPresets"}})" T="ApplicationPreset" ValueChanged="v => ApplyPreset(v)" Label="Apply Preset" 
                 AdornmentColor="Color.Secondary" FullWidth="false">
@@ -15,7 +15,7 @@
                     <MudSelectItem Value="@item">@displayStringConverter(item)</MudSelectItem>
                 }
                 </MudSelect>
-         </MudItem/>
+         </MudItem>
     </MudGrid>  
 
     <br />

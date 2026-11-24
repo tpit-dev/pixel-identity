@@ -5,7 +5,9 @@
     <Authorized Context="authState">
         <MudMenu id="signedInMenu" AnchorOrigin="Origin.CenterCenter">
             <ActivatorContent>
-                <MudAvatar>@(authState.User.Identity?.Name?.FirstOrDefault() ?? '?')</MudAvatar>
+                <div @onclick="@context.ToggleAsync" style="cursor: pointer">
+                    <MudAvatar>@(authState.User.Identity?.Name?.FirstOrDefault() ?? '?')</MudAvatar>
+                </div>
             </ActivatorContent>
             <ChildContent>
                 <MudMenuItem id="profileMenuItem" Href="./account/profile">Profile</MudMenuItem>
