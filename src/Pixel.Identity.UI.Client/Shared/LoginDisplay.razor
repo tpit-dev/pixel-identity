@@ -4,10 +4,10 @@
 @inject NavigationManager Navigation
 
 <AuthorizeView>
-    <Authorized>
+    <Authorized Context="authState">
         <MudMenu id="signedInMenu" AnchorOrigin="Origin.CenterCenter">
             <ActivatorContent>
-                <MudAvatar>@context.User.Identity.Name.First()</MudAvatar>
+                <MudAvatar>@(authState.User.Identity?.Name?.FirstOrDefault() ?? '?')</MudAvatar>
             </ActivatorContent>
             <ChildContent>
                 <MudMenuItem id="profileMenuItem" Href="./account/profile">Profile</MudMenuItem>

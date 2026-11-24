@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Helpers;
 using System;
@@ -11,7 +11,7 @@ public partial class ApplicationSettings : ComponentBase
     IEnumerable<string> AllSettings { get; } = new List<string>(TokenLifeTimesHelper.TokenLifeTimeNames);
    
     [CascadingParameter]
-    MudDialogInstance MudDialog { get; set; }
+    IMudDialogInstance MudDialog { get; set; }
 
     [Parameter]
     public IEnumerable<string> ConfiguredSettings { get; set; }

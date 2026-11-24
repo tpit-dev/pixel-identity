@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
@@ -41,7 +41,7 @@ namespace Pixel.Identity.UI.Client.Components
                 });
                 return;
             }
-            await DialogService.ShowMessageBox("Success",
+            await DialogService.ShowMessageBoxAsync("Success",
                 "Authenticator is reset now. You need to re-configure authenticator again to enable 2FA!");
           
             Navigator.NavigateTo("account/authenticator/enable");

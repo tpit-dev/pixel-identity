@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Components;
@@ -109,7 +109,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
             parameters.Add("Owner", model.RoleName);
             parameters.Add("ExistingClaims", model.Claims);
             parameters.Add("Service", RoleClaimsService);
-            var dialog = Dialog.Show<AddClaimDialog>("Add Claim", parameters, new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ClaimViewModel claim)
             {

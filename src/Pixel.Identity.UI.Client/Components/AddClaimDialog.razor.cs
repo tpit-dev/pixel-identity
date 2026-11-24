@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
@@ -14,7 +14,7 @@ namespace Pixel.Identity.UI.Client.Components
         ClaimViewModel model = new ();
 
         [CascadingParameter]
-        MudDialogInstance MudDialog { get; set; }
+        IMudDialogInstance MudDialog { get; set; }
 
         [Parameter]
         public IClaimsService Service { get; set; }

@@ -1,4 +1,5 @@
-﻿using MailKit.Net.Smtp;
+﻿using MailKit;
+using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using MimeKit.Text;
@@ -31,7 +32,7 @@ namespace Pixel.Identity.Messenger.Email
 
                     await smtp.ConnectAsync(smtpOptions.Host, int.Parse(smtpOptions.Port));
                     await smtp.AuthenticateAsync(smtpOptions.UserName, smtpOptions.Password);
-                    await smtp.SendAsync(email);
+                    await smtp.SendAsync(new SendRequest(email));
                     await smtp.DisconnectAsync(true);
                 }
             }

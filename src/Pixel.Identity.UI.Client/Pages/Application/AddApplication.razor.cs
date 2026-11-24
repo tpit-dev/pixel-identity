@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
@@ -50,7 +50,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         {
             if(application.IsConfidentialClient)
             {
-                await DialogService.ShowMessageBox("Information", "Store client secret safely as it can't be viewed later.",
+                await DialogService.ShowMessageBoxAsync("Information", "Store client secret safely as it can't be viewed later.",
                  "Ok", options: new DialogOptions() { FullWidth = true });
             }
             var result = await Service.AddApplicationDescriptorAsync(application);

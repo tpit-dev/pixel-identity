@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
@@ -77,7 +77,7 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
                 });
                 return;
             }
-            await DialogService.ShowMessageBox("Success", "2FA is enabled and your account is more secure now. ");
+            await DialogService.ShowMessageBoxAsync("Success", "2FA is enabled and your account is more secure now. ");
             Navigator.NavigateTo("account/authenticator/manage");
         }
 

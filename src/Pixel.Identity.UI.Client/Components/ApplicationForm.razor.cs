@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor;
 using OpenIddict.Abstractions;
@@ -122,7 +122,7 @@ namespace Pixel.Identity.UI.Client.Components
         async Task AddScope()
         {
             var parameters = new DialogParameters();
-            var dialog = Dialog.Show<AddScopeDialog>("Add New Scope", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddScopeDialog>("Add New Scope", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ScopeViewModel customScope)
             {
@@ -141,7 +141,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             var parameters = new DialogParameters();
             parameters.Add("ExistingUris", Application.RedirectUris);
-            var dialog = Dialog.Show<AddUriComponent>("Add New Uri", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true }) ;
+            var dialog = await Dialog.ShowAsync<AddUriComponent>("Add New Uri", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true }) ;
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is Uri uriToAdd)
             {
@@ -161,7 +161,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             var parameters = new DialogParameters();           
             parameters.Add("ExistingUris", Application.PostLogoutRedirectUris);
-            var dialog = Dialog.Show<AddUriComponent>("Add New Uri", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddUriComponent>("Add New Uri", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if(!result.Canceled && result.Data is Uri uriToAdd)
             {
@@ -228,7 +228,7 @@ namespace Pixel.Identity.UI.Client.Components
                 configuredSettingNames.Add(TokenLifeTimesHelper.GetNameFromValue(setting.Key));
             }
             parameters.Add("ConfiguredSettings", configuredSettingNames);
-            var dialog = Dialog.Show<ApplicationSettings>("Add New Setting", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<ApplicationSettings>("Add New Setting", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is KeyValuePair<string, string> settingToAdd)
             {

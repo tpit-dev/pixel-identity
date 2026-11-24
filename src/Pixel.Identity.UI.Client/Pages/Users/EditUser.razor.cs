@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Components;
@@ -156,7 +156,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             parameters.Add("Owner", user.UserName);
             parameters.Add("ExistingRoles", user.UserRoles);
             parameters.Add("RolesService", RolesService);
-            var dialog = Dialog.Show<AddRoleDialog>("Add New Role", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddRoleDialog>("Add New Role", parameters, new DialogOptions() { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;         
             if (!result.Canceled && result.Data is UserRoleViewModel role)
             {
@@ -175,7 +175,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             parameters.Add("Owner", user.UserName);
             parameters.Add("ExistingClaims", user.UserClaims);
             parameters.Add("Service", ClaimsService);
-            var dialog = Dialog.Show<AddClaimDialog>("Add Claim", parameters, new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
+            var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ClaimViewModel claim)
             {

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.ViewModels;
 using Pixel.Identity.UI.Client.Services;
@@ -41,7 +41,7 @@ namespace Pixel.Identity.UI.Client.Components
                 return;
             }
 
-            await DialogService.ShowMessageBox("Success",
+            await DialogService.ShowMessageBoxAsync("Success",
               "2FA is disabled now. You should enable 2FA for a better security of your account.");
 
             Navigator.NavigateTo("account/authenticator/enable");

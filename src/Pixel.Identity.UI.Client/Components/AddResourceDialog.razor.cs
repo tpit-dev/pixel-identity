@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +11,7 @@ namespace Pixel.Identity.UI.Client.Components
         string resource = string.Empty;
 
         [CascadingParameter]
-        MudDialogInstance MudDialog { get; set; }
+        IMudDialogInstance MudDialog { get; set; }
 
         [Parameter]
         public IEnumerable<string> ExistingResources { get; set; }

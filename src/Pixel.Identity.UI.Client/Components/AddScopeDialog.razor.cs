@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
@@ -14,7 +14,7 @@ namespace Pixel.Identity.UI.Client.Components
         ScopeViewModel selectedOption;
 
         [CascadingParameter]
-        MudDialogInstance MudDialog { get; set; }
+        IMudDialogInstance MudDialog { get; set; }
 
         [Inject]
         public ISnackbar SnackBar { get; set; }

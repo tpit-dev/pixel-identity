@@ -19,7 +19,7 @@
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
     <PackageReference Include="OpenIddict.MongoDb" Version="7.9.0" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.0" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="11.0.0" />
     <PackageReference Include="OpenIddict.MongoDb.Models" Version="7.9.0" />
   </ItemGroup>
   <ItemGroup>

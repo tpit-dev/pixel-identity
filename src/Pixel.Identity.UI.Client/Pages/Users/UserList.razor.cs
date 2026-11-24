@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
@@ -111,7 +111,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task DeleteUserAsync(UserDetailsViewModel userDetails)
         {
-            bool? dialogResult = await DialogService.ShowMessageBox("Warning", "Delete can't be undone !!", 
+            bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!", 
                 yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions() { FullWidth = true });
             if(dialogResult.GetValueOrDefault())
             {

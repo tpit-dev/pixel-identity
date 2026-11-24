@@ -1,4 +1,4 @@
-﻿<MudDialog>
+<MudDialog>
     <DialogContent>
         <MudGrid Spacing="3" Justify="Justify.FlexStart">
             <MudItem xs="10" Style="width:360px">
@@ -23,7 +23,7 @@
     string uri = string.Empty;
 
     [CascadingParameter]
-    MudDialogInstance MudDialog { get; set; }
+    IMudDialogInstance MudDialog { get; set; }
 
     [Parameter]
     public IEnumerable<Uri> ExistingUris { get; set; }

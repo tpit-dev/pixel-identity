@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.ViewModels;
@@ -85,7 +85,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <returns></returns>
         async Task DeleteScopeAsync(ScopeViewModel scope)
         {
-            bool? dialogResult = await Dialog.ShowMessageBox("Warning", "Are you sure you want to delete ?",
+            bool? dialogResult = await Dialog.ShowMessageBoxAsync("Warning", "Are you sure you want to delete ?",
                 yesText: "Delete", cancelText: "Cancel", options: new DialogOptions() { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
