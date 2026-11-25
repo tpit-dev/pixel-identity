@@ -46,7 +46,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
             var isTwoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(user);
             return Ok(isTwoFactorEnabled);
@@ -63,7 +63,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-               return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+               return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
 
             var sharedKeyAndQrCode = await LoadSharedKeyAndQrCodeUriAsync(user);
@@ -84,13 +84,13 @@ namespace Pixel.Identity.Core.Controllers
         {
             if (string.IsNullOrEmpty(code))
             {
-                return BadRequest(new BadRequestResponse(new[] { "Code is required to enable authenticator." }));
+                return this.BadRequestProblem("Code is required to enable authenticator.");
             }
 
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
 
             // Strip spaces and hyphens
@@ -101,7 +101,7 @@ namespace Pixel.Identity.Core.Controllers
 
             if (!is2faTokenValid)
             {
-                return BadRequest(new BadRequestResponse(new[] { "Verification code is invalid." }));
+                return this.BadRequestProblem("Verification code is invalid.");
             }
 
             await userManager.SetTwoFactorEnabledAsync(user, true);
@@ -118,7 +118,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
 
             // Strip spaces and hyphens
@@ -128,7 +128,7 @@ namespace Pixel.Identity.Core.Controllers
 
             if (!is2faTokenValid)
             {
-                return BadRequest(new BadRequestResponse(new[] { "Verification code is invalid." }));
+                return this.BadRequestProblem("Verification code is invalid.");
             }
 
             var disable2faResult = await userManager.SetTwoFactorEnabledAsync(user, false);
@@ -150,7 +150,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
 
             // Strip spaces and hyphens
@@ -160,7 +160,7 @@ namespace Pixel.Identity.Core.Controllers
 
             if (!is2faTokenValid)
             {
-                return BadRequest(new BadRequestResponse(new[] { "Verification code is invalid." }));
+                return this.BadRequestProblem("Verification code is invalid.");
             }
 
             await userManager.SetTwoFactorEnabledAsync(user, false);
@@ -181,13 +181,13 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
 
             var isTwoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(user);
             if (!isTwoFactorEnabled)
             {
-                return BadRequest(new BadRequestResponse(new[] { "2FA is not enabled for account." }));                
+                return this.BadRequestProblem("2FA is not enabled for account.");                
             }
 
             var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
@@ -204,7 +204,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse($"Unable to load user with ID '{userManager.GetUserId(User)}'."));
+                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
             }
             int recoveryCodesCount = await userManager.CountRecoveryCodesAsync(user);
             return Ok(recoveryCodesCount);

@@ -64,7 +64,7 @@ namespace Pixel.Identity.Core.Controllers
 
                 return Ok();
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -81,18 +81,18 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.GetUserAsync(User);
                 if (user == null)
                 {
-                    return NotFound(new NotFoundResponse("User could not be loaded."));
+                    return this.NotFoundProblem("User could not be loaded.");
                 }
 
                 var changePasswordResult = await userManager.ChangePasswordAsync(user, model.OldPassword, model.NewPassword);
                 if (!changePasswordResult.Succeeded)
                 {
-                    return BadRequest(new BadRequestResponse(changePasswordResult.Errors.Select(e => e.ToString())));
+                    return this.IdentityValidationProblem(changePasswordResult);
                 }
                 await signInManager.RefreshSignInAsync(user);               
                 return Ok();
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));            
+            return ValidationProblem(ModelState);            
         }
 
         /// <summary>
@@ -125,26 +125,26 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.GetUserAsync(User);
                 if (user == null)
                 {
-                    return NotFound(new NotFoundResponse("User could not be loaded."));
+                    return this.NotFoundProblem("User could not be loaded.");
                 }
 
                 var hasPassword = await userManager.HasPasswordAsync(user);
                 if (hasPassword)
                 {
-                    return BadRequest(new BadRequestResponse(new [] { "Password is already set."}));
+                    return this.ConflictProblem("Password is already set.");
                 }
 
                 var addPasswordResult = await userManager.AddPasswordAsync(user, model.NewPassword);
                 if (!addPasswordResult.Succeeded)
                 {
-                    return BadRequest(new BadRequestResponse(addPasswordResult.Errors.Select(e => e.ToString())));
+                    return this.IdentityValidationProblem(addPasswordResult);
                 }
 
                 await signInManager.RefreshSignInAsync(user);
                 return Ok();
             }
 
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));           
+            return ValidationProblem(ModelState);           
         }
 
         /// <summary>
@@ -162,7 +162,7 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.GetUserAsync(User);
                 if (user == null)
                 {
-                    return NotFound(new NotFoundResponse("User could not be loaded."));
+                    return this.NotFoundProblem("User could not be loaded.");
                 }
 
                 var email = await userManager.GetEmailAsync(user);
@@ -179,9 +179,9 @@ namespace Pixel.Identity.Core.Controllers
                     return Ok();    
                 }
 
-                return BadRequest(new BadRequestResponse(new[] { "Email could not be changed." }));
+                return this.BadRequestProblem("Email could not be changed.");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -211,7 +211,7 @@ namespace Pixel.Identity.Core.Controllers
 
                 return Ok();
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -228,7 +228,7 @@ namespace Pixel.Identity.Core.Controllers
                 var user = await userManager.GetUserAsync(User);
                 if (user == null)
                 {
-                    return NotFound(new NotFoundResponse("User could not be loaded."));
+                    return this.NotFoundProblem("User could not be loaded.");
                 }
                 if (!await userManager.CheckPasswordAsync(user, model.Password))
                 {
@@ -247,7 +247,7 @@ namespace Pixel.Identity.Core.Controllers
                     return Ok();
                 }
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
     }
 }

@@ -113,7 +113,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return userDetails;
             }
-            return NotFound(new NotFoundResponse($"User with name : {userName} doesn't exist."));
+            return this.NotFoundProblem($"User with name : {userName} doesn't exist.");
         }
 
 
@@ -136,7 +136,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return userDetails;
             }
-            return NotFound(new NotFoundResponse($"User with Id : {userId} doesn't exist"));
+            return this.NotFoundProblem($"User with Id : {userId} doesn't exist");
         }
 
         [HttpPost("lock")]
@@ -151,7 +151,7 @@ namespace Pixel.Identity.Core.Controllers
                 await userManager.UpdateSecurityStampAsync(user);
                 return Ok();                
             }
-            return NotFound(new NotFoundResponse($"User with Id : {userId} doesn't exist"));
+            return this.NotFoundProblem($"User with Id : {userId} doesn't exist");
         }
 
         [HttpPost("unlock")]
@@ -166,9 +166,9 @@ namespace Pixel.Identity.Core.Controllers
                 {
                     return Ok();
                 }
-                return BadRequest(new BadRequestResponse(result.GetErrors()));
+                return this.IdentityValidationProblem(result);
             }
-            return NotFound(new NotFoundResponse($"User with Id : {userId} doesn't exist"));
+            return this.NotFoundProblem($"User with Id : {userId} doesn't exist");
         }
 
         /// <summary>
@@ -210,10 +210,10 @@ namespace Pixel.Identity.Core.Controllers
                 {
                     ModelState.AddModelError(error.Code, error.Description);
                 }
-                return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+                return ValidationProblem(ModelState);
 
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
 
             TUser CreateUser()
             {
@@ -257,11 +257,11 @@ namespace Pixel.Identity.Core.Controllers
                     {
                         return Ok();
                     }
-                    return BadRequest(new BadRequestResponse(result.GetErrors()));
+                    return this.IdentityValidationProblem(result);
                 }
-                return NotFound(new NotFoundResponse("User doesn't exist."));
+                return this.NotFoundProblem("User doesn't exist.");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
 
         }
 
@@ -277,9 +277,9 @@ namespace Pixel.Identity.Core.Controllers
                     await userManager.DeleteAsync(user);
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse("User doesn't exist."));
+                return this.NotFoundProblem("User doesn't exist.");
             }
-            return BadRequest(new BadRequestResponse(new[] { "UserName is required" }));
+            return this.BadRequestProblem("UserName is required");
         }
 
         [HttpPost("add/claim")]
@@ -296,15 +296,15 @@ namespace Pixel.Identity.Core.Controllers
                     {
                         if (claims.Any(a => a.Type.Equals(request.ClaimToAdd.Type) && a.Value.Equals(request.ClaimToAdd.Value)))
                         {
-                            return BadRequest(new BadRequestResponse(new[] { "Claim already exists for role" }));
+                            return this.ConflictProblem("Claim already exists for role");
                         }
                     }
                     await userManager.AddClaimAsync(user, request.ClaimToAdd.ToClaim());
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse($"User : {request.Owner} not found."));
+                return this.NotFoundProblem($"User : {request.Owner} not found.");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         [HttpPost("update/claim")]
@@ -327,10 +327,10 @@ namespace Pixel.Identity.Core.Controllers
                     }
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse($"User : {request.Owner} not found."));
+                return this.NotFoundProblem($"User : {request.Owner} not found.");
 
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         [HttpPost("delete/claim")]
@@ -352,13 +352,11 @@ namespace Pixel.Identity.Core.Controllers
                             return Ok();
                         }
                     }
-                    return NotFound(new NotFoundResponse("Claim doesn't exist on role."));
+                    return this.NotFoundProblem("Claim doesn't exist on role.");
                 }
-                return NotFound(new NotFoundResponse($"Role : {request.Owner} not found."));
+                return this.NotFoundProblem($"Role : {request.Owner} not found.");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
-
-
     }
 }

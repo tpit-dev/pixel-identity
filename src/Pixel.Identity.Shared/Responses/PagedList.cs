@@ -1,16 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Runtime.Serialization;
 
 namespace Pixel.Identity.Shared.Responses
 {
-    [DataContract]
     public class PagedList<T>
     {
         /// <summary>
         /// Items for current page
         /// </summary>
-        [DataMember]
         public List<T> Items { get; set; } = new List<T>();
 
         /// <summary>

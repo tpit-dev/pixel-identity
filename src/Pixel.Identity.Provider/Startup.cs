@@ -72,7 +72,7 @@ namespace Pixel.Identity.Provider
             });
 
             //Add plugin assembly type to application part so that controllers in this assembly can be discovered by asp.net
-            services.AddControllersWithViews();               
+            services.AddControllersWithViews();
             services.AddRazorPages(options =>
             {               
                 //Allow unauthorized users to access registration page when allow user registration setting is true so that users can

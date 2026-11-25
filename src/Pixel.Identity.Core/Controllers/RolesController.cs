@@ -57,7 +57,7 @@ namespace Pixel.Identity.Core.Controllers
                     return userRoleViewModel;
                 }
             }
-            return NotFound(new NotFoundResponse($"{id ?? ""} could not be located"));
+            return this.NotFoundProblem($"{id ?? ""} could not be located");
         }
 
         /// <summary>
@@ -108,9 +108,9 @@ namespace Pixel.Identity.Core.Controllers
                     }
                     return Ok();
                 }
-                return BadRequest(new BadRequestResponse(result.GetErrors()));
+                return this.IdentityValidationProblem(result);
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -126,13 +126,13 @@ namespace Pixel.Identity.Core.Controllers
                 var role = await roleManager.FindByIdAsync(request.RoleId);
                 if (role == null)
                 {
-                    return NotFound(new NotFoundResponse($"Failed to find role with Id : {request.RoleId}"));
+                    return this.NotFoundProblem($"Failed to find role with Id : {request.RoleId}");
                 }
              
                 var exists = await roleManager.FindByNameAsync(request.NewName);
                 if(exists != null)
                 {
-                    return BadRequest(new BadRequestResponse(new[] { $"A role already exists with name {request.NewName}" }));
+                    return this.ConflictProblem($"A role already exists with name {request.NewName}");
                 }
               
                 if ((!role.Name?.Equals(request.NewName)) ?? false)
@@ -142,7 +142,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return Ok();
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
 
@@ -162,13 +162,13 @@ namespace Pixel.Identity.Core.Controllers
                         {
                             return Ok();
                         }
-                        return BadRequest(new BadRequestResponse(result.GetErrors()));
+                        return this.IdentityValidationProblem(result);
                     }
-                    return BadRequest(new BadRequestResponse(new[] { $"There are users with assigned role : {roleName}." }));
+                    return this.ConflictProblem($"There are users with assigned role : {roleName}.");
                 }
-                return NotFound(new NotFoundResponse($"Role : {roleName} doesn't exist."));
+                return this.NotFoundProblem($"Role : {roleName} doesn't exist.");
             }
-            return BadRequest(new BadRequestResponse(new[] { "No role specified to delete" }));
+            return this.BadRequestProblem("No role specified to delete");
         }
 
         /// <summary>
@@ -189,15 +189,15 @@ namespace Pixel.Identity.Core.Controllers
                     {
                         if (claims.Any(a => a.Type.Equals(request.ClaimToAdd.Type) && a.Value.Equals(request.ClaimToAdd.Value)))
                         {
-                            return BadRequest(new BadRequestResponse(new[] { "Claim already exists for role" }));
+                            return this.ConflictProblem("Claim already exists for role");
                         }
                     }
                     await roleManager.AddClaimAsync(role, request.ClaimToAdd.ToClaim());
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse($"Role : {request.Owner} not found."));
+                return this.NotFoundProblem($"Role : {request.Owner} not found.");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -223,10 +223,10 @@ namespace Pixel.Identity.Core.Controllers
                     }
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse($"Role : {request.Owner} not found."));
+                return this.NotFoundProblem($"Role : {request.Owner} not found.");
 
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -252,11 +252,11 @@ namespace Pixel.Identity.Core.Controllers
                             return Ok();
                         }
                     }                   
-                    return NotFound(new NotFoundResponse("Claim doesn't exist on role."));
+                    return this.NotFoundProblem("Claim doesn't exist on role.");
                 }
-                return NotFound(new NotFoundResponse($"Role : {request.Owner} not found."));
+                return this.NotFoundProblem($"Role : {request.Owner} not found.");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -280,7 +280,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return Ok();
             }
-            return NotFound(new NotFoundResponse("User doesn't exist"));
+            return this.NotFoundProblem("User doesn't exist");
         }       
 
         /// <summary>
@@ -304,7 +304,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return Ok();
             }
-            return NotFound(new NotFoundResponse("User doesn't exist"));
+            return this.NotFoundProblem("User doesn't exist");
         }
     }
 }

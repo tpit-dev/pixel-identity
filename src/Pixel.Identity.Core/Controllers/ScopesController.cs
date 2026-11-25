@@ -50,9 +50,9 @@ namespace Pixel.Identity.Core.Controllers
             {
                 var scopeDescriptor = mapper.Map<OpenIddictScopeDescriptor>(scope);
                 await scopeManager.CreateAsync(scopeDescriptor, CancellationToken.None);
-                return Ok(new OkResponse(""));
+                return Ok();
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         [HttpPut]
@@ -62,7 +62,7 @@ namespace Pixel.Identity.Core.Controllers
             {
                 if (string.IsNullOrEmpty(scope.Id))
                 {
-                    return BadRequest(new BadRequestResponse(new[] { "Missing Id on scope." }));
+                    return this.BadRequestProblem("Missing Id on scope.");
                 }
                 var existing = await scopeManager.FindByIdAsync(scope.Id);
                 if (existing != null)
@@ -71,9 +71,9 @@ namespace Pixel.Identity.Core.Controllers
                     await scopeManager.UpdateAsync(existing, openIdScopeDescriptor, CancellationToken.None);
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse($"Failed to find scope with Id : {scope.Id}"));
+                return this.NotFoundProblem($"Failed to find scope with Id : {scope.Id}");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>

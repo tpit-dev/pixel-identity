@@ -1,69 +1,74 @@
 ﻿using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
+using System.Threading;
 using System.Threading.Tasks;
-using Pixel.Identity.Shared.Responses;
 
 namespace Pixel.Identity.Shared.Models
 {
+    /// <summary>
+    /// Outcome of an API call. Immutable; create through <see cref="Success"/> or <see cref="Failed(HttpStatusCode, string)"/>.
+    /// </summary>
     public class OperationResult
     {
-        public HttpStatusCode StatusCode { get; protected set; }
+        public HttpStatusCode StatusCode { get; }
 
-        public List<string> ErrorMessages { get; protected set; } = new List<string>();
+        public IReadOnlyList<string> ErrorMessages { get; }
 
-        public bool IsSuccess { get; private set; } = true;
+        public bool IsSuccess { get; }
 
-        protected OperationResult(HttpStatusCode statusCode)
+        protected OperationResult(HttpStatusCode statusCode, bool isSuccess, IReadOnlyList<string> errorMessages)
         {
             StatusCode = statusCode;
+            IsSuccess = isSuccess;
+            ErrorMessages = errorMessages;
         }
 
-        protected OperationResult(HttpStatusCode statusCode, IEnumerable<string> errorMessages) : this(statusCode)
-        {
-            ErrorMessages.AddRange(errorMessages);
-        }
-
-        public static OperationResult Success(HttpStatusCode statusCode) => new OperationResult(statusCode);
+        public static OperationResult Success(HttpStatusCode statusCode = HttpStatusCode.OK)
+            => new(statusCode, true, []);
 
         public static OperationResult Failed(HttpStatusCode statusCode, string errorMessage)
-         => new OperationResult(statusCode, new[] { errorMessage }) { IsSuccess = false };
+            => new(statusCode, false, [errorMessage]);
 
         public static OperationResult Failed(HttpStatusCode statusCode, IEnumerable<string> errorMessages)
-           => new OperationResult(statusCode, errorMessages) { IsSuccess = false };
+            => new(statusCode, false, [.. errorMessages]);
 
-        public static async Task<OperationResult> FromResponseAsync(HttpResponseMessage result)
-        {
-            try
-            {             
-                result.EnsureSuccessStatusCode();               
-                return Success(result.StatusCode);
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
-            {
-                var badRequestResponse = await result.Content.ReadFromJsonAsync<BadRequestResponse>();             
-                return Failed(result.StatusCode, badRequestResponse?.Errors ?? [result.StatusCode.ToString()]);
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-            {
-                var notFoundResponse = await result.Content.ReadFromJsonAsync<NotFoundResponse>();
-                return Failed(result.StatusCode, notFoundResponse?.Message ?? result.StatusCode.ToString());
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.InternalServerError)
-            {
-                var problemResponse = await result.Content.ReadFromJsonAsync<ProblemResponse>();
-                return Failed(result.StatusCode, problemResponse?.Title ?? result.StatusCode.ToString());
-            }           
-        }
+        /// <summary>
+        /// Converts any <see cref="HttpResponseMessage"/> to a result. Never throws for non-success statuses or unreadable bodies.
+        /// </summary>
+        public static Task<OperationResult> FromResponseAsync(HttpResponseMessage response, CancellationToken cancellationToken = default)
+            => response.ReadAsOperationResultAsync(cancellationToken);
 
         public override string ToString()
         {
-            if(IsSuccess)
+            if (IsSuccess)
             {
                 return $"{StatusCode} success";
             }
             return $"{StatusCode} : {string.Join(';', ErrorMessages)}";
         }
+    }
+
+    /// <summary>
+    /// <see cref="OperationResult"/> carrying a value on success.
+    /// </summary>
+    public class OperationResult<T> : OperationResult
+    {
+        public T? Value { get; }
+
+        private OperationResult(HttpStatusCode statusCode, bool isSuccess, IReadOnlyList<string> errorMessages, T? value)
+            : base(statusCode, isSuccess, errorMessages)
+        {
+            Value = value;
+        }
+
+        public static OperationResult<T> Success(T value, HttpStatusCode statusCode = HttpStatusCode.OK)
+            => new(statusCode, true, [], value);
+
+        public static new OperationResult<T> Failed(HttpStatusCode statusCode, string errorMessage)
+            => new(statusCode, false, [errorMessage], default);
+
+        public static new OperationResult<T> Failed(HttpStatusCode statusCode, IEnumerable<string> errorMessages)
+            => new(statusCode, false, [.. errorMessages], default);
     }
 }

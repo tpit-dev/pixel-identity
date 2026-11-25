@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OpenIddict.Abstractions;
 using OpenIddict.EntityFrameworkCore.Models;
+using Pixel.Identity.Core;
 using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
@@ -66,12 +67,12 @@ namespace Pixel.Identity.Store.Sql.Shared.Controllers
                 long count = await applicationManager.CountAsync(query, CancellationToken.None);
                 if (count > 0)
                 {
-                    return BadRequest(new BadRequestResponse(new[] { $"Scope is in use by {count} applications." }));
+                    return this.ConflictProblem($"Scope is in use by {count} applications.");
                 }
                 await scopeManager.DeleteAsync(result, CancellationToken.None);
                 return Ok();
             }
-            return NotFound(new NotFoundResponse($"Scope with id : {scopeId}  doesn't exist"));
+            return this.NotFoundProblem($"Scope with id : {scopeId}  doesn't exist");
         }
     }
 }

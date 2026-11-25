@@ -42,7 +42,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse("User could not be loaded."));
+                return this.NotFoundProblem("User could not be loaded.");
             }
             var currentLogins = await userManager.GetLoginsAsync(user);
             return Ok(currentLogins);
@@ -60,7 +60,7 @@ namespace Pixel.Identity.Core.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return NotFound(new NotFoundResponse("User could not be loaded."));
+                return this.NotFoundProblem("User could not be loaded.");
             }
 
             var currentLogins = await userManager.GetLoginsAsync(user);

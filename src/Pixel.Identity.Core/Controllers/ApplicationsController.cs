@@ -73,7 +73,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return CreatedAtAction(nameof(Get), new { clientId = applicationDescriptor.ClientId }, mapper.Map<ApplicationViewModel>(result));
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -88,7 +88,7 @@ namespace Pixel.Identity.Core.Controllers
             {
                 if (string.IsNullOrEmpty(applicationDescriptor.Id))
                 {
-                    return BadRequest(new BadRequestResponse(new[] { "Missing Id on model." }));
+                    return this.BadRequestProblem("Missing Id on model.");
                 }
                 var existing = await applicationManager.FindByIdAsync(applicationDescriptor.Id);
                 if (existing != null)
@@ -119,9 +119,9 @@ namespace Pixel.Identity.Core.Controllers
                     await applicationManager.UpdateAsync(existing, openIdApplicationDescriptor, CancellationToken.None);
                     return Ok();
                 }
-                return NotFound(new NotFoundResponse($"Failed to find application with Id : {applicationDescriptor.Id}"));
+                return this.NotFoundProblem($"Failed to find application with Id : {applicationDescriptor.Id}");
             }
-            return BadRequest(new BadRequestResponse(ModelState.GetValidationErrors()));
+            return ValidationProblem(ModelState);
         }
 
         /// <summary>
@@ -143,7 +143,7 @@ namespace Pixel.Identity.Core.Controllers
                 }
                 return Ok();
             }
-            return NotFound(new NotFoundResponse($"Failed to find application with Id : {clientId}"));
+            return this.NotFoundProblem($"Failed to find application with Id : {clientId}");
         }
 
         /// <summary>
