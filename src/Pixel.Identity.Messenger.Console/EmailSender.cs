@@ -1,5 +1,4 @@
-﻿using System.Text;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Pixel.Identity.Core;
 
 namespace Pixel.Identity.Messenger.Console;
@@ -10,22 +9,25 @@ namespace Pixel.Identity.Messenger.Console;
 /// </summary>
 public class EmailSender : IEmailSender
 {
-    private readonly ILogger<EmailSender> logger;
+    private readonly ILogger<EmailSender> _logger;
 
     public EmailSender(ILogger<EmailSender> logger)
     {
-        this.logger = logger;
+        _logger = logger;
     }
 
     public Task SendEmailAsync(string email, string subject, string htmlMessage)
     {
-        StringBuilder sb = new StringBuilder();
-        sb.AppendLine("----------------------------------------------------");
-        sb.AppendLine($"{email}:{subject}");
-        sb.AppendLine("message:[redacted]");
-        sb.AppendLine("----------------------------------------------------");       
-        logger.LogInformation(sb.ToString());
-        System.Console.WriteLine(sb.ToString());        
+        var message = $"""
+                       ----------------------------------------------------
+                       {email}:{subject}
+                       message:[redacted]
+                       ----------------------------------------------------
+                       """;
+
+        _logger.LogInformation("{Message}", message);
+        System.Console.WriteLine(message);
+        
         return Task.CompletedTask;
     }
 }

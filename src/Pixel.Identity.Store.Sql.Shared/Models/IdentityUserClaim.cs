@@ -17,7 +17,6 @@ public class IdentityUserClaim : IdentityUserClaim<Guid>
     /// </summary>
     public IdentityUserClaim()
     {
-
     }
 
     /// <inheritdoc/>  
@@ -36,7 +35,7 @@ public class IdentityUserClaim : IdentityUserClaim<Guid>
     public override void InitializeFromClaim(Claim claim)
     {
         base.InitializeFromClaim(claim);
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         foreach (var (key, value) in claim.Properties)
         {
 

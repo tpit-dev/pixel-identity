@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(ExternalLoginModel<,>))]
+    [IdentityDefaultUi(typeof(ExternalLoginModel<,>))]
     public class ExternalLoginModel : PageModel
     {
         [BindProperty]
@@ -44,12 +44,12 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly SignInManager<TUser> signInManager;
-        private readonly UserManager<TUser> userManager;
-        private readonly IUserStore<TUser> userStore;
-        private readonly IUserEmailStore<TUser> emailStore;
-        private readonly IEmailSender emailSender;
-        private readonly ILogger<ExternalLoginModel> logger;
+        private readonly SignInManager<TUser> _signInManager;
+        private readonly UserManager<TUser> _userManager;
+        private readonly IUserStore<TUser> _userStore;
+        private readonly IUserEmailStore<TUser> _emailStore;
+        private readonly IEmailSender _emailSender;
+        private readonly ILogger<ExternalLoginModel> _logger;
 
         public ExternalLoginModel(
             SignInManager<TUser> signInManager,
@@ -58,12 +58,12 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             ILogger<ExternalLoginModel> logger,
             IEmailSender emailSender)
         {
-            this.signInManager = signInManager;
-            this.userManager = userManager;
-            this.userStore = userStore;
-            emailStore = GetEmailStore();
-            this.logger = logger;
-            this.emailSender = emailSender;
+            _signInManager = signInManager;
+            _userManager = userManager;
+            _userStore = userStore;
+            _emailStore = GetEmailStore();
+            _logger = logger;
+            _emailSender = emailSender;
         }
 
         public override IActionResult OnGet() => RedirectToPage("./Login");
@@ -72,7 +72,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         {
             // Request a redirect to the external login provider.
             var redirectUrl = Url.Page("./ExternalLogin", pageHandler: "Callback", values: new { returnUrl });
-            var properties = signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl);
+            var properties = _signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl);
             return new ChallengeResult(provider, properties);
         }
 
@@ -84,7 +84,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 ErrorMessage = $"Error from external provider: {remoteError}";
                 return RedirectToPage("./Login", new { ReturnUrl = returnUrl });
             }
-            var info = await signInManager.GetExternalLoginInfoAsync();
+            var info = await _signInManager.GetExternalLoginInfoAsync();
             if (info == null)
             {
                 ErrorMessage = "Error loading external login information.";
@@ -92,10 +92,10 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             }
 
             // Sign in the user with this external login provider if the user already has a login.
-            var result = await signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+            var result = await _signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
             if (result.Succeeded)
             {
-                logger.LogInformation("User logged in with {LoginProvider} provider.", info.LoginProvider);
+                _logger.LogInformation("User logged in with {LoginProvider} provider.", info.LoginProvider);
                 return LocalRedirect(returnUrl);
             }
             if (result.IsLockedOut)
@@ -120,7 +120,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         {
             returnUrl = returnUrl ?? Url.Content("~/");
             // Get the information about the user from the external login provider
-            var info = await signInManager.GetExternalLoginInfoAsync();
+            var info = await _signInManager.GetExternalLoginInfoAsync();
             if (info == null)
             {
                 ErrorMessage = "Error loading external login information during confirmation.";
@@ -131,19 +131,19 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             {
                 var user = CreateUser();
 
-                await userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-                await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+                await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+                await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
 
-                var result = await userManager.CreateAsync(user);
+                var result = await _userManager.CreateAsync(user);
                 if (result.Succeeded)
                 {
-                    result = await userManager.AddLoginAsync(user, info);
+                    result = await _userManager.AddLoginAsync(user, info);
                     if (result.Succeeded)
                     {
-                        logger.LogInformation("User created an account using {Name} provider.", info.LoginProvider);
+                        _logger.LogInformation("User created an account using {Name} provider.", info.LoginProvider);
 
-                        var userId = await userManager.GetUserIdAsync(user);
-                        var code = await userManager.GenerateEmailConfirmationTokenAsync(user);
+                        var userId = await _userManager.GetUserIdAsync(user);
+                        var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
                         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
                         var callbackUrl = Url.Page(
                             "/Account/ConfirmEmail",
@@ -151,16 +151,16 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                             values: new { area = "Identity", userId, code },
                             protocol: Request.Scheme);
 
-                        await emailSender.SendEmailAsync(Input.Email, "Confirm your email",
+                        await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
                             $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
                         // If account confirmation is required, we need to show the link if we don't have a real email sender
-                        if (userManager.Options.SignIn.RequireConfirmedAccount)
+                        if (_userManager.Options.SignIn.RequireConfirmedAccount)
                         {
                             return RedirectToPage("./RegisterConfirmation", new { Input.Email });
                         }
 
-                        await signInManager.SignInAsync(user, isPersistent: false, info.LoginProvider);
+                        await _signInManager.SignInAsync(user, isPersistent: false, info.LoginProvider);
                         return LocalRedirect(returnUrl);
                     }
                 }
@@ -191,11 +191,11 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 
         private IUserEmailStore<TUser> GetEmailStore()
         {
-            if (!userManager.SupportsUserEmail)
+            if (!_userManager.SupportsUserEmail)
             {
                 throw new NotSupportedException("The default UI requires a user store with email support.");
             }
-            return (IUserEmailStore<TUser>)userStore;
+            return (IUserEmailStore<TUser>)_userStore;
         }
     }
 }

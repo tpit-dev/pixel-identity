@@ -2,7 +2,7 @@
 
 namespace Pixel.Identity.Shared.Models
 {
-    public  class DeleteAccountModel
+    public class DeleteAccountModel
     {
         [Required]
         [DataType(DataType.Password)]

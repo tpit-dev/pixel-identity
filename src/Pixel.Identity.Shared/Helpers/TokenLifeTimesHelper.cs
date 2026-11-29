@@ -6,15 +6,15 @@ namespace Pixel.Identity.Shared.Helpers;
 
 public static class TokenLifeTimesHelper
 {
-    public static IEnumerable<string> TokenLifeTimeNames { get; } = new List<string>
-    {
+    public static IReadOnlyList<string> TokenLifeTimeNames { get; } =
+    [
         nameof(Settings.TokenLifetimes.AccessToken),
         nameof(Settings.TokenLifetimes.AuthorizationCode),
         nameof(Settings.TokenLifetimes.DeviceCode),
         nameof(Settings.TokenLifetimes.IdentityToken),
         nameof(Settings.TokenLifetimes.RefreshToken),
         nameof(Settings.TokenLifetimes.UserCode)
-    };
+    ];
 
     public static string GetValueFromName(string  settingName)
     {

@@ -344,9 +344,9 @@ namespace Pixel.Identity.Provider
             services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
         }
 
-        private X509Certificate2 LoadCertificate(string? path, string? password)
+        private X509Certificate2 LoadCertificate(string path, string password)
         {
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(password))
+            if (path.IsEmpty() || password.IsEmpty())
             {
                 throw new InvalidOperationException("A certificate path and password are required.");
             }

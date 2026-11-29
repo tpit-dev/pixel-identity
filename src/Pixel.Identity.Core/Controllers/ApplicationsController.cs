@@ -18,9 +18,9 @@ namespace Pixel.Identity.Core.Controllers
     [Authorize(Policy = Policies.CanManageApplications)]
     public abstract class ApplicationsController : ControllerBase
     {
-        protected readonly IMapper mapper;
-        protected readonly IOpenIddictApplicationManager applicationManager;
-        protected readonly ICorsPolicyProvider corsPolicyProvider;
+        protected readonly IMapper Mapper;
+        protected readonly IOpenIddictApplicationManager ApplicationManager;
+        protected readonly ICorsPolicyProvider CorsPolicyProvider;
 
         /// <summary>
         /// constructor
@@ -29,9 +29,9 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="applicationManager"></param>
         public ApplicationsController(IMapper mapper, IOpenIddictApplicationManager applicationManager, ICorsPolicyProvider corsPolicyProvider)
         {
-            this.mapper = mapper;
-            this.applicationManager = applicationManager;
-            this.corsPolicyProvider = corsPolicyProvider;
+            Mapper = mapper;
+            ApplicationManager = applicationManager;
+            CorsPolicyProvider = corsPolicyProvider;
         }
      
         /// <summary>
@@ -40,7 +40,7 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="request"><see cref="GetApplicationsRequest"/></param>
         /// <returns>Collection of <see cref="ApplicationViewModel"/></returns>
         [HttpGet]
-        public abstract Task<PagedList<ApplicationViewModel>> GetAll([FromQuery] GetApplicationsRequest request);
+        public abstract Task<PagedList<ApplicationViewModel>> GetAll([FromQuery] GetApplicationsRequest request, CancellationToken cancellationToken);
 
         /// <summary>
         /// Get <see cref="ApplicationViewModel"/> matching clientId
@@ -48,11 +48,35 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="clientId"></param>
         /// <returns></returns>
         [HttpGet("{clientId}")]
-        public async Task<ApplicationViewModel> Get(string clientId)
+        public async Task<IActionResult> Get(string clientId, CancellationToken cancellationToken)
         {
-            var app = await applicationManager.FindByClientIdAsync(clientId, CancellationToken.None);
-            var applicationDescriptor = mapper.Map<ApplicationViewModel>(app);          
-            return applicationDescriptor;
+            var app = await ApplicationManager.FindByClientIdAsync(clientId, cancellationToken);
+            if (app is null)
+            {
+                return this.NotFoundProblem($"Failed to find application with clientId : {clientId}");
+            }
+
+            return Ok(Mapper.Map<ApplicationViewModel>(app));
+        }
+
+        /// <summary>
+        /// Map the view model to an OpenIddict descriptor. Permissions, requirements and URIs are copied by hand because
+        /// the descriptor only exposes them as read-only collections, so mapping alone drops them.
+        /// </summary>
+        /// <param name="application"></param>
+        /// <returns></returns>
+        private OpenIddictApplicationDescriptor ToApplicationDescriptor(ApplicationViewModel application)
+        {
+            var descriptor = Mapper.Map<OpenIddictApplicationDescriptor>(application);
+            foreach (var permission in application.Permissions)
+                descriptor.Permissions.Add(permission);
+            foreach (var requirement in application.Requirements)
+                descriptor.Requirements.Add(requirement);
+            foreach (var redirectUri in application.RedirectUris)
+                descriptor.RedirectUris.Add(redirectUri);
+            foreach (var postLogoutRedirectUri in application.PostLogoutRedirectUris)
+                descriptor.PostLogoutRedirectUris.Add(postLogoutRedirectUri);
+            return descriptor;
         }
 
         /// <summary>
@@ -61,19 +85,27 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="applicationDescriptor"></param>
         /// <returns></returns>
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] ApplicationViewModel applicationDescriptor)
+        public async Task<IActionResult> Create([FromBody] ApplicationViewModel applicationDescriptor, CancellationToken cancellationToken)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            // Check the client ID first; OpenIddict throws an internal error on duplicate client IDs
+            var exists = await ApplicationManager.FindByClientIdAsync(applicationDescriptor.ClientId, cancellationToken);
+            if (exists != null)
+                return this.ConflictProblem($"An application already exists with client ID {applicationDescriptor.ClientId}");
+
+            var openIdApplicationDescriptor = ToApplicationDescriptor(applicationDescriptor);
+            var result = await ApplicationManager.CreateAsync(openIdApplicationDescriptor, cancellationToken);
+            if(applicationDescriptor.RedirectUris.Count > 0)
             {
-                var openIdApplicationDescriptor = mapper.Map<OpenIddictApplicationDescriptor>(applicationDescriptor);
-                var result = await applicationManager.CreateAsync(openIdApplicationDescriptor, CancellationToken.None);
-                if(applicationDescriptor.RedirectUris.Any())
-                {
-                    await AllowOriginsAsync(applicationDescriptor.RedirectUris);
-                }
-                return CreatedAtAction(nameof(Get), new { clientId = applicationDescriptor.ClientId }, mapper.Map<ApplicationViewModel>(result));
+                await AllowOriginsAsync(applicationDescriptor.RedirectUris, cancellationToken);
             }
-            return ValidationProblem(ModelState);
+            
+            return CreatedAtAction(
+                nameof(Get),
+                new { clientId = applicationDescriptor.ClientId },
+                Mapper.Map<ApplicationViewModel>(result));
         }
 
         /// <summary>
@@ -82,46 +114,46 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="applicationDescriptor">Model carrying the changes </param>
         /// <returns></returns>
         [HttpPut]
-        public async Task<IActionResult> Update([FromBody] ApplicationViewModel applicationDescriptor)
+        public async Task<IActionResult> Update([FromBody] ApplicationViewModel applicationDescriptor, CancellationToken cancellationToken)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            if (string.IsNullOrEmpty(applicationDescriptor.Id))
             {
-                if (string.IsNullOrEmpty(applicationDescriptor.Id))
-                {
-                    return this.BadRequestProblem("Missing Id on model.");
-                }
-                var existing = await applicationManager.FindByIdAsync(applicationDescriptor.Id);
-                if (existing != null)
-                {
-                    var openIdApplicationDescriptor = mapper.Map<OpenIddictApplicationDescriptor>(applicationDescriptor);
-                    var descriptorFromExisting = new OpenIddictApplicationDescriptor();
-                    await applicationManager.PopulateAsync(descriptorFromExisting, existing);
-                 
-                    //No new secret to update. Populate existing on descriptor before updating
-                    if (applicationDescriptor.IsConfidentialClient)
-                    {                     
-                        if(string.IsNullOrEmpty(applicationDescriptor.ClientSecret))
-                        {
-                            openIdApplicationDescriptor.ClientSecret = descriptorFromExisting.ClientSecret;
-                        }
-                        if(string.IsNullOrEmpty(applicationDescriptor.JsonWebKeySet))
-                        {
-                            openIdApplicationDescriptor.JsonWebKeySet = descriptorFromExisting.JsonWebKeySet;
-                        }
-                    }
-
-                    if(!openIdApplicationDescriptor.RedirectUris.SequenceEqual(descriptorFromExisting.RedirectUris))
-                    {
-                        await RemoveOriginsAsync(descriptorFromExisting.RedirectUris);
-                        await AllowOriginsAsync(applicationDescriptor.RedirectUris);
-                    }
-                    
-                    await applicationManager.UpdateAsync(existing, openIdApplicationDescriptor, CancellationToken.None);
-                    return Ok();
-                }
-                return this.NotFoundProblem($"Failed to find application with Id : {applicationDescriptor.Id}");
+                return this.BadRequestProblem("Missing Id on model.");
             }
-            return ValidationProblem(ModelState);
+            
+            var existing = await ApplicationManager.FindByIdAsync(applicationDescriptor.Id, cancellationToken);
+            if (existing == null)
+                return this.NotFoundProblem($"Failed to find application with Id : {applicationDescriptor.Id}");
+                
+            var openIdApplicationDescriptor = ToApplicationDescriptor(applicationDescriptor);
+            var descriptorFromExisting = new OpenIddictApplicationDescriptor();
+            await ApplicationManager.PopulateAsync(descriptorFromExisting, existing, cancellationToken);
+            
+            //No new secret to update. Populate existing on descriptor before updating
+            if (applicationDescriptor.IsConfidentialClient)
+            {                     
+                if(string.IsNullOrEmpty(applicationDescriptor.ClientSecret))
+                {
+                    openIdApplicationDescriptor.ClientSecret = descriptorFromExisting.ClientSecret;
+                }
+                if(string.IsNullOrEmpty(applicationDescriptor.JsonWebKeySet))
+                {
+                    openIdApplicationDescriptor.JsonWebKeySet = descriptorFromExisting.JsonWebKeySet;
+                }
+            }
+
+            if(!openIdApplicationDescriptor.RedirectUris.ToHashSet().SetEquals(descriptorFromExisting.RedirectUris))
+            {
+                await RemoveOriginsAsync(descriptorFromExisting.RedirectUris, applicationDescriptor.Id, cancellationToken);
+                await AllowOriginsAsync(applicationDescriptor.RedirectUris, cancellationToken);
+            }
+                    
+            await ApplicationManager.UpdateAsync(existing, openIdApplicationDescriptor, cancellationToken);
+            
+            return Ok();
         }
 
         /// <summary>
@@ -130,20 +162,20 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="clientId"></param>
         /// <returns></returns>
         [HttpDelete("{clientId}")]
-        public async Task<IActionResult> Delete(string clientId)
+        public async Task<IActionResult> Delete(string clientId, CancellationToken cancellationToken)
         {
-            var existing = await applicationManager.FindByClientIdAsync(clientId);
-            if (existing != null)
+            var existing = await ApplicationManager.FindByClientIdAsync(clientId, cancellationToken);
+            if (existing == null)
+                return this.NotFoundProblem($"Failed to find application with Id : {clientId}");
+            
+            await ApplicationManager.DeleteAsync(existing, cancellationToken);
+            var descriptor = Mapper.Map<ApplicationViewModel>(existing);
+            if (descriptor.RedirectUris.Any())
             {
-                await applicationManager.DeleteAsync(existing);
-                var descriptor = mapper.Map<ApplicationViewModel>(existing);
-                if (descriptor.RedirectUris.Any())
-                {
-                    await RemoveOriginsAsync(descriptor.RedirectUris);
-                }
-                return Ok();
+                await RemoveOriginsAsync(descriptor.RedirectUris, cancellationToken: cancellationToken);
             }
-            return this.NotFoundProblem($"Failed to find application with Id : {clientId}");
+
+            return NoContent();
         }
 
         /// <summary>
@@ -151,12 +183,12 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="origins"></param>
         /// <returns></returns>
-        protected virtual async Task AllowOriginsAsync(IEnumerable<Uri> origins)
+        protected virtual async Task AllowOriginsAsync(IEnumerable<Uri> origins, CancellationToken cancellationToken)
         {
-            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);         
+            var defaultCorsPolicy = await CorsPolicyProvider.GetPolicyAsync(HttpContext, null);         
             foreach (var uri in origins)
             {
-                string origin = $"{uri.Scheme}://{uri.Authority}";
+                var origin = $"{uri.Scheme}://{uri.Authority}";
                 if (!defaultCorsPolicy.Origins.Contains(origin))
                 {
                     defaultCorsPolicy.Origins.Add(origin);
@@ -169,17 +201,39 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="origins"></param>
         /// <returns></returns>
-        protected virtual async Task RemoveOriginsAsync(IEnumerable<Uri> origins)
+        protected virtual async Task RemoveOriginsAsync(IEnumerable<Uri> origins, string excludingApplicationId = null, CancellationToken cancellationToken = default)
         {
-            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);
+            var defaultCorsPolicy = await CorsPolicyProvider.GetPolicyAsync(HttpContext, null);
             foreach (var uri in origins)
             {
-                string origin = $"{uri.Scheme}://{uri.Authority}";
-                if (defaultCorsPolicy.Origins.Contains(origin))
+                var origin = $"{uri.Scheme}://{uri.Authority}";
+                if (defaultCorsPolicy.Origins.Contains(origin) &&
+                    !await IsOriginUsedByAnotherApplicationAsync(uri, excludingApplicationId, cancellationToken))
                 {
                     defaultCorsPolicy.Origins.Remove(origin);
                 }
             }
+        }
+
+        private async Task<bool> IsOriginUsedByAnotherApplicationAsync(Uri origin, string excludingApplicationId, CancellationToken cancellationToken)
+        {
+            await foreach (var application in ApplicationManager.ListAsync(apps => apps, cancellationToken))
+            {
+                var descriptor = Mapper.Map<ApplicationViewModel>(application);
+                if (string.Equals(descriptor.Id, excludingApplicationId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (descriptor.RedirectUris.Any(uri =>
+                    string.Equals(uri.Scheme, origin.Scheme, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(uri.Authority, origin.Authority, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

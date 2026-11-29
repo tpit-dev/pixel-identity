@@ -1,23 +1,22 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using Pixel.Identity.Shared.ViewModels;
 
-namespace Pixel.Identity.Shared.Request
+namespace Pixel.Identity.Shared.Request;
+
+/// <summary>
+/// Request to remove roles from a user
+/// </summary>
+public record RemoveUserRolesRequest
 {
-    public class RemoveUserRolesRequest
-    {
-        public string UserName { get; set; } = string.Empty;
+    /// <summary>
+    /// Name of the user
+    /// </summary>
+    [Required]
+    public required string UserName { get; init; }
 
-        public List<UserRoleViewModel> RolesToRemove { get; set; } = [];
-
-        public RemoveUserRolesRequest()
-        {
-
-        }
-        public RemoveUserRolesRequest(string userName, IEnumerable<UserRoleViewModel> rolesToRemove)
-        {
-            UserName = userName;
-            RolesToRemove.AddRange(rolesToRemove);
-        }
-
-    }
+    /// <summary>
+    /// Roles to remove
+    /// </summary>
+    public required List<UserRoleViewModel> RolesToRemove { get; init; }
 }

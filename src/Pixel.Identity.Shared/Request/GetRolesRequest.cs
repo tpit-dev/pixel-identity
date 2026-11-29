@@ -1,18 +1,12 @@
-﻿using System.Runtime.Serialization;
+namespace Pixel.Identity.Shared.Request;
 
-namespace Pixel.Identity.Shared.Request
+/// <summary>
+/// Request data for retrieving roles.
+/// </summary>
+public class GetRolesRequest : PagedDataRequest
 {
     /// <summary>
-    /// Request data for retrieving roles. 
-    /// Request can specify to filter the retrieved roles for a user by name or email.
+    /// Retrieve only those roles that start with RoleFilter
     /// </summary>
-    [DataContract]
-    public class GetRolesRequest : PagedDataRequest
-    {
-        /// <summary>
-        /// Retrieve only those roles that start with RoleFilter 
-        /// </summary>
-        [DataMember(IsRequired = true)]
-        public string RoleFilter { get; set; } = string.Empty;
-    }
+    public string RoleFilter { get; set; } = string.Empty;
 }

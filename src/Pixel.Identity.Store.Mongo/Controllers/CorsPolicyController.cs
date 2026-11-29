@@ -12,13 +12,13 @@ public class CorsPolicyController : Core.Controllers.CorsPolicyController
 
     }
 
-    protected override IAsyncEnumerable<object> ListApplicationsAsync()
+    protected override IAsyncEnumerable<object> ListApplicationsAsync(CancellationToken cancellationToken)
     {
         Func<IQueryable<object>, IQueryable<OpenIddictMongoDbApplication>> query = apps =>
         {
            return apps.Where(app => true).Select(s => s as OpenIddictMongoDbApplication);
         };
-        return applicationManager.ListAsync(query, CancellationToken.None);
+        return ApplicationManager.ListAsync(query, cancellationToken);
     }
 }
 

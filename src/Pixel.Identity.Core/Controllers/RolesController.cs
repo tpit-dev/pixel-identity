@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Pixel.Identity.Shared;
@@ -21,8 +20,8 @@ namespace Pixel.Identity.Core.Controllers
         where TRole : IdentityRole<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly RoleManager<TRole> roleManager;
-        private readonly UserManager<TUser> userManager;
+        private readonly RoleManager<TRole> _roleManager;
+        private readonly UserManager<TUser> _userManager;
 
         /// <summary>
         /// constructor
@@ -31,8 +30,8 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="userManager">Asp.Net Identity <see cref="UserManager{TUser}"/></param>
         public RolesController(RoleManager<TRole> roleManager, UserManager<TUser> userManager)
         {
-            this.roleManager = roleManager;
-            this.userManager = userManager;
+            _roleManager = roleManager;
+            _userManager = userManager;
         }
 
         /// <summary>
@@ -43,21 +42,21 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<UserRoleViewModel>> Get(string id)
         {
-            if (!string.IsNullOrEmpty(id))
+            if (id.IsEmpty())
+                return this.NotFoundProblem($"{id ?? ""} could not be located");
+            
+            var role = await _roleManager.FindByIdAsync(id);
+            if (role == null)
+                return this.NotFoundProblem($"{id} could not be located");
+                
+            var userRoleViewModel = new UserRoleViewModel(role.Id.ToString(), role.Name);
+            var claims = await _roleManager.GetClaimsAsync(role);
+            foreach (var claim in claims)
             {
-                var role = await roleManager.FindByIdAsync(id);
-                if (role != null)
-                {
-                    var userRoleViewModel = new UserRoleViewModel(role.Id.ToString(), role.Name);
-                    var claims = await roleManager.GetClaimsAsync(role) ?? Enumerable.Empty<Claim>();
-                    foreach (var claim in claims)
-                    {
-                        userRoleViewModel.Claims.Add(ClaimViewModel.FromClaim(claim));
-                    }
-                    return userRoleViewModel;
-                }
+                userRoleViewModel.Claims.Add(ClaimViewModel.FromClaim(claim));
             }
-            return this.NotFoundProblem($"{id ?? ""} could not be located");
+                
+            return userRoleViewModel;
         }
 
         /// <summary>
@@ -67,25 +66,25 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet]
         public PagedList<UserRoleViewModel> GetAll([FromQuery] GetRolesRequest getRolesRequest)
         {
-            List<UserRoleViewModel> userRoles = new();
-            int count = 0;
-            IQueryable<TRole> roles = default;
-            if (!string.IsNullOrEmpty(getRolesRequest.RoleFilter))
+            var query = _roleManager.Roles;
+
+            if (!string.IsNullOrWhiteSpace(getRolesRequest.RoleFilter))
             {
-                count = roleManager.Roles.Where(r => r.Name.Contains(getRolesRequest.RoleFilter)).Count();
-                roles = roleManager.Roles.Where(r => r.Name.Contains(getRolesRequest.RoleFilter))
-                    .Skip(getRolesRequest.Skip).Take(getRolesRequest.Take).OrderBy(r => r.Name);
+                query = query.Where(r => r.Name.Contains(getRolesRequest.RoleFilter));
             }
-            else
-            {
-                count = roleManager.Roles.Count();
-                roles = roleManager.Roles.Skip(getRolesRequest.Skip).Take(getRolesRequest.Take).OrderBy(r => r.Name);
-            }
-            foreach (var role in roles)
-            {
-                userRoles.Add(new UserRoleViewModel(role.Id.ToString(), role.Name));
-            }
-            return new PagedList<UserRoleViewModel>(userRoles, count, getRolesRequest.CurrentPage, getRolesRequest.PageSize);
+
+            var totalCount = query.Count();
+
+            var roles = query
+                .OrderBy(r => r.Name)
+                .Skip(getRolesRequest.Skip)
+                .Take(getRolesRequest.Take)
+                .Select(r => new { r.Id, r.Name }) // Database projection: only fetches Id and Name columns
+                .AsEnumerable()                    // Switch to client-side evaluation
+                .Select(r => new UserRoleViewModel(r.Id?.ToString() ?? string.Empty, r.Name))
+                .ToList();
+
+            return new PagedList<UserRoleViewModel>(roles, totalCount, getRolesRequest.CurrentPage, getRolesRequest.PageSize);
         }
 
         /// <summary>
@@ -96,21 +95,20 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost]
         public async Task<IActionResult> AddRoleAsync(UserRoleViewModel userRole)
         {
-            if (ModelState.IsValid)
-            {
-                var result = await roleManager.CreateAsync(new TRole { Name = userRole.RoleName });
-                if (result.Succeeded)
-                {
-                    var role = await roleManager.FindByNameAsync(userRole.RoleName);
-                    foreach (var userClaim in userRole.Claims ?? Enumerable.Empty<ClaimViewModel>())
-                    {
-                        await roleManager.AddClaimAsync(role, userClaim.ToClaim());
-                    }
-                    return Ok();
-                }
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var result = await _roleManager.CreateAsync(new TRole { Name = userRole.RoleName });
+            if (!result.Succeeded)
                 return this.IdentityValidationProblem(result);
+            
+            var role = await _roleManager.FindByNameAsync(userRole.RoleName);
+            foreach (var userClaim in userRole.Claims)
+            {
+                await _roleManager.AddClaimAsync(role, userClaim.ToClaim());
             }
-            return ValidationProblem(ModelState);
+            
+            return Ok();
         }
 
         /// <summary>
@@ -121,54 +119,54 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPut]
         public async Task<IActionResult> UpdateRoleNameAsync(UpdateRoleNameRequest request)
         {
-            if (ModelState.IsValid)
-            {
-                var role = await roleManager.FindByIdAsync(request.RoleId);
-                if (role == null)
-                {
-                    return this.NotFoundProblem($"Failed to find role with Id : {request.RoleId}");
-                }
-             
-                var exists = await roleManager.FindByNameAsync(request.NewName);
-                if(exists != null)
-                {
-                    return this.ConflictProblem($"A role already exists with name {request.NewName}");
-                }
-              
-                if ((!role.Name?.Equals(request.NewName)) ?? false)
-                {
-                    await roleManager.SetRoleNameAsync(role, request.NewName);
-                    await roleManager.UpdateAsync(role);                    
-                }
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            var role = await _roleManager.FindByIdAsync(request.RoleId);
+            if (role == null)
+                return this.NotFoundProblem($"Failed to find role with Id : {request.RoleId}");
+
+            // If the name is unchanged, no update needed
+            if (string.Equals(role.Name, request.NewName, StringComparison.Ordinal))
                 return Ok();
-            }
-            return ValidationProblem(ModelState);
+
+            var exists = await _roleManager.FindByNameAsync(request.NewName);
+            if (exists != null && !exists.Id.Equals(role.Id))
+                return this.ConflictProblem($"A role already exists with name {request.NewName}");
+
+            var setNameResult = await _roleManager.SetRoleNameAsync(role, request.NewName);
+            if (!setNameResult.Succeeded)
+                return this.IdentityValidationProblem(setNameResult);
+
+            var updateResult = await _roleManager.UpdateAsync(role);
+            if (!updateResult.Succeeded)
+                return this.IdentityValidationProblem(updateResult);
+
+            return Ok();
         }
 
 
         [HttpDelete("{roleName}")]
         public async Task<IActionResult> Delete(string roleName)
         {
-            if (!string.IsNullOrEmpty(roleName))
-            {
-                var role = await roleManager.FindByNameAsync(roleName);
-                if (role != null)
-                {
-                    var users = await userManager.GetUsersInRoleAsync(roleName);
-                    if (!users.Any())
-                    {
-                        var result = await roleManager.DeleteAsync(role);
-                        if (result.Succeeded)
-                        {
-                            return Ok();
-                        }
-                        return this.IdentityValidationProblem(result);
-                    }
-                    return this.ConflictProblem($"There are users with assigned role : {roleName}.");
-                }
+            if (string.IsNullOrEmpty(roleName))
+                return this.BadRequestProblem("No role specified to delete");
+            
+            var role = await _roleManager.FindByNameAsync(roleName);
+            if (role == null)
                 return this.NotFoundProblem($"Role : {roleName} doesn't exist.");
+            
+            var users = await _userManager.GetUsersInRoleAsync(roleName);
+            if (users.Count != 0)
+                return this.ConflictProblem($"There are users with assigned role : {roleName}.");
+            
+            var result = await _roleManager.DeleteAsync(role);
+            if (result.Succeeded)
+            {
+                return Ok();
             }
-            return this.BadRequestProblem("No role specified to delete");
+            
+            return this.IdentityValidationProblem(result);
         }
 
         /// <summary>
@@ -179,25 +177,21 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("add/claim")]
         public async Task<IActionResult> AddClaimToRole([FromBody] AddClaimRequest request)
         {
-            if (ModelState.IsValid)
-            {
-                var role = await roleManager.FindByNameAsync(request.Owner);
-                if (role != null)
-                {
-                    var claims = await roleManager.GetClaimsAsync(role);
-                    foreach (var claim in claims)
-                    {
-                        if (claims.Any(a => a.Type.Equals(request.ClaimToAdd.Type) && a.Value.Equals(request.ClaimToAdd.Value)))
-                        {
-                            return this.ConflictProblem("Claim already exists for role");
-                        }
-                    }
-                    await roleManager.AddClaimAsync(role, request.ClaimToAdd.ToClaim());
-                    return Ok();
-                }
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var role = await _roleManager.FindByNameAsync(request.Owner);
+            if (role == null)
                 return this.NotFoundProblem($"Role : {request.Owner} not found.");
+            
+            var claims = await _roleManager.GetClaimsAsync(role);
+            if (claims.Any(_ => claims.Any(a => a.Type.Equals(request.ClaimToAdd.Type) && a.Value.Equals(request.ClaimToAdd.Value))))
+            {
+                return this.ConflictProblem("Claim already exists for role");
             }
-            return ValidationProblem(ModelState);
+            
+            await _roleManager.AddClaimAsync(role, request.ClaimToAdd.ToClaim());
+            return Ok();
         }
 
         /// <summary>
@@ -208,25 +202,23 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("update/claim")]
         public async Task<IActionResult> UpdateClaimForRole([FromBody] UpdateClaimRequest request)
         {
-            if (ModelState.IsValid)
-            {
-                var role = await roleManager.FindByNameAsync(request.Owner);
-                if (role != null)
-                {
-                    var claims = await roleManager.GetClaimsAsync(role);
-                    var claimToRemove = claims.FirstOrDefault(c => c.Type.Equals(request.Original.Type)
-                        && c.Value.Equals(request.Original.Value));
-                    if (claimToRemove != null)
-                    {
-                        await roleManager.RemoveClaimAsync(role, claimToRemove);
-                        await roleManager.AddClaimAsync(role, request.Modified.ToClaim());
-                    }
-                    return Ok();
-                }
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var role = await _roleManager.FindByNameAsync(request.Owner);
+            if (role == null)
                 return this.NotFoundProblem($"Role : {request.Owner} not found.");
-
+            
+            var claims = await _roleManager.GetClaimsAsync(role);
+            var claimToRemove = claims.FirstOrDefault(c => c.Type.Equals(request.Original.Type) &&
+                                                           c.Value.Equals(request.Original.Value));
+            if (claimToRemove != null)
+            {
+                await _roleManager.RemoveClaimAsync(role, claimToRemove);
+                await _roleManager.AddClaimAsync(role, request.Modified.ToClaim());
             }
-            return ValidationProblem(ModelState);
+            
+            return Ok();
         }
 
         /// <summary>
@@ -237,26 +229,22 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("delete/claim")]
         public async Task<IActionResult> RemoveClaimFromRole([FromBody] RemoveClaimRequest request)
         {
-            if (ModelState.IsValid)
-            {
-                var role = await roleManager.FindByNameAsync(request.Owner);
-                if (role != null)
-                {
-                    var claims = await roleManager.GetClaimsAsync(role);
-                    if (claims != null)
-                    {
-                        var claimToRemove = claims.FirstOrDefault(a => a.Type.Equals(request.ClaimToRemove.Type) && a.Value.Equals(request.ClaimToRemove.Value));
-                        if(claimToRemove != null)
-                        {
-                            await roleManager.RemoveClaimAsync(role, claimToRemove);
-                            return Ok();
-                        }
-                    }                   
-                    return this.NotFoundProblem("Claim doesn't exist on role.");
-                }
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var role = await _roleManager.FindByNameAsync(request.Owner);
+            if (role == null)
                 return this.NotFoundProblem($"Role : {request.Owner} not found.");
-            }
-            return ValidationProblem(ModelState);
+            
+            var claims = await _roleManager.GetClaimsAsync(role);
+            var claimToRemove = claims.FirstOrDefault(a => a.Type.Equals(request.ClaimToRemove.Type) &&
+                                                           a.Value.Equals(request.ClaimToRemove.Value));
+
+            if (claimToRemove == null)
+                return this.NotFoundProblem("Claim doesn't exist on role.");
+            
+            await _roleManager.RemoveClaimAsync(role, claimToRemove);
+            return Ok();
         }
 
         /// <summary>
@@ -267,20 +255,20 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("assign")]
         public async Task<IActionResult> AssignRolesToUser([FromBody] AddUserRolesRequest request)
         {
-            var user = await userManager.FindByNameAsync(request.UserName);
-            if (user != null)
+            var user = await _userManager.FindByNameAsync(request.UserName);
+            if (user == null)
+                return this.NotFoundProblem("User doesn't exist");
+            
+            foreach (var role in request.RolesToAdd)
             {
-                foreach (var role in request.RolesToAdd)
+                var isInRole = await _userManager.IsInRoleAsync(user, role.RoleName);
+                if (!isInRole)
                 {
-                    var isInRole = await userManager.IsInRoleAsync(user, role.RoleName);
-                    if (!isInRole)
-                    {
-                        await userManager.AddToRoleAsync(user, role.RoleName);
-                    }
+                    await _userManager.AddToRoleAsync(user, role.RoleName);
                 }
-                return Ok();
             }
-            return this.NotFoundProblem("User doesn't exist");
+            
+            return Ok();
         }       
 
         /// <summary>
@@ -291,20 +279,20 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("remove")]
         public async Task<IActionResult> RemoveRolesFromUser([FromBody] RemoveUserRolesRequest request)
         {
-            var user = await userManager.FindByNameAsync(request.UserName);
-            if (user != null)
+            var user = await _userManager.FindByNameAsync(request.UserName);
+            if (user == null)
+                return this.NotFoundProblem("User doesn't exist");
+            
+            foreach (var role in request.RolesToRemove)
             {
-                foreach (var role in request.RolesToRemove)
+                var isInRole = await _userManager.IsInRoleAsync(user, role.RoleName);
+                if (isInRole)
                 {
-                    var isInRole = await userManager.IsInRoleAsync(user, role.RoleName);
-                    if (isInRole)
-                    {
-                        await userManager.RemoveFromRoleAsync(user, role.RoleName);
-                    }
+                    await _userManager.RemoveFromRoleAsync(user, role.RoleName);
                 }
-                return Ok();
             }
-            return this.NotFoundProblem("User doesn't exist");
+            
+            return Ok();
         }
     }
 }

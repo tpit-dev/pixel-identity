@@ -4,7 +4,6 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Pixel.Identity.Shared.Models;
-using Pixel.Identity.Shared.Responses;
 
 namespace Pixel.Identity.Core.Controllers
 {
@@ -18,9 +17,9 @@ namespace Pixel.Identity.Core.Controllers
     {
         private const string AuthenticatorUriFormat = "otpauth://totp/{0}:{1}?secret={2}&issuer={0}&digits=6";
 
-        private readonly UserManager<TUser> userManager;
-        private readonly SignInManager<TUser> signInManager;
-        private readonly UrlEncoder urlEncoder;
+        private readonly UserManager<TUser> _userManager;
+        private readonly SignInManager<TUser> _signInManager;
+        private readonly UrlEncoder _urlEncoder;
 
         /// <summary>
         /// constructor
@@ -31,9 +30,9 @@ namespace Pixel.Identity.Core.Controllers
         public AuthenticatorController(UserManager<TUser> userManager,
             SignInManager<TUser> signInManager, UrlEncoder urlEncoder)
         {
-            this.userManager = userManager;
-            this.signInManager = signInManager;
-            this.urlEncoder = urlEncoder;
+            _userManager = userManager;
+            _signInManager = signInManager;
+            _urlEncoder = urlEncoder;
         }
 
         /// <summary>
@@ -43,12 +42,12 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("isenabled")]
         public async Task<IActionResult> IsAuthenticatorEnabled()
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+                return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
-            var isTwoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(user);
+            var isTwoFactorEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
             return Ok(isTwoFactorEnabled);
         }
 
@@ -60,10 +59,10 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet]
         public async Task<IActionResult> GetUserAuthenticatorAndUri()
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-               return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+               return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
 
             var sharedKeyAndQrCode = await LoadSharedKeyAndQrCodeUriAsync(user);
@@ -87,24 +86,24 @@ namespace Pixel.Identity.Core.Controllers
                 return this.BadRequestProblem("Code is required to enable authenticator.");
             }
 
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+                return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
 
             // Strip spaces and hyphens
             var verificationCode = code.Replace(" ", string.Empty).Replace("-", string.Empty);
 
-            var is2faTokenValid = await userManager.VerifyTwoFactorTokenAsync(user,
-                userManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
+            var is2FaTokenValid = await _userManager.VerifyTwoFactorTokenAsync(user,
+                _userManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
 
-            if (!is2faTokenValid)
+            if (!is2FaTokenValid)
             {
                 return this.BadRequestProblem("Verification code is invalid.");
             }
 
-            await userManager.SetTwoFactorEnabledAsync(user, true);
+            await _userManager.SetTwoFactorEnabledAsync(user, true);
             return Ok();          
         }
 
@@ -115,26 +114,26 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("disable")]
         public async Task<IActionResult> DisableAuthenticator([FromBody] string code)
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+                return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
 
             // Strip spaces and hyphens
             var verificationCode = code.Replace(" ", string.Empty).Replace("-", string.Empty);
-            var is2faTokenValid = await userManager.VerifyTwoFactorTokenAsync(user,
-               userManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
+            var is2FaTokenValid = await _userManager.VerifyTwoFactorTokenAsync(user,
+               _userManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
 
-            if (!is2faTokenValid)
+            if (!is2FaTokenValid)
             {
                 return this.BadRequestProblem("Verification code is invalid.");
             }
 
-            var disable2faResult = await userManager.SetTwoFactorEnabledAsync(user, false);
-            if (!disable2faResult.Succeeded)
+            var disable2FaResult = await _userManager.SetTwoFactorEnabledAsync(user, false);
+            if (!disable2FaResult.Succeeded)
             {
-                return Problem(string.Join(Environment.NewLine, disable2faResult.GetErrors()));
+                return Problem(string.Join(Environment.NewLine, disable2FaResult.GetErrors()));
             }
             return Ok();
         }
@@ -147,26 +146,26 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("reset")]
         public async Task<IActionResult> ResetAuthenticator([FromBody] string code)
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+                return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
 
             // Strip spaces and hyphens
             var verificationCode = code.Replace(" ", string.Empty).Replace("-", string.Empty);
-            var is2faTokenValid = await userManager.VerifyTwoFactorTokenAsync(user,
-               userManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
+            var is2FaTokenValid = await _userManager.VerifyTwoFactorTokenAsync(user,
+               _userManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
 
-            if (!is2faTokenValid)
+            if (!is2FaTokenValid)
             {
                 return this.BadRequestProblem("Verification code is invalid.");
             }
 
-            await userManager.SetTwoFactorEnabledAsync(user, false);
-            await userManager.ResetAuthenticatorKeyAsync(user);
-            var userId = await userManager.GetUserIdAsync(user);         
-            await signInManager.RefreshSignInAsync(user);
+            await _userManager.SetTwoFactorEnabledAsync(user, false);
+            await _userManager.ResetAuthenticatorKeyAsync(user);
+            await _userManager.GetUserIdAsync(user);         
+            await _signInManager.RefreshSignInAsync(user);
 
             return Ok();
         }
@@ -178,19 +177,19 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("recoverycodes")]
         public async Task<IActionResult> GenerateRecoverCodes()
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+                return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
 
-            var isTwoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(user);
+            var isTwoFactorEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
             if (!isTwoFactorEnabled)
             {
                 return this.BadRequestProblem("2FA is not enabled for account.");                
             }
 
-            var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+            var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
             return Ok(recoveryCodes);
         }
 
@@ -201,34 +200,34 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("recoverycodescount")]
         public async Task<IActionResult> CountActiveRecoveryCodes()
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
-                return this.NotFoundProblem($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+                return this.NotFoundProblem($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
             }
-            int recoveryCodesCount = await userManager.CountRecoveryCodesAsync(user);
+            var recoveryCodesCount = await _userManager.CountRecoveryCodesAsync(user);
             return Ok(recoveryCodesCount);
         }
 
         private async Task<(string,string)> LoadSharedKeyAndQrCodeUriAsync(TUser user)
         {
             // Load the authenticator key & QR code URI to display on the form
-            var unformattedKey = await userManager.GetAuthenticatorKeyAsync(user);
+            var unformattedKey = await _userManager.GetAuthenticatorKeyAsync(user);
             if (string.IsNullOrEmpty(unformattedKey))
             {
-                await userManager.ResetAuthenticatorKeyAsync(user);
-                unformattedKey = await userManager.GetAuthenticatorKeyAsync(user);
+                await _userManager.ResetAuthenticatorKeyAsync(user);
+                unformattedKey = await _userManager.GetAuthenticatorKeyAsync(user);
             }
           
-            var email = await userManager.GetEmailAsync(user);
-            (string, string) sharedKeyAndQrCode =  (FormatKey(unformattedKey), GenerateQrCodeUri(email, unformattedKey));
+            var email = await _userManager.GetEmailAsync(user);
+            var sharedKeyAndQrCode =  (FormatKey(unformattedKey), GenerateQrCodeUri(email, unformattedKey));
             return sharedKeyAndQrCode;
         }
 
         private string FormatKey(string unformattedKey)
         {
             var result = new StringBuilder();
-            int currentPosition = 0;
+            var currentPosition = 0;
             while (currentPosition + 4 < unformattedKey.Length)
             {
                 result.Append(unformattedKey.AsSpan(currentPosition, 4)).Append(' ');
@@ -247,8 +246,8 @@ namespace Pixel.Identity.Core.Controllers
             return string.Format(
                 CultureInfo.InvariantCulture,
                 AuthenticatorUriFormat,
-                urlEncoder.Encode("Pixel-Identity"),
-                urlEncoder.Encode(email),
+                _urlEncoder.Encode("Pixel-Identity"),
+                _urlEncoder.Encode(email),
                 unformattedKey);
         }
     }

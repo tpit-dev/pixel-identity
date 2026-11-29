@@ -16,30 +16,30 @@ namespace Pixel.Identity.Store.Mongo;
 /// </summary>
 public class Worker : IHostedService
 {
-    private readonly IServiceProvider serviceProvider;
-    private readonly IConfiguration configuration;
-    private readonly ProviderOptions providerOptions;
-    private readonly IOptions<CorsOptions> corsOptions;
-    private readonly ILogger<Worker> logger;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IConfiguration _configuration;
+    private readonly ProviderOptions _providerOptions;
+    private readonly IOptions<CorsOptions> _corsOptions;
+    private readonly ILogger<Worker> _logger;
 
     public Worker(IServiceProvider serviceProvider, IConfiguration configuration, IOptions<CorsOptions> corsOptions, IOptions<ProviderOptions> providerOptions, ILogger<Worker> logger)
     {
-        this.serviceProvider = serviceProvider;
-        this.configuration = configuration;
-        this.corsOptions = corsOptions;
-        this.providerOptions = providerOptions.Value;
-        this.logger = logger;
+        _serviceProvider = serviceProvider;
+        _configuration = configuration;
+        _corsOptions = corsOptions;
+        _providerOptions = providerOptions.Value;
+        _logger = logger;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        using var scope = serviceProvider.CreateScope();
+        using var scope = _serviceProvider.CreateScope();
         
         var applicationManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
 
         if (await applicationManager.FindByClientIdAsync("pixel-identity-ui") is null)
         {
-            if (!string.IsNullOrEmpty(providerOptions.IdentityHost))
+            if (!string.IsNullOrEmpty(_providerOptions.IdentityHost))
             {
                 await applicationManager.CreateAsync(new OpenIddictApplicationDescriptor
                 {
@@ -49,11 +49,11 @@ public class Worker : IHostedService
                     ClientType = ClientTypes.Public,
                     PostLogoutRedirectUris =
                     {
-                        new Uri($"{providerOptions.IdentityHost}/authentication/logout-callback")
+                        new Uri($"{_providerOptions.IdentityHost}/authentication/logout-callback")
                     },
                             RedirectUris =
                     {
-                        new Uri($"{providerOptions.IdentityHost}/authentication/login-callback")
+                        new Uri($"{_providerOptions.IdentityHost}/authentication/login-callback")
                     },
                     Permissions =
                     {
@@ -73,7 +73,7 @@ public class Worker : IHostedService
                         Requirements.Features.ProofKeyForCodeExchange
                     }
                 });
-                logger.LogInformation("Added application descriptor for pixel-identity-ui");
+                _logger.LogInformation("Added application descriptor for pixel-identity-ui");
             }
             else
             {
@@ -94,7 +94,7 @@ public class Worker : IHostedService
                     Name = "offline_access",
                     DisplayName = "Offline Access"
                 });
-                logger.LogInformation("Added persistence-api and offline_access scopes");
+                _logger.LogInformation("Added persistence-api and offline_access scopes");
             }
 
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
@@ -115,22 +115,22 @@ public class Worker : IHostedService
                     claim.Properties.Add("IncludeInIdentityToken", "true");
                     await roleManager.AddClaimAsync(role, claim);
                 }
-                logger.LogInformation("Added role IdentityAdmin and required claims");
+                _logger.LogInformation("Added role IdentityAdmin and required claims");
             }
 
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             if (userManager.Users.Count() == 0)
             {
-                if (!string.IsNullOrEmpty(providerOptions.InitAdminUser) && !string.IsNullOrEmpty(providerOptions.InitAdminUserPass))
+                if (!string.IsNullOrEmpty(_providerOptions.InitAdminUser) && !string.IsNullOrEmpty(_providerOptions.InitAdminUserPass))
                 {
                     var adminUser = new ApplicationUser();
-                    await userManager.SetUserNameAsync(adminUser, providerOptions.InitAdminUser);
-                    await userManager.SetEmailAsync(adminUser, providerOptions.InitAdminUser);
-                    await userManager.CreateAsync(adminUser, providerOptions.InitAdminUserPass);
+                    await userManager.SetUserNameAsync(adminUser, _providerOptions.InitAdminUser);
+                    await userManager.SetEmailAsync(adminUser, _providerOptions.InitAdminUser);
+                    await userManager.CreateAsync(adminUser, _providerOptions.InitAdminUserPass);
                     await userManager.ConfirmEmailAsync(adminUser, await userManager.GenerateEmailConfirmationTokenAsync(adminUser));
                     //assign IdentityAdmin role to user
                     await userManager.AddToRoleAsync(adminUser, "IdentityAdmin");
-                    logger.LogInformation("Added InitAdminUser and assigned IdentityAdmin role to it.");
+                    _logger.LogInformation("Added InitAdminUser and assigned IdentityAdmin role to it.");
                 }
                 else
                 {
@@ -140,7 +140,7 @@ public class Worker : IHostedService
         }
 
         //For each application, add redirect uri to allowed origin list on default cors policy
-        var defaultCorsPolicy = corsOptions.Value.GetPolicy(corsOptions.Value.DefaultPolicyName);
+        var defaultCorsPolicy = _corsOptions.Value.GetPolicy(_corsOptions.Value.DefaultPolicyName);
         Func<IQueryable<object>, IQueryable<OpenIddictMongoDbApplication>> query = apps =>
         {
             return apps.Where(app => true).Select(s => s as OpenIddictMongoDbApplication);
@@ -150,7 +150,7 @@ public class Worker : IHostedService
             var redirectUris = await applicationManager.GetRedirectUrisAsync(app);
             foreach (var uri in redirectUris.Select(s => new Uri(s)))
             {
-                string origin = $"{uri.Scheme}://{uri.Authority}";
+                var origin = $"{uri.Scheme}://{uri.Authority}";
                 if (!defaultCorsPolicy.Origins.Contains(origin))
                 {
                     defaultCorsPolicy.Origins.Add(origin);

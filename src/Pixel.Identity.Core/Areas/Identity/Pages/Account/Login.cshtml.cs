@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(LoginModel<,>))]
+    [IdentityDefaultUi(typeof(LoginModel<,>))]
     public abstract class LoginModel : PageModel
     {
         [BindProperty]
@@ -46,13 +46,13 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         where TKey : IEquatable<TKey>
 
     {
-        private readonly SignInManager<TUser> signInManager;
-        private readonly ILogger<LoginModel> logger;
+        private readonly SignInManager<TUser> _signInManager;
+        private readonly ILogger<LoginModel> _logger;
 
         public LoginModel(SignInManager<TUser> signInManager, ILogger<LoginModel> logger)
         {
-            this.signInManager = signInManager;
-            this.logger = logger;
+            _signInManager = signInManager;
+            _logger = logger;
         }
 
         public override async Task OnGetAsync(string returnUrl = null)
@@ -67,7 +67,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             // Clear the existing external cookie to ensure a clean login process
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
-            ExternalLogins = (await signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+            ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
             ReturnUrl = returnUrl;
         }
@@ -76,16 +76,16 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         {
             returnUrl ??= Url.Content("~/");
 
-            ExternalLogins = (await signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+            ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
             if (ModelState.IsValid)
             {
                 // This doesn't count login failures towards account lockout
                 // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-                var result = await signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+                var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
                 if (result.Succeeded)
                 {
-                    logger.LogInformation("User logged in.");
+                    _logger.LogInformation("User logged in.");
                     return LocalRedirect(returnUrl);
                 }
                 if (result.RequiresTwoFactor)
@@ -94,11 +94,11 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 }
                 if (result.IsLockedOut)
                 {
-                    logger.LogWarning("User account is locked out.");
+                    _logger.LogWarning("User account is locked out.");
                     return RedirectToPage("./Lockout");
                 }
 
-                logger.LogWarning("Invalid login attempt");
+                _logger.LogWarning("Invalid login attempt");
                 ModelState.AddModelError(string.Empty, "Invalid login attempt.");
                 return Page();
             }

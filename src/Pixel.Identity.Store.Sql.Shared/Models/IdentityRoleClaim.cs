@@ -1,6 +1,4 @@
-﻿using System.Text;
-
-namespace Pixel.Identity.Store.Sql.Shared.Models;
+﻿namespace Pixel.Identity.Store.Sql.Shared.Models;
 
 /// <summary>
 /// IdentityRoleClaim with <see cref="Guid"/> as the Identifier type
@@ -17,36 +15,51 @@ public class IdentityRoleClaim : IdentityRoleClaim<Guid>
     /// </summary>
     public IdentityRoleClaim()
     {
-
     }
 
     /// <inheritdoc/>  
     public override Claim ToClaim()
     {
         var claim = base.ToClaim();
-        foreach (var property in Properties?.Trim(']', '[').Split(',').Select(r => r.Trim('\"')))
+
+        if (string.IsNullOrWhiteSpace(Properties))
         {
-            var keyValue = property.Split(':');
-            claim.Properties.Add(keyValue[0], keyValue[1]);
+            return claim;
         }
+
+        var trimmed = Properties.Trim('[', ']');
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return claim;
+        }
+
+        var entries = trimmed.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var entry in entries)
+        {
+            var unquoted = entry.Trim('"');
+            var colonIndex = unquoted.IndexOf(':');
+            if (colonIndex > 0)
+            {
+                var key = unquoted[..colonIndex];
+                var value = unquoted[(colonIndex + 1)..];
+                claim.Properties[key] = value;
+            }
+        }
+
         return claim;
     }
-
     /// <inheritdoc/>  
     public override void InitializeFromClaim(Claim claim)
     {
         base.InitializeFromClaim(claim);
-        StringBuilder sb = new StringBuilder();
-        foreach (var (key, value) in claim.Properties)
-        {
 
-            sb.Append("\"");
-            sb.Append(key);
-            sb.Append(":");
-            sb.Append(value);
-            sb.Append("\"");
-            sb.Append(',');
+        if (claim.Properties.Count == 0)
+        {
+            Properties = "[]";
+            return;
         }
-        Properties = $"[{sb.ToString().Trim(',')}]";
+
+        var formatted = claim.Properties.Select(p => $"\"{p.Key}:{p.Value}\"");
+        Properties = $"[{string.Join(",", formatted)}]";
     }
 }

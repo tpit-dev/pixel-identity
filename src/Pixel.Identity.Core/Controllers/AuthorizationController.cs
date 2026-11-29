@@ -630,7 +630,7 @@ namespace Pixel.Identity.Core.Controllers
                   
                     if (claim.Properties.ContainsKey("IncludeInAccessToken"))
                     {
-                        if (bool.TryParse(claim.Properties["IncludeInAccessToken"], out bool includeInAccessToken)
+                        if (bool.TryParse(claim.Properties["IncludeInAccessToken"], out var includeInAccessToken)
                             && includeInAccessToken)
                         {
                             yield return Destinations.AccessToken;
@@ -639,7 +639,7 @@ namespace Pixel.Identity.Core.Controllers
                     
                     if (claim.Properties.ContainsKey("IncludeInIdentityToken"))
                     {                       
-                        if (bool.TryParse(claim.Properties["IncludeInIdentityToken"], out bool includeInIdentityToken)
+                        if (bool.TryParse(claim.Properties["IncludeInIdentityToken"], out var includeInIdentityToken)
                             && includeInIdentityToken)
                         {
                             yield return Destinations.IdentityToken;

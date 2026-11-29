@@ -1,22 +1,21 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Runtime.Serialization;
+using System.ComponentModel.DataAnnotations;
 
 namespace Pixel.Identity.Shared.Request;
 
-[DataContract]
-public class UpdateRoleNameRequest
+/// <summary>
+/// Request to rename an existing role
+/// </summary>
+public record UpdateRoleNameRequest
 {
-    // <summary>
-    /// User or Role on which claim details should be updated
+    /// <summary>
+    /// Id of the role to rename
     /// </summary>
     [Required]
-    [DataMember(IsRequired = true)]
-    public string RoleId { get; set; } = string.Empty;
+    public required string RoleId { get; init; }
 
     /// <summary>
-    /// Claim to add to the role
+    /// New name of the role
     /// </summary>
     [Required]
-    [DataMember(IsRequired = true)]
-    public string NewName { get; set; } = string.Empty;
+    public required string NewName { get; init; }
 }

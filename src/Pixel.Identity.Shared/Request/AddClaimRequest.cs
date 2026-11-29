@@ -1,43 +1,21 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Runtime.Serialization;
+using System.ComponentModel.DataAnnotations;
 using Pixel.Identity.Shared.ViewModels;
 
-namespace Pixel.Identity.Shared.Request
+namespace Pixel.Identity.Shared.Request;
+
+/// <summary>
+/// Request to add a claim to a user or role
+/// </summary>
+public record AddClaimRequest
 {
-    [DataContract]
-    public class AddClaimRequest
-    {
-        /// <summary>
-        /// User or Role to which claim should be added
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]      
-        public string Owner { get; set; } = string.Empty;
+    /// <summary>
+    /// User or Role to which claim should be added
+    /// </summary>
+    [Required]
+    public required string Owner { get; init; }
 
-        /// <summary>
-        /// Claim to add to the role
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]
-        public ClaimViewModel ClaimToAdd { get; set; } = new ClaimViewModel();
-
-        /// <summary>
-        /// constructor
-        /// </summary>
-        public AddClaimRequest()
-        {
-
-        }
-
-        /// <summary>
-        /// constructor
-        /// </summary>
-        /// <param name="owner"></param>
-        /// <param name="claimToAdd"></param>
-        public AddClaimRequest(string owner, ClaimViewModel claimToAdd)
-        {
-            Owner = owner;
-            ClaimToAdd = claimToAdd;
-        }
-    }
+    /// <summary>
+    /// Claim to add
+    /// </summary>
+    public required ClaimViewModel ClaimToAdd { get; init; }
 }

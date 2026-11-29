@@ -24,39 +24,43 @@ public class ApplicationsController : Core.Controllers.ApplicationsController
 
     /// <inheritdoc/>
     [HttpGet]
-    public override async Task<PagedList<ApplicationViewModel>> GetAll([FromQuery] GetApplicationsRequest request)
+    public override async Task<PagedList<ApplicationViewModel>> GetAll([FromQuery] GetApplicationsRequest request, CancellationToken cancellationToken)
     {
-        List<ApplicationViewModel> applicationDescriptors = new List<ApplicationViewModel>();
+        var filter = request.ApplicationFilter?.Trim();
+        var hasFilter = !string.IsNullOrEmpty(filter);
 
-        Func<IQueryable<object>, IQueryable<OpenIddictEntityFrameworkCoreApplication>> query;
-        if (string.IsNullOrEmpty(request.ApplicationFilter))
+        IQueryable<OpenIddictEntityFrameworkCoreApplication> ApplyFilter(IQueryable<object> apps)
         {
-            query = apps => apps.Where(app => true).Skip(request.Skip).Take(request.Take)
-            .Select(s => s as OpenIddictEntityFrameworkCoreApplication).OrderBy(s => s.ClientId);
-        }
-        else
-        {
-            query = apps => apps.Where(app => (app as OpenIddictEntityFrameworkCoreApplication).DisplayName.Contains(request.ApplicationFilter)
-            || (app as OpenIddictEntityFrameworkCoreApplication).ClientId.Contains(request.ApplicationFilter))
-               .Skip(request.Skip).Take(request.Take).Select(s => s as OpenIddictEntityFrameworkCoreApplication).OrderBy(s => s.ClientId);
+            var query = apps.OfType<OpenIddictEntityFrameworkCoreApplication>();
+            return hasFilter
+                ? query.Where(a => (a.DisplayName != null && a.DisplayName.Contains(filter)) ||
+                                   (a.ClientId != null && a.ClientId.Contains(filter)))
+                : query;
         }
 
-        long count = string.IsNullOrEmpty(request.ApplicationFilter) ? await applicationManager.CountAsync() :
-           await applicationManager.CountAsync<object>(query, CancellationToken.None);
-       
-        await foreach (var app in applicationManager.ListAsync(query, CancellationToken.None))
+        var count = hasFilter
+            ? await ApplicationManager.CountAsync(ApplyFilter, cancellationToken)
+            : await ApplicationManager.CountAsync(cancellationToken);
+
+        var applicationDescriptors = new List<ApplicationViewModel>(Math.Max(0, request.Take));
+        var pagedApps = ApplicationManager.ListAsync(
+            apps => ApplyFilter(apps)
+                .OrderBy(s => s.ClientId)
+                .Skip(request.Skip)
+                .Take(request.Take),
+            cancellationToken);
+
+        await foreach (var app in pagedApps)
         {
-            var applicationDescriptor = mapper.Map<ApplicationViewModel>(app);
+            var applicationDescriptor = Mapper.Map<ApplicationViewModel>(app);
             applicationDescriptor.ClientSecret = string.Empty;
             applicationDescriptors.Add(applicationDescriptor);
         }
 
-        return new PagedList<ApplicationViewModel>
-        {
-            Items = applicationDescriptors,
-            ItemsCount = (int)count,
-            CurrentPage = request.CurrentPage,
-            PageCount = request.CurrentPage
-        };
+        return new PagedList<ApplicationViewModel>(
+            applicationDescriptors,
+            (int) count,
+            request.CurrentPage,
+            request.PageSize);
     }
 }

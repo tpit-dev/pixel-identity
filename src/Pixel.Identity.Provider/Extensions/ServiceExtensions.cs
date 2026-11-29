@@ -11,7 +11,7 @@ namespace Pixel.Identity.Provider.Extensions
 {
     public static class ServiceExtensions
     {
-        public static IServiceCollection ConfigureHttpLogging(this IServiceCollection services, IConfiguration Configuration)
+        public static IServiceCollection ConfigureHttpLogging(this IServiceCollection services, IConfiguration configuration)
         {
             return services.AddHttpLogging(logging =>
             {
@@ -49,7 +49,7 @@ namespace Pixel.Identity.Provider.Extensions
         public static IServiceCollection AddPlugin<T>(this IServiceCollection services, Plugin plugin,
             Action<T, IServiceCollection> configure)
         {         
-            string pluginsDirectory = Path.Combine(AppContext.BaseDirectory, plugin.Path, plugin.Name);           
+            var pluginsDirectory = Path.Combine(AppContext.BaseDirectory, plugin.Path, plugin.Name);           
             if (Directory.Exists(pluginsDirectory))
             {
                 var pluginFile = Directory.GetFiles(pluginsDirectory, "*.dll").Where(f => Path.GetFileNameWithoutExtension(f).Equals(plugin.Name)).Single();

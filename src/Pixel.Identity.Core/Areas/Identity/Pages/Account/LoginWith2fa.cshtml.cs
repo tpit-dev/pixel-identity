@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(LoginWith2faModel<,>))]
-    public abstract class LoginWith2faModel : PageModel
+    [IdentityDefaultUi(typeof(LoginWith2FaModel<,>))]
+    public abstract class LoginWith2FaModel : PageModel
     {
         [BindProperty]
         public InputModel Input { get; set; }
@@ -35,31 +35,31 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         public virtual Task<IActionResult> OnPostAsync(bool rememberMe, string returnUrl = null) => throw new NotImplementedException();
     }
 
-    public class LoginWith2faModel<TUser, TKey> : LoginWith2faModel
+    public class LoginWith2FaModel<TUser, TKey> : LoginWith2FaModel
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly SignInManager<TUser> signInManager;
-        private readonly UserManager<TUser> userManager;
-        private readonly ILogger<LoginWith2faModel> logger;
+        private readonly SignInManager<TUser> _signInManager;
+        private readonly UserManager<TUser> _userManager;
+        private readonly ILogger<LoginWith2FaModel> _logger;
 
         /// <summary>
         /// constructor
         /// </summary>
         /// <param name="signInManager"></param>
         /// <param name="userManager"></param>
-        public LoginWith2faModel(SignInManager<TUser> signInManager, UserManager<TUser> userManager,
-            ILogger<LoginWith2faModel> logger)
+        public LoginWith2FaModel(SignInManager<TUser> signInManager, UserManager<TUser> userManager,
+            ILogger<LoginWith2FaModel> logger)
         {
-            this.signInManager = signInManager;
-            this.userManager = userManager;
-            this.logger = logger;
+            _signInManager = signInManager;
+            _userManager = userManager;
+            _logger = logger;
         }
 
         public override async Task<IActionResult> OnGetAsync(bool rememberMe, string returnUrl = null)
         {
             // Ensure the user has gone through the username & password screen first
-            var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
+            var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
 
             if (user == null)
             {
@@ -81,7 +81,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 
             returnUrl = returnUrl ?? Url.Content("~/");
 
-            var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
+            var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user == null)
             {
                 throw new InvalidOperationException("Unable to load two-factor authentication user.");
@@ -89,23 +89,23 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 
             var authenticatorCode = Input.TwoFactorCode.Replace(" ", string.Empty).Replace("-", string.Empty);
 
-            var result = await signInManager.TwoFactorAuthenticatorSignInAsync(authenticatorCode, rememberMe, Input.RememberMachine);
+            var result = await _signInManager.TwoFactorAuthenticatorSignInAsync(authenticatorCode, rememberMe, Input.RememberMachine);
 
-            var userId = await userManager.GetUserIdAsync(user);
+            await _userManager.GetUserIdAsync(user);
 
             if (result.Succeeded)
             {
-                logger.LogInformation("User logged in with 2fa.");
+                _logger.LogInformation("User logged in with 2fa.");
                 return LocalRedirect(returnUrl);
             }
 
             if (result.IsLockedOut)
             {
-                logger.LogWarning("User account locked out.");
+                _logger.LogWarning("User account locked out.");
                 return RedirectToPage("./Lockout");
             }
 
-            logger.LogWarning("Invalid authenticator code entered by user");
+            _logger.LogWarning("Invalid authenticator code entered by user");
             ModelState.AddModelError(string.Empty, "Invalid authenticator code.");
             return Page();
         }

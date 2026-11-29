@@ -24,7 +24,7 @@ public static class MapsterProfile
             if (string.IsNullOrEmpty(viewModel.JsonWebKeySet))
                 return null;
             
-            var jsonWebKey = JsonWebKeyConverter.ConvertFromECDsaSecurityKey(GetECDsaSigningKey(viewModel.JsonWebKeySet));
+            var jsonWebKey = JsonWebKeyConverter.ConvertFromECDsaSecurityKey(GetEcDsaSigningKey(viewModel.JsonWebKeySet));
             
             return new JsonWebKeySet
             {
@@ -60,7 +60,7 @@ public static class MapsterProfile
             .Map(d => d.Id, s => s.Id.ToString());
     }
 
-    static ECDsaSecurityKey GetECDsaSigningKey(ReadOnlySpan<char> key)
+    static ECDsaSecurityKey GetEcDsaSigningKey(ReadOnlySpan<char> key)
     {
         var algorithm = ECDsa.Create();
         algorithm.ImportFromPem(key);

@@ -10,7 +10,6 @@ public class ApplicationUser : IdentityUser<Guid>
     /// </summary>
     public ApplicationUser()
     {
-
     }
 
     /// <summary>
@@ -19,6 +18,5 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <param name="userName">name of the user</param>      
     public ApplicationUser(string userName) : base(userName)
     {
-
     }
 }

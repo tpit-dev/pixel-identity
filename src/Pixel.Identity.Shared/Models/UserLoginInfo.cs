@@ -1,14 +1,13 @@
-﻿namespace Pixel.Identity.Shared.Models
-{
-    /// <summary>
-    /// Represents login information and source for a user record.
-    /// </summary>
-    public class UserLoginInfo
-    {        
-        public string LoginProvider { get; set; } = string.Empty;
-       
-        public string ProviderKey { get; set; } = string.Empty;
+namespace Pixel.Identity.Shared.Models;
 
-        public string ProviderDisplayName { get; set; } = string.Empty;
-    }
+/// <summary>
+/// Represents login information and source for a user record.
+/// </summary>
+public record UserLoginInfo
+{
+    public required string LoginProvider { get; init; }
+
+    public required string ProviderKey { get; init; }
+
+    public required string ProviderDisplayName { get; init; }
 }

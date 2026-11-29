@@ -31,6 +31,7 @@ namespace Pixel.Identity.Store.Mongo.Models
         {
             ClaimType = claim.Type;
             ClaimValue = claim.Value;
+            Properties.Clear();
             foreach (var (key, value) in claim.Properties)
             {
                 Properties.Add($"{key}:{value}");

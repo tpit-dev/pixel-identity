@@ -17,13 +17,27 @@ namespace Pixel.Identity.Core.Controllers
     [Authorize(Policy = Policies.CanManageScopes)]
     public abstract class ScopesController : ControllerBase
     {
-        protected readonly IMapper mapper;
-        protected readonly IOpenIddictScopeManager scopeManager;
+        protected readonly IMapper Mapper;
+        protected readonly IOpenIddictScopeManager ScopeManager;
 
         public ScopesController(IMapper mapper, IOpenIddictScopeManager scopeManager)
         {
-            this.mapper = mapper;
-            this.scopeManager = scopeManager;
+            Mapper = mapper;
+            ScopeManager = scopeManager;
+        }
+
+        /// <summary>
+        /// Map the view model to an OpenIddict descriptor. Resources are copied by hand because
+        /// the descriptor only exposes them as a read-only collection, so mapping alone drops them.
+        /// </summary>
+        private OpenIddictScopeDescriptor ToScopeDescriptor(ScopeViewModel scope)
+        {
+            var descriptor = Mapper.Map<OpenIddictScopeDescriptor>(scope);
+            foreach (var resource in scope.Resources ?? [])
+            {
+                descriptor.Resources.Add(resource);
+            }
+            return descriptor;
         }
 
         /// <summary>
@@ -32,48 +46,51 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpGet]
-        public abstract Task<PagedList<ScopeViewModel>> GetAll([FromQuery] GetScopesRequest request);
+        public abstract Task<PagedList<ScopeViewModel>> GetAll([FromQuery] GetScopesRequest request, CancellationToken cancellationToken);
       
 
         [HttpGet("id/{id}")]
-        public async Task<ScopeViewModel> Get(string id)
+        public async Task<ScopeViewModel> Get(string id, CancellationToken cancellationToken)
         {
-            var result = await scopeManager.FindByIdAsync(id, CancellationToken.None);
-            var scope = mapper.Map<ScopeViewModel>(result);               
+            var result = await ScopeManager.FindByIdAsync(id, cancellationToken);
+            var scope = Mapper.Map<ScopeViewModel>(result);               
             return scope;
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] ScopeViewModel scope)
+        public async Task<IActionResult> Create([FromBody] ScopeViewModel scope, CancellationToken cancellationToken)
         {
-            if (ModelState.IsValid)
-            {
-                var scopeDescriptor = mapper.Map<OpenIddictScopeDescriptor>(scope);
-                await scopeManager.CreateAsync(scopeDescriptor, CancellationToken.None);
-                return Ok();
-            }
-            return ValidationProblem(ModelState);
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            // Check the name first; OpenIddict throws an internal error on duplicate names
+            var exists = await ScopeManager.FindByNameAsync(scope.Name, cancellationToken);
+            if (exists != null)
+                return this.ConflictProblem($"A scope already exists with name {scope.Name}");
+
+            var scopeDescriptor = ToScopeDescriptor(scope);
+            await ScopeManager.CreateAsync(scopeDescriptor, cancellationToken);
+            return Ok();
         }
 
         [HttpPut]
-        public async Task<IActionResult> Update([FromBody] ScopeViewModel scope)
+        public async Task<IActionResult> Update([FromBody] ScopeViewModel scope, CancellationToken cancellationToken)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            if (string.IsNullOrEmpty(scope.Id))
             {
-                if (string.IsNullOrEmpty(scope.Id))
-                {
-                    return this.BadRequestProblem("Missing Id on scope.");
-                }
-                var existing = await scopeManager.FindByIdAsync(scope.Id);
-                if (existing != null)
-                {
-                    var openIdScopeDescriptor = mapper.Map<OpenIddictScopeDescriptor>(scope);
-                    await scopeManager.UpdateAsync(existing, openIdScopeDescriptor, CancellationToken.None);
-                    return Ok();
-                }
-                return this.NotFoundProblem($"Failed to find scope with Id : {scope.Id}");
+                return this.BadRequestProblem("Missing Id on scope.");
             }
-            return ValidationProblem(ModelState);
+            
+            var existing = await ScopeManager.FindByIdAsync(scope.Id, cancellationToken);
+            if (existing == null)
+                return this.NotFoundProblem($"Failed to find scope with Id : {scope.Id}");
+            
+            var openIdScopeDescriptor = ToScopeDescriptor(scope);
+            await ScopeManager.UpdateAsync(existing, openIdScopeDescriptor, cancellationToken);
+            return Ok();
         }
 
         /// <summary>
@@ -82,6 +99,6 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpDelete("{scopeId}")]
-        public abstract Task<IActionResult> Delete(string scopeId);
+        public abstract Task<IActionResult> Delete(string scopeId, CancellationToken cancellationToken);
     }
 }

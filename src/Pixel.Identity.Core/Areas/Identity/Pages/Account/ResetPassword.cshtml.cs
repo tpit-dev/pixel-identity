@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(ResetPasswordModel<,>))]
+    [IdentityDefaultUi(typeof(ResetPasswordModel<,>))]
     public abstract class ResetPasswordModel : PageModel
     {
         [BindProperty]
@@ -45,11 +45,11 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly UserManager<TUser> userManager;
+        private readonly UserManager<TUser> _userManager;
 
         public ResetPasswordModel(UserManager<TUser> userManager)
         {
-            this.userManager = userManager;
+            _userManager = userManager;
         }
 
         public override IActionResult OnGet(string code = null)
@@ -73,14 +73,14 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 return Page();
             }
 
-            var user = await userManager.FindByEmailAsync(Input.Email);
+            var user = await _userManager.FindByEmailAsync(Input.Email);
             if (user == null)
             {
                 // Don't reveal that the user does not exist
                 return RedirectToPage("./ResetPasswordConfirmation");
             }
 
-            var result = await userManager.ResetPasswordAsync(user, Input.Code, Input.Password);
+            var result = await _userManager.ResetPasswordAsync(user, Input.Code, Input.Password);
             if (result.Succeeded)
             {
                 return RedirectToPage("./ResetPasswordConfirmation");

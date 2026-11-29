@@ -65,10 +65,10 @@ namespace Pixel.Identity.Shared.Models
         public static OperationResult<T> Success(T value, HttpStatusCode statusCode = HttpStatusCode.OK)
             => new(statusCode, true, [], value);
 
-        public static new OperationResult<T> Failed(HttpStatusCode statusCode, string errorMessage)
+        public new static OperationResult<T> Failed(HttpStatusCode statusCode, string errorMessage)
             => new(statusCode, false, [errorMessage], default);
 
-        public static new OperationResult<T> Failed(HttpStatusCode statusCode, IEnumerable<string> errorMessages)
+        public new static OperationResult<T> Failed(HttpStatusCode statusCode, IEnumerable<string> errorMessages)
             => new(statusCode, false, [.. errorMessages], default);
     }
 }

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(RegisterConfirmationModel<,>))]
+    [IdentityDefaultUi(typeof(RegisterConfirmationModel<,>))]
     public class RegisterConfirmationModel : PageModel
     {
         public string Email { get; set; }
@@ -22,11 +22,11 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly UserManager<TUser> userManager;      
+        private readonly UserManager<TUser> _userManager;      
         
         public RegisterConfirmationModel(UserManager<TUser> userManager)
         {
-            this.userManager = userManager;           
+            _userManager = userManager;           
         }
 
         public override async Task<IActionResult> OnGetAsync(string email, string returnUrl = null)
@@ -37,7 +37,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
             }
             returnUrl = returnUrl ?? Url.Content("~/");
 
-            var user = await userManager.FindByEmailAsync(email);
+            var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
             {
                 return NotFound($"Unable to load user with email '{email}'.");

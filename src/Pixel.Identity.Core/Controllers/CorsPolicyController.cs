@@ -14,9 +14,9 @@ namespace Pixel.Identity.Core.Controllers
     [Authorize(Policy = Policies.CanManageApplications)]
     public abstract class CorsPolicyController : ControllerBase
     {
-        protected readonly IConfiguration configuration;
-        protected readonly ICorsPolicyProvider corsPolicyProvider;
-        protected readonly IOpenIddictApplicationManager applicationManager;
+        protected readonly IConfiguration Configuration;
+        protected readonly ICorsPolicyProvider CorsPolicyProvider;
+        protected readonly IOpenIddictApplicationManager ApplicationManager;
 
         /// <summary>
         /// constructor
@@ -26,9 +26,9 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="applicationManager"></param>
         public CorsPolicyController(IConfiguration configuration, ICorsPolicyProvider corsPolicyProvider, IOpenIddictApplicationManager applicationManager)
         {
-            this.configuration = configuration; 
-            this.corsPolicyProvider = corsPolicyProvider;
-            this.applicationManager = applicationManager;
+            Configuration = configuration; 
+            CorsPolicyProvider = corsPolicyProvider;
+            ApplicationManager = applicationManager;
         }
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("list/origins")]
         public async Task<IActionResult> GetAllowedOrigins()
         {
-           var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);
+           var defaultCorsPolicy = await CorsPolicyProvider.GetPolicyAsync(HttpContext, null);
            return Ok(defaultCorsPolicy.Origins);
         }
 
@@ -87,24 +87,24 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost("/refresh/origins")]
-        public async Task<IActionResult> RefreshOrigins()
+        public async Task<IActionResult> RefreshOrigins(CancellationToken cancellationToken)
         {
-            var defaultCorsPolicy = await corsPolicyProvider.GetPolicyAsync(HttpContext, null);
+            var defaultCorsPolicy = await CorsPolicyProvider.GetPolicyAsync(HttpContext, null);
            
             defaultCorsPolicy.Origins.Clear();
           
-            var allowedOrigins = configuration["AllowedOrigins"];
+            var allowedOrigins = Configuration["AllowedOrigins"];
             foreach (var item in allowedOrigins?.Split(';') ?? Enumerable.Empty<string>())
             {
                 defaultCorsPolicy.Origins.Add(item);
             }
 
-            await foreach (var app in ListApplicationsAsync())
+            await foreach (var app in ListApplicationsAsync(cancellationToken))
             {
-                var redirectUris = await applicationManager.GetRedirectUrisAsync(app);
+                var redirectUris = await ApplicationManager.GetRedirectUrisAsync(app, cancellationToken);
                 foreach (var uri in redirectUris.Select(s => new Uri(s)))
                 {
-                    string origin = $"{uri.Scheme}://{uri.Authority}";
+                    var origin = $"{uri.Scheme}://{uri.Authority}";
                     if (!defaultCorsPolicy.Origins.Contains(origin))
                     {
                         defaultCorsPolicy.Origins.Add(origin);
@@ -118,7 +118,7 @@ namespace Pixel.Identity.Core.Controllers
         /// Get all the available applications
         /// </summary>
         /// <returns></returns>
-        protected abstract IAsyncEnumerable<object> ListApplicationsAsync();
+        protected abstract IAsyncEnumerable<object> ListApplicationsAsync(CancellationToken cancellationToken);
         
     }
 }

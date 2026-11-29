@@ -1,24 +1,22 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using Pixel.Identity.Shared.ViewModels;
 
-namespace Pixel.Identity.Shared.Request
+namespace Pixel.Identity.Shared.Request;
+
+/// <summary>
+/// Request to assign roles to a user
+/// </summary>
+public record AddUserRolesRequest
 {
-    public class AddUserRolesRequest
-    {
-        public string UserName { get; set; } = string.Empty;
+    /// <summary>
+    /// Name of the user
+    /// </summary>
+    [Required]
+    public required string UserName { get; init; }
 
-        public List<UserRoleViewModel> RolesToAdd { get; set; } = [];
-
-        public AddUserRolesRequest()
-        {
-
-        }
-
-        public AddUserRolesRequest(string userName, IEnumerable<UserRoleViewModel> rolesToAdd)
-        {
-            UserName = userName;
-            RolesToAdd.AddRange(rolesToAdd);
-        }
-
-    }
+    /// <summary>
+    /// Roles to assign
+    /// </summary>
+    public required List<UserRoleViewModel> RolesToAdd { get; init; }
 }

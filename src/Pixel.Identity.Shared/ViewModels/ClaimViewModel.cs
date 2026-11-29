@@ -73,7 +73,7 @@ namespace Pixel.Identity.Shared.ViewModels
             {
                 if(claim.Properties.ContainsKey(propertyName))
                 {
-                    return bool.TryParse(claim.Properties[propertyName], out bool value) && value;                   
+                    return bool.TryParse(claim.Properties[propertyName], out var value) && value;                   
                 }              
                 return false;
             }

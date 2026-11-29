@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Pixel.Identity.Shared.Models;
-using Pixel.Identity.Shared.Responses;
 
 namespace Pixel.Identity.Core.Controllers
 {
@@ -19,9 +18,9 @@ namespace Pixel.Identity.Core.Controllers
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly UserManager<TUser> userManager;
-        private readonly SignInManager<TUser> signInManager;
-        private readonly IEmailSender emailSender;
+        private readonly UserManager<TUser> _userManager;
+        private readonly SignInManager<TUser> _signInManager;
+        private readonly IEmailSender _emailSender;
 
         /// <summary>
         /// constructor
@@ -31,9 +30,9 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="emailSender"></param>
         public AccountController(UserManager<TUser> userManager, SignInManager<TUser> signInManager, IEmailSender emailSender)
         {
-            this.userManager = userManager;
-            this.signInManager = signInManager;
-            this.emailSender = emailSender;
+            _userManager = userManager;
+            _signInManager = signInManager;
+            _emailSender = emailSender;
         }
 
         /// <summary>
@@ -46,25 +45,24 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("password/sendresetlink")]
         public async Task<IActionResult> SendResetPasswordLink([FromBody] ForgotPasswordModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user == null || !await _userManager.IsEmailConfirmedAsync(user))
             {
-                var user = await userManager.FindByEmailAsync(model.Email);
-                if (user == null || !(await userManager.IsEmailConfirmedAsync(user)))
-                {
-                    // Don't reveal that the user does not exist or is not confirmed
-                    return Ok();
-                }
-
-                var code = await userManager.GeneratePasswordResetTokenAsync(user);
-                code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                var callbackUrl = Url.Page("/Account/ResetPassword", pageHandler: null, 
-                    values: new { area = "Identity", code }, protocol: Request.Scheme);
-                await emailSender.SendEmailAsync(model.Email, "Reset Password",
-                    $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-
+                // Don't reveal that the user does not exist or is not confirmed
                 return Ok();
             }
-            return ValidationProblem(ModelState);
+
+            var code = await _userManager.GeneratePasswordResetTokenAsync(user);
+            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+            var callbackUrl = Url.Page("/Account/ResetPassword", pageHandler: null, 
+                values: new { area = "Identity", code }, protocol: Request.Scheme);
+            await _emailSender.SendEmailAsync(model.Email, "Reset Password",
+                $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+
+            return Ok();
         }
 
         /// <summary>
@@ -76,23 +74,22 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("password/change")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
             {
-                var user = await userManager.GetUserAsync(User);
-                if (user == null)
-                {
-                    return this.NotFoundProblem("User could not be loaded.");
-                }
-
-                var changePasswordResult = await userManager.ChangePasswordAsync(user, model.OldPassword, model.NewPassword);
-                if (!changePasswordResult.Succeeded)
-                {
-                    return this.IdentityValidationProblem(changePasswordResult);
-                }
-                await signInManager.RefreshSignInAsync(user);               
-                return Ok();
+                return this.NotFoundProblem("User could not be loaded.");
             }
-            return ValidationProblem(ModelState);            
+
+            var changePasswordResult = await _userManager.ChangePasswordAsync(user, model.OldPassword, model.NewPassword);
+            if (!changePasswordResult.Succeeded)
+            {
+                return this.IdentityValidationProblem(changePasswordResult);
+            }
+            await _signInManager.RefreshSignInAsync(user);               
+            return Ok();
         }
 
         /// <summary>
@@ -103,12 +100,12 @@ namespace Pixel.Identity.Core.Controllers
         [HttpGet("haspassword")]
         public async Task<bool> HasPassword()
         {
-            var user = await userManager.GetUserAsync(User);
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
                 return false;
             }
-            return await userManager.HasPasswordAsync(user);
+            return await _userManager.HasPasswordAsync(user);
         }
 
         /// <summary>
@@ -120,31 +117,30 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("password/set")]
         public async Task<IActionResult> SetPassword([FromBody] SetPasswordModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
             {
-                var user = await userManager.GetUserAsync(User);
-                if (user == null)
-                {
-                    return this.NotFoundProblem("User could not be loaded.");
-                }
-
-                var hasPassword = await userManager.HasPasswordAsync(user);
-                if (hasPassword)
-                {
-                    return this.ConflictProblem("Password is already set.");
-                }
-
-                var addPasswordResult = await userManager.AddPasswordAsync(user, model.NewPassword);
-                if (!addPasswordResult.Succeeded)
-                {
-                    return this.IdentityValidationProblem(addPasswordResult);
-                }
-
-                await signInManager.RefreshSignInAsync(user);
-                return Ok();
+                return this.NotFoundProblem("User could not be loaded.");
             }
 
-            return ValidationProblem(ModelState);           
+            var hasPassword = await _userManager.HasPasswordAsync(user);
+            if (hasPassword)
+            {
+                return this.ConflictProblem("Password is already set.");
+            }
+
+            var addPasswordResult = await _userManager.AddPasswordAsync(user, model.NewPassword);
+            if (!addPasswordResult.Succeeded)
+            {
+                return this.IdentityValidationProblem(addPasswordResult);
+            }
+
+            await _signInManager.RefreshSignInAsync(user);
+            return Ok();
+
         }
 
         /// <summary>
@@ -157,31 +153,29 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("email/change")]
         public async Task<IActionResult> ChangeEmail([FromBody] ChangeEmailModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
             {
-                var user = await userManager.GetUserAsync(User);
-                if (user == null)
-                {
-                    return this.NotFoundProblem("User could not be loaded.");
-                }
-
-                var email = await userManager.GetEmailAsync(user);
-                if (model.NewEmail != email)
-                {
-                    var userId = await userManager.GetUserIdAsync(user);
-                    var code = await userManager.GenerateChangeEmailTokenAsync(user, model.NewEmail);
-                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                    var callbackUrl = Url.Page("/Account/ConfirmEmailChange", pageHandler: null,
-                        values: new { area = "Identity", userId, email = model.NewEmail, code },
-                        protocol: Request.Scheme);
-                    await emailSender.SendEmailAsync(model.NewEmail, "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-                    return Ok();    
-                }
-
-                return this.BadRequestProblem("Email could not be changed.");
+                return this.NotFoundProblem("User could not be loaded.");
             }
-            return ValidationProblem(ModelState);
+
+            var email = await _userManager.GetEmailAsync(user);
+            if (model.NewEmail == email)
+                return this.BadRequestProblem("Email could not be changed.");
+            
+            var userId = await _userManager.GetUserIdAsync(user);
+            var code = await _userManager.GenerateChangeEmailTokenAsync(user, model.NewEmail);
+            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+            var callbackUrl = Url.Page("/Account/ConfirmEmailChange", pageHandler: null,
+                values: new { area = "Identity", userId, email = model.NewEmail, code },
+                protocol: Request.Scheme);
+            await _emailSender.SendEmailAsync(model.NewEmail, "Confirm your email",
+                $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+            return Ok();
+
         }
 
         /// <summary>
@@ -193,25 +187,24 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("email/resendconfirm")]
         public async Task<IActionResult> ResendEmailConfirmation([FromBody] ResendEmailConfirmationModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user == null)
             {
-                var user = await userManager.FindByEmailAsync(model.Email);
-                if (user == null)
-                {
-                    return Ok(); // Don't reveal that email doesn't exist
-                }
-
-                var userId = await userManager.GetUserIdAsync(user);
-                var code = await userManager.GenerateEmailConfirmationTokenAsync(user);
-                code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                var callbackUrl = Url.Page("/Account/ConfirmEmail", pageHandler: null,
-                    values: new { area = "Identity", userId, code }, protocol: Request.Scheme);
-                await emailSender.SendEmailAsync(model.Email, "Confirm your email",
-                    $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-
-                return Ok();
+                return Ok(); // Don't reveal that email doesn't exist
             }
-            return ValidationProblem(ModelState);
+
+            var userId = await _userManager.GetUserIdAsync(user);
+            var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+            var callbackUrl = Url.Page("/Account/ConfirmEmail", pageHandler: null,
+                values: new { area = "Identity", userId, code }, protocol: Request.Scheme);
+            await _emailSender.SendEmailAsync(model.Email, "Confirm your email",
+                $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+
+            return Ok();
         }
 
         /// <summary>
@@ -223,30 +216,29 @@ namespace Pixel.Identity.Core.Controllers
         [HttpPost("delete")]
         public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+            
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
             {
-                var user = await userManager.GetUserAsync(User);
-                if (user == null)
-                {
-                    return this.NotFoundProblem("User could not be loaded.");
-                }
-                if (!await userManager.CheckPasswordAsync(user, model.Password))
-                {
-                    ModelState.AddModelError(string.Empty, "Incorrect password.");                    
-                }
-                else
-                {
-                    var result = await userManager.DeleteAsync(user);
-                    var userId = await userManager.GetUserIdAsync(user);
-                    if (!result.Succeeded)
-                    {
-                        return Problem("Unexpected error occurred deleting user.");
-                    }
-
-                    await signInManager.SignOutAsync();
-                    return Ok();
-                }
+                return this.NotFoundProblem("User could not be loaded.");
             }
+            
+            if (await _userManager.CheckPasswordAsync(user, model.Password))
+            {
+                var result = await _userManager.DeleteAsync(user);
+                await _userManager.GetUserIdAsync(user);
+                if (!result.Succeeded)
+                {
+                    return Problem("Unexpected error occurred deleting user.");
+                }
+
+                await _signInManager.SignOutAsync();
+                return Ok();
+            }
+            
+            ModelState.AddModelError(string.Empty, "Incorrect password.");
             return ValidationProblem(ModelState);
         }
     }

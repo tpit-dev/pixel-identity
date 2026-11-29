@@ -1,51 +1,26 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Runtime.Serialization;
+using System.ComponentModel.DataAnnotations;
 using Pixel.Identity.Shared.ViewModels;
 
-namespace Pixel.Identity.Shared.Request
+namespace Pixel.Identity.Shared.Request;
+
+/// <summary>
+/// Request to modify an existing claim on a user or role
+/// </summary>
+public record UpdateClaimRequest
 {
-    [DataContract]
-    public class UpdateClaimRequest
-    {
-        // <summary>
-        /// User or Role on which claim details should be updated
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]
-        public string Owner { get; set; } = string.Empty;
+    /// <summary>
+    /// User or Role on which claim should be updated
+    /// </summary>
+    [Required]
+    public required string Owner { get; init; }
 
-        /// <summary>
-        /// Claim to add to the role
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]
-        public ClaimViewModel Original { get; set; } = default!;
+    /// <summary>
+    /// Existing claim to be replaced
+    /// </summary>
+    public required ClaimViewModel Original { get; init; }
 
-        /// <summary>
-        /// Claim to add to the role
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]
-        public ClaimViewModel Modified { get; set; } = default!;
-
-        /// <summary>
-        /// constructor
-        /// </summary>
-        public UpdateClaimRequest()
-        {
-
-        }
-
-        /// <summary>
-        /// constructor
-        /// </summary>
-        /// <param name="owner"></param>
-        /// <param name="claimToAdd"></param>
-        public UpdateClaimRequest(string owner, ClaimViewModel original, ClaimViewModel modified)
-        {
-            Owner = owner;
-            Original = original;
-            Modified = modified;
-        }
-    }
+    /// <summary>
+    /// New claim details
+    /// </summary>
+    public required ClaimViewModel Modified { get; init; }
 }

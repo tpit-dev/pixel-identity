@@ -35,11 +35,11 @@ namespace Pixel.Identity.Store.Mongo.Stores
         private static readonly ReplaceOptions ReplaceOptions = new ReplaceOptions();
 
 
-        private readonly IMongoCollection<TUser> usersCollection;
-        private readonly IMongoCollection<TRole> rolesCollection;
+        private readonly IMongoCollection<TUser> _usersCollection;
+        private readonly IMongoCollection<TRole> _rolesCollection;
 
         /// <inheritdoc/>  
-        public override IQueryable<TUser> Users => usersCollection.AsQueryable();
+        public override IQueryable<TUser> Users => _usersCollection.AsQueryable();
 
         /// <summary>
         /// constructor
@@ -49,8 +49,8 @@ namespace Pixel.Identity.Store.Mongo.Stores
         public ApplicationUserStore(IMongoCollection<TUser> usersCollection, IMongoCollection<TRole> rolesCollection, IdentityErrorDescriber describer)
             : base(describer)
         {
-            this.usersCollection = usersCollection;
-            this.rolesCollection = rolesCollection;
+            _usersCollection = usersCollection;
+            _rolesCollection = rolesCollection;
         }
 
         #region IUserClaimStore
@@ -75,7 +75,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
                 if(!user.HasClaim(claim))
                 {
                     user.Claims.Add(CreateUserClaim(user, claim));
-                    await usersCollection.UpdateField<TUser, TKey, List<TUserClaim>>(user, u => u.Claims, user.Claims);                  
+                    await _usersCollection.UpdateField<TUser, TKey, List<TUserClaim>>(user, u => u.Claims, user.Claims);                  
                 }
             }            
         }
@@ -93,10 +93,9 @@ namespace Pixel.Identity.Store.Mongo.Stores
             {
                 foreach (var matchedClaim in matchedClaims)
                 {
-                    matchedClaim.ClaimValue = newClaim.Value;
-                    matchedClaim.ClaimType = newClaim.Type;
+                    matchedClaim.InitializeFromClaim(newClaim);
                 }
-                await usersCollection.UpdateField<TUser, TKey, List<TUserClaim>>(user, u => u.Claims, user.Claims);
+                await _usersCollection.UpdateField<TUser, TKey, List<TUserClaim>>(user, u => u.Claims, user.Claims);
             }         
         }
 
@@ -111,7 +110,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             {
                 user.Claims.RemoveAll(x => x.ClaimType == claim.Type && x.ClaimValue == claim.Value);
             }
-            await usersCollection.UpdateField<TUser, TKey, List<TUserClaim>>(user, u => u.Claims, user.Claims);
+            await _usersCollection.UpdateField<TUser, TKey, List<TUserClaim>>(user, u => u.Claims, user.Claims);
         }
 
         /// <inheritdoc/>
@@ -119,7 +118,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         {
             Guard.Argument(claim).NotNull();
             ThrowIfDisposedOrCancelled(cancellationToken);
-            return (await usersCollection.WhereAsync(u => u.Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value), cancellationToken).ConfigureAwait(false)).ToList();
+            return (await _usersCollection.WhereAsync(u => u.Claims.Any(c => c.ClaimType == claim.Type && c.ClaimValue == claim.Value), cancellationToken).ConfigureAwait(false)).ToList();
         }
 
         #endregion IUserClaimStore
@@ -143,7 +142,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if(!user.HasLogin(login))
             {
                 user.Logins.Add(CreateUserLogin(user, login));
-                await usersCollection.UpdateField<TUser, TKey, List<TUserLogin>>(user, u => u.Logins, user.Logins);
+                await _usersCollection.UpdateField<TUser, TKey, List<TUserLogin>>(user, u => u.Logins, user.Logins);
             }           
         }
 
@@ -155,7 +154,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if(user.Logins.Any(x => x.LoginProvider == loginProvider && x.ProviderKey == providerKey))
             {
                 user.Logins.RemoveAll(x => x.LoginProvider == loginProvider && x.ProviderKey == providerKey);
-                await usersCollection.UpdateField<TUser, TKey, List<TUserLogin>>(user, u => u.Logins, user.Logins);
+                await _usersCollection.UpdateField<TUser, TKey, List<TUserLogin>>(user, u => u.Logins, user.Logins);
             }           
         }
 
@@ -175,7 +174,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
                 return new List<TUser>();
             }
             var filter = Builders<TUser>.Filter.AnyEq(x => x.Roles, role.Id);
-            return (await usersCollection.FindAsync(filter, FindOptions, cancellationToken).ConfigureAwait(true)).ToList();
+            return (await _usersCollection.FindAsync(filter, FindOptions, cancellationToken).ConfigureAwait(true)).ToList();
         }
 
         /// <inheritdoc/>  
@@ -193,7 +192,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             var roles = new List<string>();
             foreach (var item in userDb.Roles)
             {
-                var dbRole = await rolesCollection.FindFirstOrDefaultAsync(r => r.Id.Equals(item), cancellationToken).ConfigureAwait(true);
+                var dbRole = await _rolesCollection.FindFirstOrDefaultAsync(r => r.Id.Equals(item), cancellationToken).ConfigureAwait(true);
 
                 if (dbRole != null)
                 {
@@ -230,7 +229,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if(!user.HasRole(roleEntity.Id))
             {
                 user.Roles.Add(roleEntity.Id);
-                await usersCollection.UpdateField<TUser, TKey, List<TKey>>(user, u => u.Roles, user.Roles);               
+                await _usersCollection.UpdateField<TUser, TKey, List<TKey>>(user, u => u.Roles, user.Roles);               
             }           
         }
 
@@ -247,7 +246,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
                 if (user.HasRole(roleEntity.Id))
                 {
                     user.Roles.Remove(roleEntity.Id);
-                    await usersCollection.UpdateField<TUser, TKey, List<TKey>>(user, u => u.Roles, user.Roles);
+                    await _usersCollection.UpdateField<TUser, TKey, List<TKey>>(user, u => u.Roles, user.Roles);
                 }
                    
             }
@@ -261,7 +260,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         public override Task<TUser> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken)
         {
             ThrowIfDisposedOrCancelled(cancellationToken);
-            return usersCollection.FindFirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
+            return _usersCollection.FindFirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -272,7 +271,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.Email != email)
             {
                 user.Email = email;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.Email, user.Email);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.Email, user.Email);
             }
         }
 
@@ -284,7 +283,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.NormalizedEmail != normalizedEmail)
             {
                 user.NormalizedEmail = normalizedEmail;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.NormalizedEmail, user.NormalizedEmail);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.NormalizedEmail, user.NormalizedEmail);
             }
         }
 
@@ -296,7 +295,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.EmailConfirmed != confirmed)
             {
                 user.EmailConfirmed = confirmed;
-                await usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.EmailConfirmed, user.EmailConfirmed);
+                await _usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.EmailConfirmed, user.EmailConfirmed);
             }
         }
 
@@ -312,7 +311,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.PhoneNumber != phoneNumber)
             {
                 user.PhoneNumber = phoneNumber;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.PhoneNumber, user.PhoneNumber);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.PhoneNumber, user.PhoneNumber);
             }
         }
 
@@ -324,7 +323,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.PhoneNumberConfirmed != confirmed)
             {
                 user.PhoneNumberConfirmed = confirmed;
-                await usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.PhoneNumberConfirmed, user.PhoneNumberConfirmed);
+                await _usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.PhoneNumberConfirmed, user.PhoneNumberConfirmed);
             }
         }
 
@@ -340,7 +339,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.UserName != passwordHash)
             {
                 user.PasswordHash = passwordHash;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.PasswordHash, user.PasswordHash);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.PasswordHash, user.PasswordHash);
             }
         }
 
@@ -356,7 +355,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.SecurityStamp != stamp)
             {
                 user.SecurityStamp = stamp;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.SecurityStamp, user.SecurityStamp);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.SecurityStamp, user.SecurityStamp);
             }
         }
 
@@ -372,7 +371,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.LockoutEnd != lockoutEnd)
             {
                 user.LockoutEnd = lockoutEnd;
-                await usersCollection.UpdateField<TUser, TKey, DateTimeOffset?>(user, e => e.LockoutEnd, user.LockoutEnd);
+                await _usersCollection.UpdateField<TUser, TKey, DateTimeOffset?>(user, e => e.LockoutEnd, user.LockoutEnd);
             }
         }
 
@@ -382,7 +381,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             Guard.Argument(user).NotNull();
             ThrowIfDisposedOrCancelled(cancellationToken);
             user.AccessFailedCount++;
-            await usersCollection.UpdateField<TUser, TKey, int>(user, e => e.AccessFailedCount, user.AccessFailedCount);
+            await _usersCollection.UpdateField<TUser, TKey, int>(user, e => e.AccessFailedCount, user.AccessFailedCount);
             return user.AccessFailedCount;
         }
 
@@ -394,7 +393,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if(user.AccessFailedCount != 0)
             {
                 user.AccessFailedCount = 0;
-                await usersCollection.UpdateField<TUser, TKey, int>(user, e => e.AccessFailedCount, user.AccessFailedCount);
+                await _usersCollection.UpdateField<TUser, TKey, int>(user, e => e.AccessFailedCount, user.AccessFailedCount);
             }                   
         }
 
@@ -406,7 +405,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.LockoutEnabled != enabled)
             {
                 user.LockoutEnabled = enabled;
-                await usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.LockoutEnabled, user.LockoutEnabled);
+                await _usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.LockoutEnabled, user.LockoutEnabled);
             }
         }
 
@@ -422,7 +421,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.TwoFactorEnabled != enabled)
             {
                 user.TwoFactorEnabled = enabled;
-                await usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.TwoFactorEnabled, user.TwoFactorEnabled);
+                await _usersCollection.UpdateField<TUser, TKey, bool>(user, e => e.TwoFactorEnabled, user.TwoFactorEnabled);
             }
         }
 
@@ -446,7 +445,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             else
             {
                 token.Value = value;
-                await usersCollection.UpdateField<TUser, TKey, List<TUserToken>>(user, u => u.Tokens, user.Tokens);
+                await _usersCollection.UpdateField<TUser, TKey, List<TUserToken>>(user, u => u.Tokens, user.Tokens);
             }
         }
 
@@ -473,7 +472,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         {
             ThrowIfDisposedOrCancelled(cancellationToken);
             var id = ConvertIdFromString(userId);
-            return usersCollection.FindFirstOrDefaultAsync(x => x.Id.Equals(id), cancellationToken);
+            return _usersCollection.FindFirstOrDefaultAsync(x => x.Id.Equals(id), cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -484,7 +483,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.UserName != userName)
             {
                 user.UserName = userName;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.UserName, user.UserName);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.UserName, user.UserName);
             }
         }
 
@@ -496,7 +495,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (user.NormalizedUserName != normalizedName)
             {
                 user.NormalizedUserName = normalizedName;
-                await usersCollection.UpdateField<TUser, TKey, string>(user, e => e.NormalizedUserName, user.NormalizedUserName);
+                await _usersCollection.UpdateField<TUser, TKey, string>(user, e => e.NormalizedUserName, user.NormalizedUserName);
             }
         }
 
@@ -505,7 +504,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         public override Task<TUser> FindByNameAsync(string normalizedUserName, CancellationToken cancellationToken)
         {
             ThrowIfDisposedOrCancelled(cancellationToken);
-            return usersCollection.FindFirstOrDefaultAsync(x => x.NormalizedUserName == normalizedUserName, cancellationToken: cancellationToken);
+            return _usersCollection.FindFirstOrDefaultAsync(x => x.NormalizedUserName == normalizedUserName, cancellationToken: cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -514,7 +513,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             Guard.Argument(user).NotNull();
             ThrowIfDisposedOrCancelled(cancellationToken);
 
-            await usersCollection.InsertOneAsync(user, InsertOneOptions, cancellationToken).ConfigureAwait(false);
+            await _usersCollection.InsertOneAsync(user, InsertOneOptions, cancellationToken).ConfigureAwait(false);
             return IdentityResult.Success;
         }
 
@@ -526,7 +525,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
 
             var currentConcurrencyStamp = user.ConcurrencyStamp;
             user.ConcurrencyStamp = Guid.NewGuid().ToString();
-            var result = await usersCollection.ReplaceOneAsync(x => x.Id.Equals(user.Id) && x.ConcurrencyStamp.Equals(currentConcurrencyStamp), user, ReplaceOptions, cancellationToken).ConfigureAwait(false);
+            var result = await _usersCollection.ReplaceOneAsync(x => x.Id.Equals(user.Id) && x.ConcurrencyStamp.Equals(currentConcurrencyStamp), user, ReplaceOptions, cancellationToken).ConfigureAwait(false);
             if (!result.IsAcknowledged || result.ModifiedCount == 0)
             {
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
@@ -540,7 +539,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             Guard.Argument(user).NotNull();
             ThrowIfDisposedOrCancelled(cancellationToken);
 
-            var result = await usersCollection.DeleteOneAsync(x => x.Id.Equals(user.Id) && x.ConcurrencyStamp.Equals(user.ConcurrencyStamp), cancellationToken).ConfigureAwait(false);
+            var result = await _usersCollection.DeleteOneAsync(x => x.Id.Equals(user.Id) && x.ConcurrencyStamp.Equals(user.ConcurrencyStamp), cancellationToken).ConfigureAwait(false);
             if (!result.IsAcknowledged || result.DeletedCount == 0)
             {
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
@@ -558,7 +557,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             var user = await FindUserAsync(token.UserId, cancellationToken: CancellationToken.None);
             if(!user.HasToken(token))
             {               
-                await usersCollection.UpdateField<TUser, TKey, List<TUserToken>>(user, u => u.Tokens, user.Tokens);
+                await _usersCollection.UpdateField<TUser, TKey, List<TUserToken>>(user, u => u.Tokens, user.Tokens);
             }                  
         }
 
@@ -570,14 +569,14 @@ namespace Pixel.Identity.Store.Mongo.Stores
                 t.Name == token.Name);
             if(tokenToRemove != null)
             {              
-                await usersCollection.UpdateField<TUser, TKey, List<TUserToken>>(user, u => u.Tokens, user.Tokens);
+                await _usersCollection.UpdateField<TUser, TKey, List<TUserToken>>(user, u => u.Tokens, user.Tokens);
             }       
         }
 
         /// <inheritdoc/>  
         protected override Task<TRole> FindRoleAsync(string normalizedRoleName, CancellationToken cancellationToken)
         {
-            return rolesCollection.FindFirstOrDefaultAsync(x => x.NormalizedName == normalizedRoleName, cancellationToken);
+            return _rolesCollection.FindFirstOrDefaultAsync(x => x.NormalizedName == normalizedRoleName, cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -590,7 +589,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         protected override Task<TUser> FindUserAsync(TKey userId, CancellationToken cancellationToken)
         {
             ThrowIfDisposedOrCancelled(cancellationToken);
-            return usersCollection.FindFirstOrDefaultAsync(x => x.Id.Equals(userId), cancellationToken);
+            return _usersCollection.FindFirstOrDefaultAsync(x => x.Id.Equals(userId), cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -603,7 +602,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// <inheritdoc/>  
         protected override async Task<TUserLogin> FindUserLoginAsync(string loginProvider, string providerKey, CancellationToken cancellationToken)
         {
-            var userWithLogin = await usersCollection.FindFirstOrDefaultAsync(u =>
+            var userWithLogin = await _usersCollection.FindFirstOrDefaultAsync(u =>
                 u.Logins.Any(l => l.LoginProvider == loginProvider && l.ProviderKey == providerKey), cancellationToken).ConfigureAwait(true);
             return userWithLogin?.Logins.FirstOrDefault(l => l.LoginProvider == loginProvider && l.ProviderKey == providerKey);
         }

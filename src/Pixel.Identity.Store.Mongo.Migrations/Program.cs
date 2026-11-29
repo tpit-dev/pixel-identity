@@ -6,7 +6,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using OpenIddict.MongoDb;
 
-using IHost host = Host.CreateDefaultBuilder(args).Build();
+using var host = Host.CreateDefaultBuilder(args).Build();
 var switchMappings = new Dictionary<string, string>
 {
                { "--mongo-host", "mongo-host" },
@@ -18,8 +18,8 @@ IConfiguration config = new ConfigurationBuilder()
     .AddEnvironmentVariables()
     .Build();
 
-string mongoServer = config.GetValue<string>("mongo-host") ?? throw new Exception("mongo-host is required");
-string mongoDb = config.GetValue<string>("mongo-db") ?? throw new Exception("mongo-db is required");
+var mongoServer = config.GetValue<string>("mongo-host") ?? throw new Exception("mongo-host is required");
+var mongoDb = config.GetValue<string>("mongo-db") ?? throw new Exception("mongo-db is required");
 
 var services = new ServiceCollection();
 services.AddOpenIddict()

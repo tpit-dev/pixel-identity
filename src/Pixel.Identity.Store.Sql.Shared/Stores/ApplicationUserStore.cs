@@ -20,4 +20,24 @@ public class ApplicationUserStore : UserStore<ApplicationUser, ApplicationRole, 
         userClaim.InitializeFromClaim(claim);
         return userClaim;
     }
+
+    public override async Task ReplaceClaimAsync(ApplicationUser user, Claim claim, Claim newClaim,
+        CancellationToken cancellationToken = default)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(claim);
+        ArgumentNullException.ThrowIfNull(newClaim);
+
+        var storedClaims = await Context.Set<IdentityUserClaim>()
+            .Where(c => c.UserId == user.Id && c.ClaimType == claim.Type && c.ClaimValue == claim.Value)
+            .ToListAsync(cancellationToken);
+
+        foreach (var storedClaim in storedClaims)
+        {
+            storedClaim.InitializeFromClaim(newClaim);
+        }
+
+        await Context.SaveChangesAsync(cancellationToken);
+    }
 }

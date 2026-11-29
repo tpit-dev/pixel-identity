@@ -10,7 +10,6 @@ public class ApplicationRole : IdentityRole<Guid>
     /// </summary>
     public ApplicationRole()
     {
-
     }
 
     /// <summary>

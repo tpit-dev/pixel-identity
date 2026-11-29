@@ -1,42 +1,21 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Runtime.Serialization;
+using System.ComponentModel.DataAnnotations;
 using Pixel.Identity.Shared.ViewModels;
 
-namespace Pixel.Identity.Shared.Request
+namespace Pixel.Identity.Shared.Request;
+
+/// <summary>
+/// Request to remove a claim from a user or role
+/// </summary>
+public record RemoveClaimRequest
 {
-    public class RemoveClaimRequest
-    {
-        /// <summary>
-        /// User or Role from which claim should be removed
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]
-        public string Owner { get; set; } = string.Empty;
+    /// <summary>
+    /// User or Role from which claim should be removed
+    /// </summary>
+    [Required]
+    public required string Owner { get; init; }
 
-        /// <summary>
-        /// Claim to remove from the role
-        /// </summary>
-        [Required]
-        [DataMember(IsRequired = true)]
-        public ClaimViewModel ClaimToRemove { get; set; } = default!;
-
-        /// <summary>
-        /// constructor
-        /// </summary>
-        public RemoveClaimRequest()
-        {
-
-        }
-
-        /// <summary>
-        /// constructor
-        /// </summary>
-        /// <param name="owner"></param>
-        /// <param name="claimToRemove"></param>
-        public RemoveClaimRequest(string owner, ClaimViewModel claimToRemove)
-        {
-            Owner = owner;
-            ClaimToRemove = claimToRemove;
-        }
-    }
+    /// <summary>
+    /// Claim to remove
+    /// </summary>
+    public required ClaimViewModel ClaimToRemove { get; init; }
 }

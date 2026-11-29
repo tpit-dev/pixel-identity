@@ -20,8 +20,8 @@ namespace Pixel.Identity.Store.Mongo.Stores
         where TRoleClaim : IdentityRoleClaim<TKey>, new()
        where TKey : IEquatable<TKey>
     {
-        private bool disposed;       
-        private readonly IMongoCollection<TRole> rolesCollection;
+        private bool _disposed;       
+        private readonly IMongoCollection<TRole> _rolesCollection;
 
         /// <summary>
         /// Gets or sets the <see cref="IdentityErrorDescriber"/> for any error that occurred with the current operation.
@@ -29,7 +29,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         public IdentityErrorDescriber ErrorDescriber { get; set; }
 
         /// <inheritdoc/>       
-        public IQueryable<TRole> Roles => rolesCollection.AsQueryable();
+        public IQueryable<TRole> Roles => _rolesCollection.AsQueryable();
 
         /// <summary>
         /// constructor
@@ -38,7 +38,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// <param name="describer"></param>
         public ApplicationRoleStore(IMongoCollection<TRole> rolesCollection, IdentityErrorDescriber describer)
         {
-            this.rolesCollection = rolesCollection;
+            _rolesCollection = rolesCollection;
             ErrorDescriber = describer ?? new IdentityErrorDescriber();
         }  
 
@@ -47,7 +47,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         {
             Guard.Argument(roleId).NotNull().NotEmpty();
             ThrowIfDisposedOrCancelled(cancellationToken);
-            return rolesCollection.FindFirstOrDefaultAsync(x => x.Id.Equals(ConvertIdFromString(roleId)), cancellationToken: cancellationToken);
+            return _rolesCollection.FindFirstOrDefaultAsync(x => x.Id.Equals(ConvertIdFromString(roleId)), cancellationToken: cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -55,7 +55,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         {
             Guard.Argument(normalizedRoleName).NotNull().NotEmpty();
             ThrowIfDisposedOrCancelled(cancellationToken);
-            return rolesCollection.FindFirstOrDefaultAsync(x => x.NormalizedName == normalizedRoleName, cancellationToken: cancellationToken);
+            return _rolesCollection.FindFirstOrDefaultAsync(x => x.NormalizedName == normalizedRoleName, cancellationToken: cancellationToken);
         }
 
         /// <inheritdoc/>  
@@ -64,7 +64,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             Guard.Argument(role).NotNull();
             ThrowIfDisposedOrCancelled(cancellationToken);
 
-            await rolesCollection.InsertOneAsync(role, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _rolesCollection.InsertOneAsync(role, cancellationToken: cancellationToken).ConfigureAwait(false);
             return IdentityResult.Success;
         }
 
@@ -77,7 +77,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             var currentConcurrencyStamp = role.ConcurrencyStamp;
             role.ConcurrencyStamp = Guid.NewGuid().ToString();
             
-            var result = await rolesCollection.ReplaceOneAsync(x => x.Id.Equals(role.Id) && x.ConcurrencyStamp.Equals(currentConcurrencyStamp), role, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var result = await _rolesCollection.ReplaceOneAsync(x => x.Id.Equals(role.Id) && x.ConcurrencyStamp.Equals(currentConcurrencyStamp), role, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!result.IsAcknowledged || result.ModifiedCount == 0)
             {
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
@@ -91,7 +91,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             Guard.Argument(role).NotNull();
             ThrowIfDisposedOrCancelled(cancellationToken);
 
-            var result = await rolesCollection.DeleteOneAsync(x => x.Id.Equals(role.Id) && x.ConcurrencyStamp.Equals(role.ConcurrencyStamp), cancellationToken).ConfigureAwait(false);
+            var result = await _rolesCollection.DeleteOneAsync(x => x.Id.Equals(role.Id) && x.ConcurrencyStamp.Equals(role.ConcurrencyStamp), cancellationToken).ConfigureAwait(false);
             if (!result.IsAcknowledged || result.DeletedCount == 0)
             {
                 return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
@@ -132,7 +132,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (role.NormalizedName != normalizedName)
             {
                 role.NormalizedName = normalizedName;
-                await rolesCollection.UpdateField<TRole, TKey, string>(role, e => e.NormalizedName, role.NormalizedName);
+                await _rolesCollection.UpdateField<TRole, TKey, string>(role, e => e.NormalizedName, role.NormalizedName);
             }
         }
 
@@ -144,7 +144,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if (role.Name != roleName)
             {
                 role.Name = roleName;
-                await rolesCollection.UpdateField<TRole, TKey, string>(role, e => e.Name, role.Name);
+                await _rolesCollection.UpdateField<TRole, TKey, string>(role, e => e.Name, role.Name);
             }
         }
 
@@ -158,7 +158,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             {
                 var identityRoleClaim = CreateRoleClaim(role, claim);
                 role.Claims.Add(identityRoleClaim);
-                await rolesCollection.UpdateOneAsync(x => x.Id.Equals(role.Id), Builders<TRole>.Update.Set(x => x.Claims, role.Claims), cancellationToken: cancellationToken).ConfigureAwait(false);              
+                await _rolesCollection.UpdateOneAsync(x => x.Id.Equals(role.Id), Builders<TRole>.Update.Set(x => x.Claims, role.Claims), cancellationToken: cancellationToken).ConfigureAwait(false);              
             }
             
         }
@@ -172,7 +172,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
             if(role.HasClaim(claim))
             {
                 role.Claims.RemoveAll(x => x.ClaimType == claim.Type && x.ClaimValue == claim.Value);
-                await rolesCollection.UpdateOneAsync(x => x.Id.Equals(role.Id), Builders<TRole>.Update.Set(x => x.Claims, role.Claims), cancellationToken: cancellationToken);             
+                await _rolesCollection.UpdateOneAsync(x => x.Id.Equals(role.Id), Builders<TRole>.Update.Set(x => x.Claims, role.Claims), cancellationToken: cancellationToken);             
             }
             
         }
@@ -235,7 +235,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// </summary>
         protected void ThrowIfDisposedOrCancelled(CancellationToken cancellationToken)
         {
-            if (disposed)
+            if (_disposed)
             {
                 throw new ObjectDisposedException(GetType().Name);
             }
@@ -245,7 +245,7 @@ namespace Pixel.Identity.Store.Mongo.Stores
         /// <summary>
         /// Dispose the stores
         /// </summary>
-        public void Dispose() => disposed = true;
+        public void Dispose() => _disposed = true;
 
         #endregion helper methods
 

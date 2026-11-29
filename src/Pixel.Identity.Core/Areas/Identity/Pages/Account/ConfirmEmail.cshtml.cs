@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(ConfirmEmailModel<,>))]
+    [IdentityDefaultUi(typeof(ConfirmEmailModel<,>))]
     public abstract class ConfirmEmailModel : PageModel
     {
         [TempData]
@@ -21,13 +21,13 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly UserManager<TUser> userManager;
-        private readonly ILogger<ConfirmEmailModel> logger;
+        private readonly UserManager<TUser> _userManager;
+        private readonly ILogger<ConfirmEmailModel> _logger;
 
         public ConfirmEmailModel(UserManager<TUser> userManager, ILogger<ConfirmEmailModel> logger)
         {
-            this.userManager = userManager;
-            this.logger = logger;
+            _userManager = userManager;
+            _logger = logger;
         }
 
         public override async Task<IActionResult> OnGetAsync(string userId, string code)
@@ -37,24 +37,24 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 return RedirectToPage("/Index");
             }
 
-            var user = await userManager.FindByIdAsync(userId);
+            var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
                 return NotFound($"Unable to load user with ID '{userId}'.");
             }
 
             code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
-            var result = await userManager.ConfirmEmailAsync(user, code);
+            var result = await _userManager.ConfirmEmailAsync(user, code);
             if(result.Succeeded)
             {
                 StatusMessage = "Thank you for confirming your email.";
-                logger.LogInformation("Email {emailId} was verified by user.", await userManager.GetEmailAsync(user));
+                _logger.LogInformation("Email {emailId} was verified by user.", await _userManager.GetEmailAsync(user));
             }
             else
             {
                 StatusMessage = "Error confirming your email.";
-                logger.LogWarning("Failed to verify email {emailId}", await userManager.GetEmailAsync(user));
-                logger.LogError(String.Join(';', result.Errors));
+                _logger.LogWarning("Failed to verify email {emailId}", await _userManager.GetEmailAsync(user));
+                _logger.LogError(String.Join(';', result.Errors));
             }
             return Page();
         }

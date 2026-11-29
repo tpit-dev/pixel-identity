@@ -1,10 +1,9 @@
-﻿using System.Runtime.Serialization;
+namespace Pixel.Identity.Shared.Request;
 
-namespace Pixel.Identity.Shared.Request
+/// <summary>
+/// Request data for retrieving scopes.
+/// </summary>
+public class GetScopesRequest : PagedDataRequest
 {
-    [DataContract]
-    public class GetScopesRequest : PagedDataRequest
-    {
-       public string ScopesFilter { get; set; } = string.Empty;
-    }
+    public string ScopesFilter { get; set; } = string.Empty;
 }

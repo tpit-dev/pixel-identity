@@ -1,9 +1,9 @@
 ﻿namespace Pixel.Identity.Core
 {
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-    public sealed class IdentityDefaultUIAttribute : Attribute
+    public sealed class IdentityDefaultUiAttribute : Attribute
     {
-        public IdentityDefaultUIAttribute(Type implementationTemplate)
+        public IdentityDefaultUiAttribute(Type implementationTemplate)
         {
             Template = implementationTemplate;
         }

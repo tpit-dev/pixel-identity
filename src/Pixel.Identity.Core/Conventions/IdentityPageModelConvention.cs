@@ -9,14 +9,14 @@ namespace Pixel.Identity.Core.Conventions
     {
         public void Apply(PageApplicationModel model)
         {
-            var defaultUIAttribute = model.ModelType.GetCustomAttribute<IdentityDefaultUIAttribute>();
-            if (defaultUIAttribute == null)
+            var defaultUiAttribute = model.ModelType.GetCustomAttribute<IdentityDefaultUiAttribute>();
+            if (defaultUiAttribute == null)
             {
                 return;
             }
 
-            ValidateTemplate(defaultUIAttribute.Template);
-            var templateInstance = defaultUIAttribute.Template.MakeGenericType(typeof(TUser), typeof(TKey));
+            ValidateTemplate(defaultUiAttribute.Template);
+            var templateInstance = defaultUiAttribute.Template.MakeGenericType(typeof(TUser), typeof(TKey));
             model.ModelType = templateInstance.GetTypeInfo();
         }
 

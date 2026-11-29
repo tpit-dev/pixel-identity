@@ -11,15 +11,15 @@ namespace Pixel.Identity.Shared.ViewModels
         [Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = string.Empty;
 
-        private string name = string.Empty;
+        private string _name = string.Empty;
         /// <summary>
         /// Name of the scope
         /// </summary>
         [Required]
         public string Name
         {
-            get => name;          
-            set => name = value;
+            get => _name;          
+            set => _name = value;
         }
 
         /// <summary>

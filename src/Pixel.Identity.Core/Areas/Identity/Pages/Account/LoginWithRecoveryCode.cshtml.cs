@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
-    [IdentityDefaultUI(typeof(LoginWithRecoveryCodeModel<,>))]
+    [IdentityDefaultUi(typeof(LoginWithRecoveryCodeModel<,>))]
     public abstract class LoginWithRecoveryCodeModel : PageModel
     {
         [BindProperty]
@@ -33,22 +33,22 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>
     {
-        private readonly SignInManager<TUser> signInManager;
-        private readonly UserManager<TUser> userManager;
-        private readonly ILogger<LoginWithRecoveryCodeModel> logger;
+        private readonly SignInManager<TUser> _signInManager;
+        private readonly UserManager<TUser> _userManager;
+        private readonly ILogger<LoginWithRecoveryCodeModel> _logger;
 
         public LoginWithRecoveryCodeModel(SignInManager<TUser> signInManager,
             UserManager<TUser> userManager, ILogger<LoginWithRecoveryCodeModel> logger)
         {
-            this.signInManager = signInManager;
-            this.userManager = userManager;
-            this.logger = logger;
+            _signInManager = signInManager;
+            _userManager = userManager;
+            _logger = logger;
         }
 
         public override async Task<IActionResult> OnGetAsync(string returnUrl = null)
         {
             // Ensure the user has gone through the username & password screen first
-            var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
+            var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user == null)
             {
                 throw new InvalidOperationException("Unable to load two-factor authentication user.");
@@ -66,7 +66,7 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
                 return Page();
             }
 
-            var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
+            var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user == null)
             {
                 throw new InvalidOperationException("Unable to load two-factor authentication user.");
@@ -74,22 +74,22 @@ namespace Pixel.Identity.Core.Areas.Identity.Pages.Account
 
             var recoveryCode = Input.RecoveryCode.Replace(" ", string.Empty);
 
-            var result = await signInManager.TwoFactorRecoveryCodeSignInAsync(recoveryCode);
+            var result = await _signInManager.TwoFactorRecoveryCodeSignInAsync(recoveryCode);
 
-            var userId = await userManager.GetUserIdAsync(user);
+            await _userManager.GetUserIdAsync(user);
 
             if (result.Succeeded)
             {
-                logger.LogInformation("User logged in with a recovery code.");
+                _logger.LogInformation("User logged in with a recovery code.");
                 return LocalRedirect(returnUrl ?? Url.Content("~/"));
             }
             if (result.IsLockedOut)
             {
-                logger.LogWarning("User account locked out.");
+                _logger.LogWarning("User account locked out.");
                 return RedirectToPage("./Lockout");
             }
 
-            logger.LogWarning("Invalid recovery code entered.");
+            _logger.LogWarning("Invalid recovery code entered.");
             ModelState.AddModelError(string.Empty, "Invalid recovery code entered.");
             return Page();
         }

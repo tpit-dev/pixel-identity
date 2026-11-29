@@ -12,7 +12,7 @@ namespace Pixel.Identity.Shared.ViewModels
         public string RoleName { get; set; } = string.Empty;
 
         [Required]       
-        public List<ClaimViewModel> Claims { get; set; } = new List<ClaimViewModel>();
+        public List<ClaimViewModel> Claims { get; set; } = [];
 
         public bool Exists => !string.IsNullOrEmpty(RoleId);
 
