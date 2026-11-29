@@ -79,11 +79,11 @@ internal class Application
 
 internal static class ApplicationCollection
 {
-    private static readonly List<Application> applications = new();
+    private static readonly List<Application> Applications = new();
 
     static ApplicationCollection()
     {
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Authorization Code Flow",
             ClientId = "application-01",
@@ -93,7 +93,7 @@ internal static class ApplicationCollection
             PostLogoutRedirectUris = new List<string> { "http://application-one/pauth/authentication/logout-callback" },
             Settings = new Dictionary<string, string> { { "AccessToken", "00:30:00" } }
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Authorization Code Flow",
             ClientId = "application-02",
@@ -103,7 +103,7 @@ internal static class ApplicationCollection
             PostLogoutRedirectUris = new List<string> { "http://application-two/pauth/authentication/logout-callback" },
             Settings = new Dictionary<string, string> { { "UserCode", "00:20:00" } }
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Client Credentials Flow",
             ClientId = "application-03",
@@ -112,7 +112,7 @@ internal static class ApplicationCollection
             ApplicationType = "native",
 
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Client Credentials Flow",
             ClientId = "application-04",
@@ -120,7 +120,7 @@ internal static class ApplicationCollection
             ClientSecret = "application-secret-four",
             ApplicationType = "web",
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Device Authorization Flow",
             ClientId = "application-05",
@@ -128,14 +128,14 @@ internal static class ApplicationCollection
             ApplicationType = "web"
 
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Device Authorization Flow",
             ClientId = "application-06",
             DisplayName = "Application Six",
             ApplicationType = "web"
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Introspection",
             ClientId = "application-07",
@@ -144,7 +144,7 @@ internal static class ApplicationCollection
             ApplicationType = "web"
 
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "Introspection",
             ClientId = "application-08",
@@ -152,7 +152,7 @@ internal static class ApplicationCollection
             ClientSecret = "application-secret-eight",
             ApplicationType = "web"
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "None",
             ClientId = "application-09",
@@ -163,7 +163,7 @@ internal static class ApplicationCollection
             Permissions = new List<string> { "device", "token", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code",
                     "email", "profile", "roles"}
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "None",
             ClientId = "application-10",
@@ -176,7 +176,7 @@ internal static class ApplicationCollection
             Permissions = new List<string> { "authorization", "logout", "token", "authorization_code", "refresh_token" ,
                     "email", "profile", "roles", "code", "pkce"}
         });
-        applications.Add(new Application
+        Applications.Add(new Application
         {
             FromTemplate = "None",
             ClientId = "application-11",
@@ -196,5 +196,5 @@ internal static class ApplicationCollection
         });        
     }
 
-    public static IEnumerable<Application> GetAllApplications() => applications;
+    public static IEnumerable<Application> GetAllApplications() => Applications;
 }

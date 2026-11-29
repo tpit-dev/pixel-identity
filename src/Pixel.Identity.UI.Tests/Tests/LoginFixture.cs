@@ -11,16 +11,16 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(30)]
 public class LoginFixture : PageTest
 {
-    private IConfiguration configuration;
-    private string baseUrl;
+    private IConfiguration _configuration;
+    private string _baseUrl;
 
     /// <summary>
     /// constructor
     /// </summary>
     public LoginFixture()
     {
-        configuration = ConfigurationFactory.Create();
-        baseUrl = configuration["BaseUrl"];
+        _configuration = ConfigurationFactory.Create();
+        _baseUrl = _configuration["BaseUrl"];
     }
 
     /// <summary>
@@ -31,7 +31,7 @@ public class LoginFixture : PageTest
     public async Task Validate_That_UserEmail_And_Credentials_Are_Required()
     {
         var loginPage = new LoginPage(Page);
-        await loginPage.GoToAsync(baseUrl);
+        await loginPage.GoToAsync(_baseUrl);
         await loginPage.LoginAsync(string.Empty, string.Empty, false);
         await Expect(Page.Locator("#Input_Email-error")).ToHaveTextAsync("The Email field is required.");
         await Expect(Page.Locator("#Input_Password-error")).ToHaveTextAsync("The Password field is required.");
@@ -45,8 +45,8 @@ public class LoginFixture : PageTest
     public async Task Validate_That_User_Can_Not_LogIn_With_Incorrect_Credentials()
     {
         var loginPage = new LoginPage(Page);
-        await loginPage.GoToAsync(baseUrl);
-        await loginPage.LoginAsync(configuration["UserEmail"], "unknown-secret", false);
+        await loginPage.GoToAsync(_baseUrl);
+        await loginPage.LoginAsync(_configuration["UserEmail"], "unknown-secret", false);
         await Expect(Page.Locator("#account>div.text-danger")).ToHaveTextAsync("Invalid login attempt.");
     }
 
@@ -58,8 +58,8 @@ public class LoginFixture : PageTest
     public async Task Validate_That_User_Can_LogIn_With_Correct_Credentials()
     {        
         var loginPage = new LoginPage(Page);      
-        await loginPage.GoToAsync(baseUrl);
-        await loginPage.LoginAsync(configuration["UserEmail"], configuration["UserSecret"], false);       
+        await loginPage.GoToAsync(_baseUrl);
+        await loginPage.LoginAsync(_configuration["UserEmail"], _configuration["UserSecret"], false);       
         await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
     }
 }

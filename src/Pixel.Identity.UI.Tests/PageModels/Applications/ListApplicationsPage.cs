@@ -26,11 +26,11 @@ internal class ListApplicationsPage : ListPage
     /// <returns></returns>
     public async Task GoToAsync()
     {
-        if (!page.Url.EndsWith("applications/list"))
+        if (!Page.Url.EndsWith("applications/list"))
         {
-            await page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForRequestAsync(async () =>
             {
-                await page.ClickAsync("a[href='./applications/list']");
+                await Page.ClickAsync("a[href='./applications/list']");
             }, request =>
             {
                 return request.Url.Contains("api/applications?") && request.Method == "GET";

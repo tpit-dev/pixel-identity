@@ -10,11 +10,11 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(10)]
 internal class RegisterFixture : PageTest
 {
-    private readonly string baseUrl;
+    private readonly string _baseUrl;
 
     public RegisterFixture()
     {
-        baseUrl = ConfigurationFactory.Create()["BaseUrl"];
+        _baseUrl = ConfigurationFactory.Create()["BaseUrl"];
     }
     /// <summary>
     /// Validate that email shows a validation error when the entered value is not a valid email.
@@ -23,7 +23,7 @@ internal class RegisterFixture : PageTest
     [Test, Order(1)]
     public async Task Validate_That_UserEmail_Requires_Valid_Email()
     {
-        await Page.GotoAsync(baseUrl);
+        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
         await registrationPage.GoToAsync();
         await registrationPage.RegisterAsync("invalid-email-id", "secret");
@@ -37,7 +37,7 @@ internal class RegisterFixture : PageTest
     [Test, Order(2)]
     public async Task Validate_That_UserEmail_And_Credentials_Are_Required()
     {
-        await Page.GotoAsync(baseUrl);
+        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
         await registrationPage.GoToAsync();
         await registrationPage.RegisterAsync(string.Empty, string.Empty);
@@ -54,7 +54,7 @@ internal class RegisterFixture : PageTest
     [Test, Order(3)]
     public async Task Validate_That_Password_Requires_Configured_Minimum_Length()
     {
-        await Page.GotoAsync(baseUrl);
+        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
         await registrationPage.GoToAsync();
         // Default configuration is to have minimum of 6 chars 
@@ -70,7 +70,7 @@ internal class RegisterFixture : PageTest
     [Test, Order(4)]
     public async Task Validate_That_Password_Requires_UpperCase_LowerCase_And_Digit()
     {
-        await Page.GotoAsync(baseUrl);
+        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
         await registrationPage.GoToAsync();
         // Default configuration is to have minimum of 6 chars 
@@ -89,7 +89,7 @@ internal class RegisterFixture : PageTest
     [TestCaseSource(typeof(UserCollection), nameof(UserCollection.GetAllUsers))]
     public async Task Validate_That_Can_Register_Account(User user)
     {
-        await Page.GotoAsync(baseUrl);
+        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);       
         await registrationPage.GoToAsync();
         await registrationPage.RegisterAsync(user.Email, user.Password);     
@@ -105,7 +105,7 @@ internal class RegisterFixture : PageTest
     [Test, Order(6)]
     public async Task Validate_That_Can_Not_Register_Account_With_Existing_Email()
     {
-        await Page.GotoAsync(baseUrl);
+        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);      
         var user = UserCollection.GetAllUsers().First();
         await registrationPage.GoToAsync();

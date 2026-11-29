@@ -5,7 +5,7 @@ namespace Pixel.Identity.UI.Tests.ComponentModels;
 
 internal class DialogComponent
 {
-    protected readonly IPage page;
+    protected readonly IPage Page;
     
     /// <summary>
     /// constructor
@@ -14,7 +14,7 @@ internal class DialogComponent
     /// <param name="table"></param>
     public DialogComponent(IPage page)
     {
-        this.page = page;       
+        Page = page;       
     }
 
     /// <summary>
@@ -23,15 +23,15 @@ internal class DialogComponent
     /// <returns></returns>
     public async Task<bool> EnsureSuccessAsync()
     {
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
 
-        if (await page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
         {            
-            await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await page.Locator("div.mud-snackbar.mud-alert-filled-success button").WaitForAsync(new LocatorWaitForOptions
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000,
                 State = WaitForSelectorState.Detached
@@ -39,10 +39,10 @@ internal class DialogComponent
             return true;
         }
 
-        if (await page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
         {
-            await page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
-            await page.Locator("div.mud-snackbar.mud-alert-filled-error button").WaitForAsync(new LocatorWaitForOptions
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000,
                 State = WaitForSelectorState.Detached
@@ -58,15 +58,15 @@ internal class DialogComponent
     /// <returns></returns>
     public async Task<bool> EnsureErrorAsync()
     {
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
 
-        if (await page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
         {
-            await page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
-            await page.Locator("div.mud-snackbar.mud-alert-filled-error button").WaitForAsync(new LocatorWaitForOptions
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000,
                 State = WaitForSelectorState.Detached
@@ -74,10 +74,10 @@ internal class DialogComponent
             return true;
         }
 
-        if (await page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
         {
-            await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await page.Locator("div.mud-snackbar.mud-alert-filled-success button").WaitForAsync(new LocatorWaitForOptions
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000,
                 State = WaitForSelectorState.Detached

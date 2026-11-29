@@ -10,16 +10,16 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(20)]
 internal class LogoutFixture : PageTest
 {
-    private IConfiguration configuration;
-    private string baseUrl;
+    private IConfiguration _configuration;
+    private string _baseUrl;
   
     /// <summary>
     /// constructor
     /// </summary>
     public LogoutFixture()
     {
-        configuration = ConfigurationFactory.Create();
-        baseUrl = configuration["BaseUrl"];
+        _configuration = ConfigurationFactory.Create();
+        _baseUrl = _configuration["BaseUrl"];
     }
 
     /// <summary>
@@ -31,8 +31,8 @@ internal class LogoutFixture : PageTest
     public async Task Validate_That_Can_Sign_Out()
     {
         var loginPage = new LoginPage(Page);      
-        await loginPage.GoToAsync(baseUrl);
-        await loginPage.LoginAsync(configuration["UserEmail"], configuration["UserSecret"], false);
+        await loginPage.GoToAsync(_baseUrl);
+        await loginPage.LoginAsync(_configuration["UserEmail"], _configuration["UserSecret"], false);
         var logoutPage = new LogoutPage(Page);
         await logoutPage.LogoutAsync();
         await Expect(Page.Locator("#loginPageLink")).ToBeVisibleAsync();

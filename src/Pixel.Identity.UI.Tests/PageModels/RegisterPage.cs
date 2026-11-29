@@ -6,7 +6,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
 {
     internal class RegisterPage
     {
-        private readonly IPage page;
+        private readonly IPage _page;
 
         /// <summary>
         /// constructor
@@ -14,7 +14,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <param name="page"></param>
         public RegisterPage(IPage page)
         {
-            this.page = page;
+            _page = page;
         }
 
         /// <summary>
@@ -23,8 +23,8 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task GoToAsync()
         {           
-            await page.ClickAsync("#registerPageLink");
-            await page.WaitForURLAsync(new Regex(".*/Account/Register/*"), new PageWaitForURLOptions
+            await _page.ClickAsync("#registerPageLink");
+            await _page.WaitForURLAsync(new Regex(".*/Account/Register/*"), new PageWaitForURLOptions
             {
                 WaitUntil = WaitUntilState.NetworkIdle,
                 Timeout = 60000
@@ -39,10 +39,10 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task RegisterAsync(string userEmail, string password)
         {
-            await page.FillAsync("#Input_Email", userEmail);
-            await page.FillAsync("#Input_Password", password);
-            await page.FillAsync("#Input_ConfirmPassword", password);
-            await page.ClickAsync("#registerSubmit");
+            await _page.FillAsync("#Input_Email", userEmail);
+            await _page.FillAsync("#Input_Password", password);
+            await _page.FillAsync("#Input_ConfirmPassword", password);
+            await _page.ClickAsync("#registerSubmit");
         }
     }
 }

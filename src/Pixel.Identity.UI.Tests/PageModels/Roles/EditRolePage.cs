@@ -6,10 +6,10 @@ namespace Pixel.Identity.UI.Tests.PageModels.Roles;
 
 internal class EditRolePage
 {
-    private readonly IPage page;
-    private readonly TableComponent claimsTable;
-    private readonly DialogComponent dialogComponent;
-    private readonly ClaimsManagerComponent claimsManager;
+    private readonly IPage _page;
+    private readonly TableComponent _claimsTable;
+    private readonly DialogComponent _dialogComponent;
+    private readonly ClaimsManagerComponent _claimsManager;
 
     /// <summary>
     /// constructor
@@ -17,10 +17,10 @@ internal class EditRolePage
     /// <param name="page"></param>
     public EditRolePage(IPage page)
     {
-        this.page = page;
-        claimsTable = new TableComponent(page, page.Locator("#tblClaims"));
-        dialogComponent = new DialogComponent(this.page);
-        claimsManager = new RoleClaimsManagerComponent(this.page, dialogComponent);
+        _page = page;
+        _claimsTable = new TableComponent(page, page.Locator("#tblClaims"));
+        _dialogComponent = new DialogComponent(_page);
+        _claimsManager = new RoleClaimsManagerComponent(_page, _dialogComponent);
     }
 
     /// <summary>
@@ -30,7 +30,7 @@ internal class EditRolePage
     /// <returns></returns>
     public async Task GoToAsync(string roleName)
     {
-        await page.GotoAsync($"/roles/edit/{roleName}");
+        await _page.GotoAsync($"/roles/edit/{roleName}");
     }
 
     /// <summary>
@@ -40,29 +40,29 @@ internal class EditRolePage
     /// <returns>True if rename was successful. False otherwise</returns>
     public async Task<bool> RenameRoleAsync(string newRoleName)
     {
-        await page.ClickAsync("#toggleRoleNameEdit");
-        await page.FillAsync("#txtRoleName", newRoleName);
-        await page.RunAndWaitForRequestAsync(async () =>
+        await _page.ClickAsync("#toggleRoleNameEdit");
+        await _page.FillAsync("#txtRoleName", newRoleName);
+        await _page.RunAndWaitForRequestAsync(async () =>
         {
-            await page.Locator("#btnUpdateRoleName").ClickAsync();
+            await _page.Locator("#btnUpdateRoleName").ClickAsync();
         }, request =>
         {
             return request.Url.EndsWith("/api/roles") && request.Method == "PUT";
         });
         //wait for the snackbar to show up
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
-        if (await page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+        if (await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
         {
-            await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+            await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
             return true;
         }
 
-        if (await page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+        if (await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
         {
-            await page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+            await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
             return false;
         }
         return false;
@@ -78,7 +78,7 @@ internal class EditRolePage
     /// <returns></returns>
     public async Task<bool> AddClaimAsync(string type, string value, bool includeInAccessToken, bool includeInIdentityToken)
     {
-        return await claimsManager.AddClaimAsync(type, value, includeInAccessToken, includeInIdentityToken);
+        return await _claimsManager.AddClaimAsync(type, value, includeInAccessToken, includeInIdentityToken);
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ internal class EditRolePage
     /// <returns></returns>
     public async Task SearchForClaimAsync(string filter)
     {
-        await claimsTable.SearchAsync(filter);
+        await _claimsTable.SearchAsync(filter);
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ internal class EditRolePage
     public async Task<int> EditClaimsAsync(string claimType, string claimValue, string newClaimType, string newClaimValue,
         bool newIncludeInAccessToken, bool newIncludeInIdentityToken)
     {
-        return await claimsManager.EditClaimsAsync(claimType, claimValue, newClaimType, newClaimValue, 
+        return await _claimsManager.EditClaimsAsync(claimType, claimValue, newClaimType, newClaimValue, 
             newIncludeInAccessToken, newIncludeInIdentityToken);
     }
 
@@ -116,6 +116,6 @@ internal class EditRolePage
     /// <returns>Number of deleted rows</returns>
     public async Task<int> DeleteClaimsAsync(string claimType, string claimValue)
     {
-        return await claimsManager.DeleteClaimsAsync(claimType, claimValue);
+        return await _claimsManager.DeleteClaimsAsync(claimType, claimValue);
     }
 }

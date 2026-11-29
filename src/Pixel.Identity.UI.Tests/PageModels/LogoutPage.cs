@@ -6,7 +6,7 @@ namespace Pixel.Identity.UI.Tests.PageModels;
 
 internal class LogoutPage
 {
-    private readonly IPage page;
+    private readonly IPage _page;
 
     /// <summary>
     /// constructor
@@ -14,7 +14,7 @@ internal class LogoutPage
     /// <param name="page"></param>
     public LogoutPage(IPage page)
     {
-        this.page = page;
+        _page = page;
     }
 
     /// <summary>
@@ -23,10 +23,10 @@ internal class LogoutPage
     /// <returns></returns>
     public async Task LogoutAsync()
     {
-        await page.ClickAsync("#signedInMenu");
-        await page.ClickAsync("#signOutMenuItem");
-        await page.ClickAsync("#confirmLogoutButton");
-        await page.WaitForURLAsync(new Regex(".*/authentication/logged-out"), new PageWaitForURLOptions
+        await _page.ClickAsync("#signedInMenu");
+        await _page.ClickAsync("#signOutMenuItem");
+        await _page.ClickAsync("#confirmLogoutButton");
+        await _page.WaitForURLAsync(new Regex(".*/authentication/logged-out"), new PageWaitForURLOptions
         { 
             WaitUntil = WaitUntilState.NetworkIdle 
         });       

@@ -9,8 +9,8 @@ namespace Pixel.Identity.UI.Tests.ComponentModels;
 /// </summary>
 internal class TableComponent
 {
-    protected readonly IPage page;
-    protected readonly ILocator table;   
+    protected readonly IPage Page;
+    protected readonly ILocator Table;   
    
     /// <summary>
     /// constructor
@@ -19,8 +19,8 @@ internal class TableComponent
     /// <param name="table"></param>
     public TableComponent(IPage page, ILocator table)
     {
-        this.page = page;
-        this.table = table;        
+        Page = page;
+        Table = table;        
     }
 
     /// <summary>
@@ -31,8 +31,8 @@ internal class TableComponent
     /// <returns></returns>
     public async Task SearchAsync(string filter)
     {
-        await table.Locator("#txtSearchBox").FillAsync(filter);
-        await table.Locator("#txtSearchBox").PressAsync("Enter");
+        await Table.Locator("#txtSearchBox").FillAsync(filter);
+        await Table.Locator("#txtSearchBox").PressAsync("Enter");
     }
 
     /// <summary>
@@ -43,7 +43,7 @@ internal class TableComponent
     /// <returns></returns>
     public async Task SearchAndWaitForRequestAsync(string filter, string requestUrl)
     {
-        await page.RunAndWaitForRequestFinishedAsync(async () =>
+        await Page.RunAndWaitForRequestFinishedAsync(async () =>
         {
            await SearchAsync(filter);
         },
@@ -62,7 +62,7 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<int> GetRowCountAsync()
     {
-        return await table.Locator("table.mud-table-root>tbody tr").CountAsync();
+        return await Table.Locator("table.mud-table-root>tbody tr").CountAsync();
     }
 
     /// <summary>
@@ -72,11 +72,11 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<IEnumerable<ILocator>> GetMatchingRowsAsync(Func<ILocator, Task<bool>> predicate)
     {
-        List<ILocator> matchingRows = new List<ILocator>();
-        int rowCount = await GetRowCountAsync();
-        for (int i = 0; i < rowCount; i++)
+        var matchingRows = new List<ILocator>();
+        var rowCount = await GetRowCountAsync();
+        for (var i = 0; i < rowCount; i++)
         {
-            var row = table.Locator("table.mud-table-root>tbody tr").Nth(i);
+            var row = Table.Locator("table.mud-table-root>tbody tr").Nth(i);
             if (await predicate(row))
             {
                 matchingRows.Add(row);  
@@ -93,13 +93,13 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> EditFirstMatchingRowAsync(Func<ILocator, Task<bool>> predicate, string requestUrl)
     {
-        int rowCount = await GetRowCountAsync();
-        for (int i = 0; i < rowCount; i++)
+        var rowCount = await GetRowCountAsync();
+        for (var i = 0; i < rowCount; i++)
         {
-            var row = table.Locator("table.mud-table-root>tbody tr").Nth(i);
+            var row = Table.Locator("table.mud-table-root>tbody tr").Nth(i);
             if (await predicate(row))
             {
-                await page.RunAndWaitForRequestFinishedAsync(async () =>
+                await Page.RunAndWaitForRequestFinishedAsync(async () =>
                 {
                     await row.Locator("#btnEdit").ClickAsync();
                 },
@@ -121,22 +121,17 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> DeleteFirstMatchingRowAsync(Func<ILocator, Task<bool>> predicate, string requestUrl)
     {
-        int rowCount = await GetRowCountAsync();
-        for (int i = 0; i < rowCount; i++)
+        var rowCount = await GetRowCountAsync();
+        for (var i = 0; i < rowCount; i++)
         {
-            var row = table.Locator("table.mud-table-root>tbody tr").Nth(i);          
+            var row = Table.Locator("table.mud-table-root>tbody tr").Nth(i);          
             if (await predicate(row))
             {
-                await page.RunAndWaitForRequestFinishedAsync(async () =>
-                {
-                    await row.Locator("#btnDelete").ClickAsync();
-                    await page.Locator("div[role='dialog'] button.mud-button-text-primary").ClickAsync();
-                },
-                new PageRunAndWaitForRequestFinishedOptions
-                {
-                    Predicate = request => request.Url.Contains($"{requestUrl}") && request.Method == "DELETE"
-                });
-                await page.ClickAsync("div.mud-snackbar.mud-alert-filled-success button");
+                await row.Locator("#btnDelete").ClickAsync();
+                await Page.Locator("div[role='dialog'] button.mud-button-text-primary").ClickAsync();
+                // Wait for the app's success message instead of the request event, which timed out even though the delete was processed
+                await Page.Locator("div.mud-snackbar.mud-alert-filled-success").WaitForAsync();
+                await Page.ClickAsync("div.mud-snackbar.mud-alert-filled-success button");
                 return true;
             }
         }
@@ -151,20 +146,20 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> SetPageSizeAndWaitForRequestAsync(string pageSize, string requestUrl)
     {
-        if ((await table.Locator("div.mud-table-pagination-select").InnerTextAsync()).Equals(pageSize))
+        if ((await Table.Locator("div.mud-table-pagination-select").InnerTextAsync()).Equals(pageSize))
         {
             return true;
         }
-        await table.Locator("div.mud-table-pagination div.mud-select[id*='select']").ClickAsync();
+        await Table.Locator("div.mud-table-pagination div.mud-select[id*='select']").ClickAsync();
         //popup node is not within table
-        var itemsCount = await page.Locator("div.mud-popover-provider div.mud-list-item-text>p").CountAsync();
-        for (int i = 0; i < itemsCount; i++)
+        var itemsCount = await Page.Locator("div.mud-popover-provider div.mud-list-item-text>p").CountAsync();
+        for (var i = 0; i < itemsCount; i++)
         {
-            var item = page.Locator("div.mud-popover-provider div.mud-list-item-text>p").Nth(i);
+            var item = Page.Locator("div.mud-popover-provider div.mud-list-item-text>p").Nth(i);
             var itemText = await item.TextContentAsync();
             if (itemText?.Equals(pageSize) ?? false)
             {
-                await page.RunAndWaitForRequestFinishedAsync(async () =>
+                await Page.RunAndWaitForRequestFinishedAsync(async () =>
                 {
                     await item.ClickAsync();
                 },
@@ -184,7 +179,7 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> CanNavigateToNext()
     {
-        return await table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2).IsEnabledAsync();
+        return await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2).IsEnabledAsync();
     }
 
     /// <summary>
@@ -196,9 +191,9 @@ internal class TableComponent
     {
         if (await CanNavigateToNext())
         {
-            await page.RunAndWaitForRequestFinishedAsync(async () =>
+            await Page.RunAndWaitForRequestFinishedAsync(async () =>
             {
-                await table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2).ClickAsync();
+                await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2).ClickAsync();
             },
             new PageRunAndWaitForRequestFinishedOptions
             {
@@ -215,7 +210,7 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> CanNavigateToPrevious()
     {
-        return await table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1).IsEnabledAsync();
+        return await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1).IsEnabledAsync();
 
     }
 
@@ -228,9 +223,9 @@ internal class TableComponent
     {
         if (await CanNavigateToPrevious())
         {
-            await page.RunAndWaitForRequestFinishedAsync(async () =>
+            await Page.RunAndWaitForRequestFinishedAsync(async () =>
             {
-                await table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1).ClickAsync();
+                await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1).ClickAsync();
             },
             new PageRunAndWaitForRequestFinishedOptions
             {

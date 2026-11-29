@@ -7,8 +7,8 @@ namespace Pixel.Identity.UI.Tests.PageModels
   
     internal abstract class ListPage
     {
-        protected readonly IPage page;
-        protected readonly TableComponent table;
+        protected readonly IPage Page;
+        protected readonly TableComponent Table;
         
         /// <summary>
         /// constructor
@@ -16,8 +16,8 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <param name="page"></param>
         public ListPage(IPage page, TableComponent table)
         {
-            this.page = page;
-            this.table = table;
+            Page = page;
+            Table = table;
         }
 
         protected abstract string GetRequestUrl();
@@ -28,7 +28,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task AddNew()
         {
-            await page.ClickAsync("#btnNew");
+            await Page.ClickAsync("#btnNew");
         }
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task SearchAsync(string filter)
         {
-            await table.SearchAndWaitForRequestAsync(filter, GetRequestUrl());
+            await Table.SearchAndWaitForRequestAsync(filter, GetRequestUrl());
         }
 
         /// <summary>
@@ -47,7 +47,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task<int> GetCountAsync()
         {
-            return await table.GetRowCountAsync();
+            return await Table.GetRowCountAsync();
         }
 
         /// <summary>
@@ -58,7 +58,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public async Task<bool> EditAsync(string key)
         {
             await SearchAsync(key);
-            return await table.EditFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
+            return await Table.EditFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
                                                                                    ?? false, GetRequestUrl());
         }
 
@@ -70,7 +70,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public async Task<bool> DeleteAsync(string key)
         {
             await SearchAsync(key);
-            return await table.DeleteFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
+            return await Table.DeleteFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
                                                                                     ?? false, GetRequestUrl());
         }
 
@@ -81,7 +81,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task<bool> SetPageSizeAsync(string pageSize)
         {
-            return await table.SetPageSizeAndWaitForRequestAsync(pageSize, GetRequestUrl());
+            return await Table.SetPageSizeAndWaitForRequestAsync(pageSize, GetRequestUrl());
         }
 
         /// <summary>
@@ -90,7 +90,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task<bool> CanNavigateToNext()
         {
-            return await table.CanNavigateToNext();
+            return await Table.CanNavigateToNext();
         }
 
         /// <summary>
@@ -99,7 +99,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task<bool> NavigateToNextAsync()
         {
-            return await table.NavigateToNextAndWaitForRequestAsync(GetRequestUrl());
+            return await Table.NavigateToNextAndWaitForRequestAsync(GetRequestUrl());
         }
 
         /// <summary>
@@ -108,7 +108,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task<bool> CanNavigateToPrevious()
         {
-            return await table.CanNavigateToPrevious();
+            return await Table.CanNavigateToPrevious();
         }
 
         /// <summary>
@@ -117,7 +117,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task<bool> NavigateToPreviousAsync()
         {
-            return await table.NavigateToPreviousAndWaitForRequestAsync(GetRequestUrl());
+            return await Table.NavigateToPreviousAndWaitForRequestAsync(GetRequestUrl());
         }
     }
 }

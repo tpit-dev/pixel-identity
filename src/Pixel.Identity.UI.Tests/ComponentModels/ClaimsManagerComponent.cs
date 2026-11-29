@@ -6,9 +6,9 @@ namespace Pixel.Identity.UI.Tests.ComponentModels;
 
 internal abstract class ClaimsManagerComponent
 {
-    private readonly IPage page;
-    private readonly TableComponent claimsTable;
-    private readonly DialogComponent dialogComponent;
+    private readonly IPage _page;
+    private readonly TableComponent _claimsTable;
+    private readonly DialogComponent _dialogComponent;
 
     /// <summary>
     /// constructor
@@ -25,9 +25,9 @@ internal abstract class ClaimsManagerComponent
     /// <param name="page"></param>
     public ClaimsManagerComponent(IPage page, DialogComponent dialogComponent)
     {
-        this.page = page;
-        this.dialogComponent = dialogComponent;
-        claimsTable = new TableComponent(page, page.Locator("#tblClaims"));
+        _page = page;
+        _dialogComponent = dialogComponent;
+        _claimsTable = new TableComponent(page, page.Locator("#tblClaims"));
     }
 
     protected abstract string GetApiBasePath();  
@@ -42,25 +42,25 @@ internal abstract class ClaimsManagerComponent
     /// <returns></returns>
     public async Task<bool> AddClaimAsync(string type, string value, bool includeInAccessToken, bool includeInIdentityToken)
     {
-        await page.ClickAsync("#btnNewClaim");
-        await page.FillAsync("#txtClaimType", type);
-        await page.FillAsync("#txtClaimValue", value);
-        await page.SetCheckedAsync("#cbIncludeInAccessToken", includeInAccessToken);
-        await page.SetCheckedAsync("#cbIncludeInIdentityToken", includeInIdentityToken);
-        await page.RunAndWaitForRequestAsync(async () =>
+        await _page.ClickAsync("#btnNewClaim");
+        await _page.FillAsync("#txtClaimType", type);
+        await _page.FillAsync("#txtClaimValue", value);
+        await _page.SetCheckedAsync("#cbIncludeInAccessToken", includeInAccessToken);
+        await _page.SetCheckedAsync("#cbIncludeInIdentityToken", includeInIdentityToken);
+        await _page.RunAndWaitForRequestAsync(async () =>
         {
-            await page.Locator("#btnAddNewClaim").ClickAsync();
+            await _page.Locator("#btnAddNewClaim").ClickAsync();
         }, request =>
         {
             return request.Url.EndsWith($"{GetApiBasePath()}/add/claim") && request.Method == "POST";
         });
 
-        var success = await dialogComponent.EnsureSuccessAsync();
+        var success = await _dialogComponent.EnsureSuccessAsync();
 
         if(!success)
         {
             //close the claim dialog and return false indicating failure
-            await page.Locator("div[role='dialog'] button[aria-label='Close dialog'])").ClickAsync();            
+            await _page.Locator("div[role='dialog'] .mud-dialog-title button").ClickAsync();
         }
         return success;
     }
@@ -72,7 +72,7 @@ internal abstract class ClaimsManagerComponent
     /// <returns></returns>
     public async Task SearchForClaimAsync(string filter)
     {
-        await claimsTable.SearchAsync(filter);
+        await _claimsTable.SearchAsync(filter);
     }
 
     /// <summary>
@@ -88,11 +88,11 @@ internal abstract class ClaimsManagerComponent
     public async Task<int> EditClaimsAsync(string claimType, string claimValue, string newClaimType, string newClaimValue,
         bool newIncludeInAccessToken, bool newIncludeInIdentityToken)
     {
-        await claimsTable.SearchAsync(claimType);
-        var rows = await claimsTable.GetMatchingRowsAsync(async row =>
+        await _claimsTable.SearchAsync(claimType);
+        var rows = await _claimsTable.GetMatchingRowsAsync(async row =>
         {
-            bool isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
-            bool isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
+            var isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
+            var isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
             return isClaimTypeMatch && isClaimValueMatch;
         });
         foreach (var row in rows)
@@ -102,14 +102,14 @@ internal abstract class ClaimsManagerComponent
             await row.Locator("#txtClaimValue").FillAsync(newClaimValue);
             await row.Locator("#cbIncludeInAccessToken").SetCheckedAsync(newIncludeInAccessToken);
             await row.Locator("#cbIncludeInIdentityToken").SetCheckedAsync(newIncludeInIdentityToken);
-            await page.RunAndWaitForRequestAsync(async () =>
+            await _page.RunAndWaitForRequestAsync(async () =>
             {
                 await row.Locator("button").Nth(0).ClickAsync();
             }, request =>
             {
                 return request.Url.EndsWith($"{GetApiBasePath()}/update/claim") && request.Method == "POST";
             });
-            await dialogComponent.EnsureSuccessAsync();
+            await _dialogComponent.EnsureSuccessAsync();
         }
         return rows.Count();
     }
@@ -122,24 +122,18 @@ internal abstract class ClaimsManagerComponent
     /// <returns>Number of deleted rows</returns>
     public async Task<int> DeleteClaimsAsync(string claimType, string claimValue)
     {
-        await claimsTable.SearchAsync(claimType);
-        var rows = await claimsTable.GetMatchingRowsAsync(async row =>
+        await _claimsTable.SearchAsync(claimType);
+        var rows = await _claimsTable.GetMatchingRowsAsync(async row =>
         {
-            bool isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
-            bool isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
+            var isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
+            var isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
             return isClaimTypeMatch && isClaimValueMatch;
         });
         foreach (var row in rows)
         {
-            await page.RunAndWaitForRequestFinishedAsync(async () =>
-            {
-                await row.Locator("#btnDelete").ClickAsync();
-            },
-            new PageRunAndWaitForRequestFinishedOptions
-            {
-                Predicate = request => request.Url.EndsWith($"{GetApiBasePath()}/delete/claim") && request.Method == "POST"
-            });
-            await dialogComponent.EnsureSuccessAsync();
+            await row.Locator("#btnDelete").ClickAsync();
+            // EnsureSuccessAsync waits for the app's success message after the delete
+            await _dialogComponent.EnsureSuccessAsync();
         }
         return rows.Count();
     }

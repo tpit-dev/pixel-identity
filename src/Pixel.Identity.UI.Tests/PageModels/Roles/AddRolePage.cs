@@ -6,7 +6,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Roles;
 
 internal class AddRolePage
 {
-    private readonly IPage page;
+    private readonly IPage _page;
 
     /// <summary>
     /// constructor
@@ -14,7 +14,7 @@ internal class AddRolePage
     /// <param name="page"></param>
     public AddRolePage(IPage page)
     {
-        this.page = page;
+        _page = page;
     }
 
     /// <summary>
@@ -24,17 +24,17 @@ internal class AddRolePage
     /// <returns></returns>
     public async Task GoToAsync()
     {
-        if (!page.Url.EndsWith("roles/list"))
+        if (!_page.Url.EndsWith("roles/list"))
         {
-            await page.RunAndWaitForRequestAsync(async () =>
+            await _page.RunAndWaitForRequestAsync(async () =>
             {
-                await page.ClickAsync("a[href='./roles/list']");
+                await _page.ClickAsync("a[href='./roles/list']");
             }, request =>
             {
                 return request.Url.EndsWith("api/roles") && request.Method == "GET";
             });
         }
-        await page.ClickAsync("#btnNew");
+        await _page.ClickAsync("#btnNew");
     }
 
     /// <summary>
@@ -45,19 +45,19 @@ internal class AddRolePage
     /// <returns></returns>
     public async Task CreateRole(string roleName)
     {
-        await page.FillAsync("#inputRoleName", roleName);
-        await page.ClickAsync("#btnCreate");
-        await page.WaitForURLAsync(new Regex(".*/roles/list"), new PageWaitForURLOptions
+        await _page.FillAsync("#inputRoleName", roleName);
+        await _page.ClickAsync("#btnCreate");
+        await _page.WaitForURLAsync(new Regex(".*/roles/list"), new PageWaitForURLOptions
         {
             WaitUntil = WaitUntilState.NetworkIdle
         });
         //wait for the snackbar to show up
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
-        await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
+        await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+        await _page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
         {
             State = WaitForSelectorState.Detached,
             Timeout = 5000

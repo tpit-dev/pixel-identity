@@ -26,16 +26,16 @@ internal class ListUsersPage : ListPage
     /// <returns></returns>
     public async Task GoToAsync()
     {
-        if (!page.Url.EndsWith("users/list"))
+        if (!Page.Url.EndsWith("users/list"))
         {
-            await page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForRequestAsync(async () =>
             {
-                await page.ClickAsync("a[href='./users/list']");
+                await Page.ClickAsync("a[href='./users/list']");
             }, request =>
             {
                 return request.Url.Contains("api/users?") && request.Method == "GET";
             });
-            await page.Locator("div#tblUsers table tbody tr").Nth(0).WaitForAsync(new LocatorWaitForOptions
+            await Page.Locator("div#tblUsers table tbody tr").Nth(0).WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });
@@ -48,8 +48,8 @@ internal class ListUsersPage : ListPage
     /// <returns></returns>
     public async Task ShowNewUserDialogAsync()
     {
-        await page.ClickAsync("#btnNew");
-        await page.Locator("div[role='dialog']").WaitForAsync(new LocatorWaitForOptions
+        await Page.ClickAsync("#btnNew");
+        await Page.Locator("div[role='dialog']").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });       

@@ -6,7 +6,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Applications;
 
 internal class ApplicationPage
 {
-    protected readonly IPage page;
+    protected readonly IPage Page;
 
     /// <summary>
     /// constructor
@@ -14,7 +14,7 @@ internal class ApplicationPage
     /// <param name="page"></param>
     public ApplicationPage(IPage page)
     {
-        this.page = page;
+        Page = page;
     }
 
     /// <summary>
@@ -24,7 +24,7 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetClientId(string clientId)
     {
-        await page.Locator("input#txtClientId").FillAsync(clientId);
+        await Page.Locator("input#txtClientId").FillAsync(clientId);
     }
 
     /// <summary>
@@ -34,7 +34,7 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetDisplayName(string displayName)
     {
-        await page.Locator("input#txtDisplayName").FillAsync(displayName);
+        await Page.Locator("input#txtDisplayName").FillAsync(displayName);
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetClientSecret(string clientSecret)
     {
-        await page.Locator("input#txtClientSecret").FillAsync(clientSecret);
+        await Page.Locator("input#txtClientSecret").FillAsync(clientSecret);
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetJsonWebKey(string jsonWebKeySet)
     {
-        await page.Locator("textarea#txtJsonWebKeySet").FillAsync(jsonWebKeySet);
+        await Page.Locator("textarea#txtJsonWebKeySet").FillAsync(jsonWebKeySet);
     }
 
     /// <summary>
@@ -64,13 +64,13 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetApplicationType(string applicationType)
     {
-        await page.Locator("input#cbApplicationType").ClickAsync();
-        var count = await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
-        for (int i = 0; i < count; i++)
+        await Page.Locator("input#cbApplicationType").ClickAsync();
+        var count = await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            if ((await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(applicationType))
+            if ((await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(applicationType))
             {
-                await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
                 break;
             }
         }
@@ -82,13 +82,13 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetClientType(string clientType)
     {
-        await page.Locator("input#cbClientType").ClickAsync();
-        var count = await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
-        for (int i = 0; i < count; i++)
+        await Page.Locator("input#cbClientType").ClickAsync();
+        var count = await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            if ((await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(clientType))
+            if ((await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(clientType))
             {
-                await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
                 break;
             }
         }
@@ -100,13 +100,13 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task SetConsentType(string consentType)
     {
-        await page.Locator("input#cbConsentType").ClickAsync();
-        var count = await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
-        for (int i = 0; i < count; i++)
+        await Page.Locator("input#cbConsentType").ClickAsync();
+        var count = await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            if ((await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(consentType))
+            if ((await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(consentType))
             {
-                await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
                 break;
             }
         }
@@ -121,8 +121,8 @@ internal class ApplicationPage
     {
         foreach (var uri in redirectUris)
         {
-            await page.Locator("button#btnAddRedirectUri").ClickAsync();
-            var dialog = page.Locator("div[role='dialog']");
+            await Page.Locator("button#btnAddRedirectUri").ClickAsync();
+            var dialog = Page.Locator("div[role='dialog']");
             await dialog.Locator("input#txtUri").FillAsync(uri);
             await dialog.Locator("button#btnAddUri").ClickAsync();
         }
@@ -137,13 +137,13 @@ internal class ApplicationPage
     {
         foreach (var uri in redirectUris)
         {
-            int count = await page.Locator("div#redirectUriCollection div.mud-grid-item").CountAsync();
-            for (int i = 0; i < count; i++)
+            var count = await Page.Locator("div#redirectUriCollection div.mud-grid-item").CountAsync();
+            for (var i = 0; i < count; i++)
             {
-                var text = await page.Locator("div#redirectUriCollection div.mud-grid-item").Nth(i).InnerTextAsync();
+                var text = await Page.Locator("div#redirectUriCollection div.mud-grid-item").Nth(i).InnerTextAsync();
                 if (text.Trim().Equals(uri))
                 {
-                    var deleteButton = page.Locator("div#redirectUriCollection div.mud-grid-item button").Nth(i);
+                    var deleteButton = Page.Locator("div#redirectUriCollection div.mud-grid-item button").Nth(i);
                     await deleteButton.ClickAsync();                    
                 }
             }
@@ -159,8 +159,8 @@ internal class ApplicationPage
     {
         foreach (var uri in postLogoutRedirectUris)
         {
-            await page.Locator("button#btnAddPostLogoutRedirectUri").ClickAsync();
-            var dialog = page.Locator("div[role='dialog']");
+            await Page.Locator("button#btnAddPostLogoutRedirectUri").ClickAsync();
+            var dialog = Page.Locator("div[role='dialog']");
             await dialog.Locator("input#txtUri").FillAsync(uri);
             await dialog.Locator("button#btnAddUri").ClickAsync();
         }
@@ -175,13 +175,13 @@ internal class ApplicationPage
     {
         foreach (var uri in postLogoutRedirectUris)
         {
-            int count = await page.Locator("div#postLogoutRedirectUriCollection div.mud-grid-item").CountAsync();
-            for (int i = 0; i < count; i++)
+            var count = await Page.Locator("div#postLogoutRedirectUriCollection div.mud-grid-item").CountAsync();
+            for (var i = 0; i < count; i++)
             {
-                var text = await page.Locator("div#postLogoutRedirectUriCollection div.mud-grid-item").Nth(i).InnerTextAsync();
+                var text = await Page.Locator("div#postLogoutRedirectUriCollection div.mud-grid-item").Nth(i).InnerTextAsync();
                 if (text.Trim().Equals(uri))
                 {
-                    var deleteButton = page.Locator("div#postLogoutRedirectUriCollection div.mud-grid-item button").Nth(i);
+                    var deleteButton = Page.Locator("div#postLogoutRedirectUriCollection div.mud-grid-item button").Nth(i);
                     await deleteButton.ClickAsync();
                 }
             }
@@ -194,19 +194,19 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task<bool> TryAddScope(string scope)
     {
-        await page.Locator("button#btnAddScope").ClickAsync();
-        var dialog = page.Locator("div[role='dialog']");
+        await Page.Locator("button#btnAddScope").ClickAsync();
+        var dialog = Page.Locator("div[role='dialog']");
         await dialog.Locator("input.mud-select-input").FillAsync(scope);
-        page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text");
-        await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions
+        Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text");
+        await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions
         {
              State = WaitForSelectorState.Visible,
              Timeout = 5000
         });
-        var exists = (await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
+        var exists = (await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
         if (exists)
         {
-            await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
+            await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
             await dialog.Locator("button#btnAddScope").ClickAsync();
             return true;
         }
@@ -219,13 +219,13 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task AddPermission(string permission)
     {
-        int count = await page.Locator("#toggleItem").CountAsync();
-        for (int i = 0; i < count; i++)
+        var count = await Page.Locator("#toggleItem").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            var text = await page.Locator("#toggleItem").Nth(i).InnerTextAsync();
+            var text = await Page.Locator("#toggleItem").Nth(i).InnerTextAsync();
             if (text.Trim().Equals(permission))
             {
-                var toggleButton = page.Locator("#toggleItem button").Nth(i);
+                var toggleButton = Page.Locator("#toggleItem button").Nth(i);
                 //await toggleButton.ClickAsync();
                 var isPressed = await toggleButton.GetAttributeAsync("aria-pressed");
                 if (isPressed?.Equals("false") ?? false)
@@ -244,13 +244,13 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task RemovePermission(string permission)
     {
-        int count = await page.Locator("#toggleItem").CountAsync();
-        for (int i = 0; i < count; i++)
+        var count = await Page.Locator("#toggleItem").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            var text = await page.Locator("#toggleItem").Nth(i).InnerTextAsync();
+            var text = await Page.Locator("#toggleItem").Nth(i).InnerTextAsync();
             if (text.Trim().Equals(permission))
             {
-                var toggleButton = page.Locator("#toggleItem button").Nth(i);
+                var toggleButton = Page.Locator("#toggleItem button").Nth(i);
                 //await toggleButton.ClickAsync();
                 var isPressed = await toggleButton.GetAttributeAsync("aria-pressed");
                 if (isPressed?.Equals("true") ?? false)
@@ -269,15 +269,15 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task AddSetting(string key, string value)
     {
-        await page.Locator("button#btnAddSetting").ClickAsync();
-        var dialog = page.Locator("div[role='dialog']");
+        await Page.Locator("button#btnAddSetting").ClickAsync();
+        var dialog = Page.Locator("div[role='dialog']");
         await dialog.Locator("input#cbSetting").ClickAsync();
-        var count = await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
-        for (int i = 0; i < count; i++)
+        var count = await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            if ((await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(key))
+            if ((await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(key))
             {
-                await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
                 break;
             }
         }
@@ -293,13 +293,13 @@ internal class ApplicationPage
     /// <returns></returns>
     public async Task RemoveSetting(string setting)
     {
-        int count = await page.Locator("div#settingsPanel div.mud-grid-item").CountAsync();
-        for (int i = 0; i < count; i++)
+        var count = await Page.Locator("div#settingsPanel div.mud-grid-item").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            var text = await page.Locator("div#settingsPanel div.mud-grid-item").Nth(i).InnerTextAsync();
+            var text = await Page.Locator("div#settingsPanel div.mud-grid-item").Nth(i).InnerTextAsync();
             if (text.StartsWith(setting))
             {
-                var deleteButton = page.Locator("div#settingsPanel div.mud-grid-item button").Nth(i);
+                var deleteButton = Page.Locator("div#settingsPanel div.mud-grid-item button").Nth(i);
                 await deleteButton.ClickAsync();
             }
         }

@@ -16,7 +16,7 @@ internal class EditApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task GoToAsync(string baseUrl, string clientId)
     {
-        await page.GotoAsync($"{baseUrl}/applications/edit/{clientId}");
+        await Page.GotoAsync($"{baseUrl}/applications/edit/{clientId}");
     }
 
     /// <summary>
@@ -26,18 +26,18 @@ internal class EditApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task Submit(bool hasClientSecret)
     {
-        await page.Locator("button[type='submit']").ClickAsync();
+        await Page.Locator("button[type='submit']").ClickAsync();
         if (hasClientSecret)
         {
-            await page.Locator("div[role='dialog'] button").ClickAsync();
+            await Page.Locator("div[role='dialog'] button").ClickAsync();
         }
         //wait for the snackbar to show up
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
-        await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
+        await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+        await Page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
         {
             State = WaitForSelectorState.Detached,
             Timeout = 5000

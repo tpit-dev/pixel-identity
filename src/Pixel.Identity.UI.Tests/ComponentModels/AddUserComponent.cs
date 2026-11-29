@@ -6,8 +6,8 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
 {
     internal class AddUserComponent
     {
-        private readonly IPage page;
-        private readonly DialogComponent dialogComponent;
+        private readonly IPage _page;
+        private readonly DialogComponent _dialogComponent;
 
         /// <summary>
         /// constructor
@@ -15,8 +15,8 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <param name="page"></param>
         public AddUserComponent(IPage page)
         {
-            this.page = page;
-            dialogComponent = new DialogComponent(page);
+            _page = page;
+            _dialogComponent = new DialogComponent(page);
         }
 
         /// <summary>
@@ -26,7 +26,7 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <returns></returns>
         public async Task FillNewUserDetails(User userDetails)
         {            
-            var dialog = page.Locator("div[role='dialog']");
+            var dialog = _page.Locator("div[role='dialog']");
             await dialog.Locator("#txtEmail").FillAsync(userDetails.Email);
             await dialog.Locator("#txtPassword").FillAsync(userDetails.Password);
             await dialog.Locator("#txtConfirmPassword").FillAsync(userDetails.Password);
@@ -38,7 +38,7 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <returns></returns>
         public async Task SumbitFormAsync()
         {
-            var dialog = page.Locator("div[role='dialog']");
+            var dialog = _page.Locator("div[role='dialog']");
             await dialog.Locator("#btnAddUser").ClickAsync();
         }
 
@@ -48,8 +48,8 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <returns></returns>
         public async Task CloseDialogAsync()
         {
-            var dialog = page.Locator("div[role='dialog']");
-            await dialog.Locator("button[aria-label='Close dialog']").ClickAsync();
+            var dialog = _page.Locator("div[role='dialog']");
+            await dialog.Locator(".mud-dialog-title button").ClickAsync();
         }
 
         /// <summary>
@@ -59,7 +59,7 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <returns></returns>
         public async Task<bool> HasErrorMessage(string errorMessage)
         {
-            var dialog = page.Locator("div[role='dialog']");
+            var dialog = _page.Locator("div[role='dialog']");
             var errors = await dialog.Locator("div.me-auto").AllAsync();
             foreach (var error in errors)
             {
@@ -78,16 +78,16 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <returns>true if user was created successfully else false</returns>
         public async Task<bool> SubmitAndCloseNotificationAsync()
         {             
-            await page.RunAndWaitForRequestAsync(async () =>
+            await _page.RunAndWaitForRequestAsync(async () =>
             {
-                var dialog = page.Locator("div[role='dialog']");
+                var dialog = _page.Locator("div[role='dialog']");
                 await dialog.Locator("#btnAddUser").ClickAsync();
             }, request =>
             {
                 return request.Url.EndsWith("api/users") && request.Method == "POST";
             });
 
-            return await dialogComponent.EnsureSuccessAsync();           
+            return await _dialogComponent.EnsureSuccessAsync();           
         }
     }
 }

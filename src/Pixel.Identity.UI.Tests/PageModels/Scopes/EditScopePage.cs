@@ -5,7 +5,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 {
     internal class EditScopePage
     {
-        private readonly IPage page;
+        private readonly IPage _page;
        
         /// <summary>
         /// constructor
@@ -13,7 +13,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         /// <param name="page"></param>
         public EditScopePage(IPage page)
         {
-            this.page = page;           
+            _page = page;           
         }
 
         /// <summary>
@@ -23,28 +23,28 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         /// <returns></returns>
         public async Task GoToAsync(string scopeName)
         {
-            await page.GotoAsync($"/scopes/edit/{scopeName}");
+            await _page.GotoAsync($"/scopes/edit/{scopeName}");
         }
 
         public async Task<bool> UpdateAsync(string newDisplayName, string newDescription)
         {
-            await page.FillAsync("#inputDisplayName", newDisplayName);
-            await page.FillAsync("#inputDescription", newDescription);
-            await page.ClickAsync("#btnUpdateScope");
+            await _page.FillAsync("#inputDisplayName", newDisplayName);
+            await _page.FillAsync("#inputDescription", newDescription);
+            await _page.ClickAsync("#btnUpdateScope");
           
-            await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+            await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });
-            if (await page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
             {
-                await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();               
+                await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();               
                 return true;
             }
 
-            if (await page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
             {
-                await page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+                await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
                 return false;
             }
             return false;
@@ -53,10 +53,10 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 
         public async Task<bool> CheckIfResourceExists(string resource)
         {
-            var resourceCount = await page.Locator("div.mud-grid > div.mud-grid-item").CountAsync();
-            for (int i = 0; i < resourceCount; i++)
+            var resourceCount = await _page.Locator("div.mud-grid > div.mud-grid-item").CountAsync();
+            for (var i = 0; i < resourceCount; i++)
             {
-                var resourceItem = page.Locator("div.mud-grid > div.mud-grid-item").Nth(i);
+                var resourceItem = _page.Locator("div.mud-grid > div.mud-grid-item").Nth(i);
                 if ((await resourceItem.TextContentAsync())?.Equals(resource) ?? false)
                 {                   
                     return true;
@@ -67,23 +67,23 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 
         public async Task<bool> AddResourceAsync(string resource)
         {
-            await page.ClickAsync("#btnAddResources");
-            await page.FillAsync("#inputResourceName", resource);
-            await page.ClickAsync("#btnAddResource");
-            await page.ClickAsync("#btnUpdateScope");
-            await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+            await _page.ClickAsync("#btnAddResources");
+            await _page.FillAsync("#inputResourceName", resource);
+            await _page.ClickAsync("#btnAddResource");
+            await _page.ClickAsync("#btnUpdateScope");
+            await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });
-            if (await page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
             {
-                await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+                await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
                 return true;
             }
 
-            if (await page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
             {
-                await page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+                await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
                 return false;
             }
             return false;
@@ -91,10 +91,10 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 
         public async Task<bool> DeleteResourceAsync(string resource)
         { 
-            var resourceCount =  await page.Locator("div.mud-grid > div.mud-grid-item").CountAsync();
-            for(int i=0; i<resourceCount; i++)
+            var resourceCount =  await _page.Locator("div.mud-grid > div.mud-grid-item").CountAsync();
+            for(var i=0; i<resourceCount; i++)
             {
-                var resourceItem = page.Locator("div.mud-grid > div.mud-grid-item").Nth(i);
+                var resourceItem = _page.Locator("div.mud-grid > div.mud-grid-item").Nth(i);
                 if((await resourceItem.TextContentAsync())?.Equals(resource) ?? false)
                 {
                     await resourceItem.Locator("button").ClickAsync();

@@ -5,7 +5,7 @@ namespace Pixel.Identity.UI.Tests.PageModels;
 
 internal class LoginPage
 {      
-    private readonly IPage page;
+    private readonly IPage _page;
     
     /// <summary>
     /// constructor
@@ -13,7 +13,7 @@ internal class LoginPage
     /// <param name="page"></param>
     public LoginPage(IPage page)
     {
-        this.page = page;         
+        _page = page;         
     }
 
     /// <summary>
@@ -23,7 +23,7 @@ internal class LoginPage
     /// <returns></returns>
     public async Task GoToAsync(string baseUrl)
     {
-        await page.GotoAsync($"{baseUrl}/Identity/Account/Login");
+        await _page.GotoAsync($"{baseUrl}/Identity/Account/Login");
     }
 
     /// <summary>
@@ -35,17 +35,17 @@ internal class LoginPage
     /// <returns></returns>
     public async Task LoginAsync(string userEmail, string password, bool rememberMe)
     {
-        await page.FillAsync("#Input_Email",userEmail);
-        await page.FillAsync("#Input_Password", password);
+        await _page.FillAsync("#Input_Email",userEmail);
+        await _page.FillAsync("#Input_Password", password);
         if(rememberMe)
         {
-            await page.CheckAsync("#Input_RememberMe");
+            await _page.CheckAsync("#Input_RememberMe");
         }
         //await page.RunAndWaitForNavigationAsync(async () =>
         //{
         //    await this.page.ClickAsync("#login-submit");
         //});
-        await page.ClickAsync("#login-submit");
+        await _page.ClickAsync("#login-submit");
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ internal class LoginPage
     /// <returns></returns>
     public async Task ClickForgotPasswordAsync()
     {
-        var forgotPassword = page.Locator("#forgot-password");
+        var forgotPassword = _page.Locator("#forgot-password");
         await forgotPassword.ClickAsync();
     }
 
@@ -64,7 +64,7 @@ internal class LoginPage
     /// <returns></returns>
     public async Task ClickResendEmailConfirmationAsync()
     {
-        var resentConfirmation = page.Locator("#resend-confirmation");
+        var resentConfirmation = _page.Locator("#resend-confirmation");
         await resentConfirmation.ClickAsync();
     }
 

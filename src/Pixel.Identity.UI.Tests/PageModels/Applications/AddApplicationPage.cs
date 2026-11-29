@@ -24,17 +24,17 @@ internal class AddApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task GoToAsync()
     {
-        if (!page.Url.EndsWith("applications/list"))
+        if (!Page.Url.EndsWith("applications/list"))
         {
-            await page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForRequestAsync(async () =>
             {
-                await page.ClickAsync("a[href='./applications/list']");
+                await Page.ClickAsync("a[href='./applications/list']");
             }, request =>
             {
                 return request.Url.EndsWith("api/applications") && request.Method == "GET";
             });
         }
-        await page.ClickAsync("#btnNew");
+        await Page.ClickAsync("#btnNew");
     }
 
 
@@ -44,13 +44,13 @@ internal class AddApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task ApplyPreset(string preset)
     {
-        await page.Locator("input#cbPresets+div.mud-select-input").ClickAsync();
-        var count = await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
-        for (int i = 0; i < count; i++)
+        await Page.Locator("input#cbPresets+div.mud-select-input").ClickAsync();
+        var count = await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        for (var i = 0; i < count; i++)
         {
-            if ((await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(preset))
+            if ((await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(preset))
             {
-                await page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
                 break;
             }
         }
@@ -122,22 +122,22 @@ internal class AddApplicationPage : ApplicationPage
     /// <returns></returns>
     public async Task Submit(bool hasClientSecret)
     {
-        await page.Locator("button[type='submit']").ClickAsync();
+        await Page.Locator("button[type='submit']").ClickAsync();
         if (hasClientSecret)
         {
-            await page.Locator("div[role='dialog'] button").ClickAsync();
+            await Page.Locator("div[role='dialog'] button").ClickAsync();
         }
-        await page.WaitForURLAsync(new Regex(".*/applications/list"), new PageWaitForURLOptions
+        await Page.WaitForURLAsync(new Regex(".*/applications/list"), new PageWaitForURLOptions
         { 
                WaitUntil = WaitUntilState.NetworkIdle
         });
         //wait for the snackbar to show up
-        await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
         {
             Timeout = 5000
         });
-        await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
+        await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+        await Page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
         {
             State = WaitForSelectorState.Detached,
             Timeout = 5000

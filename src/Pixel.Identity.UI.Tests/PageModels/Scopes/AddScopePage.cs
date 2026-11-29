@@ -6,7 +6,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 {
     internal class AddScopePage
     {
-        private readonly IPage page;
+        private readonly IPage _page;
 
         /// <summary>
         /// constructor
@@ -14,7 +14,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         /// <param name="page"></param>
         public AddScopePage(IPage page)
         {
-            this.page = page;
+            _page = page;
         }
 
         /// <summary>
@@ -24,17 +24,17 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         /// <returns></returns>
         public async Task GoToAsync()
         {
-            if (!page.Url.EndsWith("scopes/list"))
+            if (!_page.Url.EndsWith("scopes/list"))
             {
-                await page.RunAndWaitForRequestAsync(async () =>
+                await _page.RunAndWaitForRequestAsync(async () =>
                 {
-                    await page.ClickAsync("a[href='./scopes/list']");
+                    await _page.ClickAsync("a[href='./scopes/list']");
                 }, request =>
                 {
                     return request.Url.EndsWith("api/scopes") && request.Method == "GET";
                 });
             }
-            await page.ClickAsync("#btnNew");
+            await _page.ClickAsync("#btnNew");
         }
 
         /// <summary>
@@ -47,28 +47,28 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         /// <returns></returns>
         public async Task CreateScope(string scopeName, string description, params string[] resources)
         {
-            await page.FillAsync("#inputScopeName", scopeName);
-            await page.FillAsync("#inputDisplayName", scopeName);
-            await page.FillAsync("#inputDescription", description);
+            await _page.FillAsync("#inputScopeName", scopeName);
+            await _page.FillAsync("#inputDisplayName", scopeName);
+            await _page.FillAsync("#inputDescription", description);
             foreach (var resource in resources)
             {
-                await page.ClickAsync("#btnAddResources");
-                await page.FillAsync("#inputResourceName", resource);
-                await page.ClickAsync("#btnAddResource");
+                await _page.ClickAsync("#btnAddResources");
+                await _page.FillAsync("#inputResourceName", resource);
+                await _page.ClickAsync("#btnAddResource");
             }
-            await page.ClickAsync("#btnAddScope");
+            await _page.ClickAsync("#btnAddScope");
 
-            await page.WaitForURLAsync(new Regex(".*/scopes/list"), new PageWaitForURLOptions
+            await _page.WaitForURLAsync(new Regex(".*/scopes/list"), new PageWaitForURLOptions
             {
                 WaitUntil = WaitUntilState.NetworkIdle
             });
             //wait for the snackbar to show up
-            await page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+            await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });
-            await page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
+            await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+            await _page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
             {
                 State = WaitForSelectorState.Detached,
                 Timeout = 5000

@@ -26,11 +26,11 @@ internal class ListRolesPage : ListPage
     /// <returns></returns>
     public async Task GoToAsync()
     {
-        if (!page.Url.EndsWith("roles/list"))
+        if (!Page.Url.EndsWith("roles/list"))
         {
-            await page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForRequestAsync(async () =>
             {
-                await page.ClickAsync("a[href='./roles/list']");
+                await Page.ClickAsync("a[href='./roles/list']");
             }, request =>
             {
                 return request.Url.Contains("api/roles?") && request.Method == "GET";

@@ -4,9 +4,9 @@ namespace Pixel.Identity.UI.Tests.Helpers;
 
 internal class ConfigurationFactory
 {
-    private static IConfiguration configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json")
+    private static IConfiguration _configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json")
                               .AddEnvironmentVariables().Build();
 
-    public static IConfiguration Create() => configuration;
+    public static IConfiguration Create() => _configuration;
 
 }
