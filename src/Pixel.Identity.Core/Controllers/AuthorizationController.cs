@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
@@ -70,11 +69,14 @@ namespace Pixel.Identity.Core.Controllers
             //
             //  - If the user principal can't be extracted or the cookie is too old.
             //  - If prompt=login was specified by the client application.
+            //  - If max_age=0 was specified by the client application (max_age=0 is equivalent to prompt=login).
             //  - If a max_age parameter was provided and the authentication cookie is not considered "fresh" enough.
             var result = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-            if (result == null || !result.Succeeded || request.HasPromptValue(PromptValues.Login) ||
-               (request.MaxAge != null && result.Properties?.IssuedUtc != null &&
-                DateTimeOffset.UtcNow - result.Properties.IssuedUtc > TimeSpan.FromSeconds(request.MaxAge.Value)))
+            if (result is not { Succeeded: true } ||
+               ((request.HasPromptValue(PromptValues.Login) || request.MaxAge is 0 ||
+                (request.MaxAge != null && result.Properties?.IssuedUtc != null &&
+                 DateTimeOffset.UtcNow - result.Properties.IssuedUtc > TimeSpan.FromSeconds(request.MaxAge.Value))) &&
+                TempData["IgnoreAuthenticationChallenge"] is null or false))
             {
                 // If the client application requested promptless authentication,
                 // return an error indicating that the user is not logged in.
@@ -89,23 +91,23 @@ namespace Pixel.Identity.Core.Controllers
                         }));
                 }
 
-                // To avoid endless login -> authorization redirects, the prompt=login flag
-                // is removed from the authorization request payload before redirecting the user.
-                var prompt = string.Join(" ", request.GetPromptValues().Remove(PromptValues.Login));
-
-                var parameters = Request.HasFormContentType ?
-                    Request.Form.Where(parameter => parameter.Key != Parameters.Prompt).ToList() :
-                    Request.Query.Where(parameter => parameter.Key != Parameters.Prompt).ToList();
-
-                parameters.Add(KeyValuePair.Create(Parameters.Prompt, new StringValues(prompt)));
+                // To avoid endless login endpoint -> authorization endpoint redirects, a special temp data entry is
+                // used to skip the challenge if the user agent has already been redirected to the login endpoint.
+                //
+                // Note: this flag doesn't guarantee that the user has accepted to re-authenticate. If such a guarantee
+                // is needed, the existing authentication cookie MUST be deleted AND revoked (e.g using ASP.NET Core
+                // Identity's security stamp feature with an extremely short revalidation time span) before triggering
+                // a challenge to redirect the user agent to the login endpoint.
+                TempData["IgnoreAuthenticationChallenge"] = true;
 
                 return Challenge(
                     authenticationSchemes: IdentityConstants.ApplicationScheme,
                     properties: new AuthenticationProperties
                     {
-                        RedirectUri = Request.PathBase + Request.Path + QueryString.Create(parameters)
+                        RedirectUri = Request.PathBase + Request.Path + QueryString.Create(
+                            Request.HasFormContentType ? Request.Form : Request.Query)
                     });
-            }         
+            }
 
             // Retrieve the profile of the logged in user.
             var user = await _userManager.GetUserAsync(result.Principal) ??
@@ -142,40 +144,9 @@ namespace Pixel.Identity.Core.Controllers
                 case ConsentTypes.Implicit:
                 case ConsentTypes.External when authorizations.Any():
                 case ConsentTypes.Explicit when authorizations.Any() && !request.HasPromptValue(PromptValues.Consent):
-                    // Create the claims-based identity that will be used by OpenIddict to generate tokens.
-                    var identity = new ClaimsIdentity(
-                        authenticationType: TokenValidationParameters.DefaultAuthenticationType,
-                        nameType: Claims.Name,
-                        roleType: Claims.Role);
+                    var principal = await CreateUserPrincipalAsync(user, application, authorizations, request.GetScopes());
 
-                    // Add the claims that will be persisted in the tokens.
-                    identity.SetClaim(Claims.Subject, await _userManager.GetUserIdAsync(user))
-                            .SetClaim(Claims.Email, await _userManager.GetEmailAsync(user))
-                            .SetClaim(Claims.Name, await _userManager.GetUserNameAsync(user))
-                            .SetClaims(Claims.Role, (await _userManager.GetRolesAsync(user)).ToImmutableArray());
-
-                    await AddUserClaimsAsync(identity, user);
-
-                    // Note: in this sample, the granted scopes match the requested scope
-                    // but you may want to allow the user to uncheck specific scopes.
-                    // For that, simply restrict the list of scopes before calling SetScopes.
-                    identity.SetScopes(request.GetScopes());
-                    identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
-
-                    // Automatically create a permanent authorization to avoid requiring explicit consent
-                    // for future authorization or token requests containing the same scopes.
-                    var authorization = authorizations.LastOrDefault();
-                    authorization ??= await _authorizationManager.CreateAsync(
-                        identity: identity,
-                        subject: await _userManager.GetUserIdAsync(user),
-                        client: await _applicationManager.GetIdAsync(application),
-                        type: AuthorizationTypes.Permanent,
-                        scopes: identity.GetScopes());
-
-                    identity.SetAuthorizationId(await _authorizationManager.GetIdAsync(authorization));
-                    identity.SetDestinations(GetDestinations);
-
-                    return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+                    return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
 
                 // At this point, no authorization was found in the database and an error must be returned
                 // if the client application specified prompt=none in the authorization request.
@@ -238,41 +209,10 @@ namespace Pixel.Identity.Core.Controllers
                     }));
             }
 
-            // Create the claims-based identity that will be used by OpenIddict to generate tokens.
-            var identity = new ClaimsIdentity(
-                authenticationType: TokenValidationParameters.DefaultAuthenticationType,
-                nameType: Claims.Name,
-                roleType: Claims.Role);
-
-            // Add the claims that will be persisted in the tokens.
-            identity.SetClaim(Claims.Subject, await _userManager.GetUserIdAsync(user))
-                    .SetClaim(Claims.Email, await _userManager.GetEmailAsync(user))
-                    .SetClaim(Claims.Name, await _userManager.GetUserNameAsync(user))
-                    .SetClaims(Claims.Role, (await _userManager.GetRolesAsync(user)).ToImmutableArray());
-
-            await AddUserClaimsAsync(identity, user);
-
-            // Note: in this sample, the granted scopes match the requested scope
-            // but you may want to allow the user to uncheck specific scopes.
-            // For that, simply restrict the list of scopes before calling SetScopes.
-            identity.SetScopes(request.GetScopes());
-            identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
-
-            // Automatically create a permanent authorization to avoid requiring explicit consent
-            // for future authorization or token requests containing the same scopes.
-            var authorization = authorizations.LastOrDefault();
-            authorization ??= await _authorizationManager.CreateAsync(
-                identity: identity,
-                subject: await _userManager.GetUserIdAsync(user),
-                client: await _applicationManager.GetIdAsync(application),
-                type: AuthorizationTypes.Permanent,
-                scopes: identity.GetScopes());
-
-            identity.SetAuthorizationId(await _authorizationManager.GetIdAsync(authorization));
-            identity.SetDestinations(GetDestinations);
+            var principal = await CreateUserPrincipalAsync(user, application, authorizations, request.GetScopes());
 
             // Returning a SignInResult will ask OpenIddict to issue the appropriate access/identity tokens.
-            return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+            return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
 
         [Authorize, FormValueRequired("submit.Deny")]
@@ -467,13 +407,11 @@ namespace Pixel.Identity.Core.Controllers
                 await AddUserClaimsAsync(identity, user);
 
                 // Set the list of scopes granted to the client application.
-                identity.SetScopes(new[]
-                {
-                    Scopes.OpenId,
-                    Scopes.Email,
-                    Scopes.Profile,
-                    Scopes.Roles
-                }.Intersect(request.GetScopes()));
+                // Note: the requested scopes are granted as-is so that scopes registered in the
+                // store (e.g "phone", "persistence-api", "offline_access") are honored the same
+                // way they are for the other grant types.
+                identity.SetScopes(request.GetScopes());
+                identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
 
                 identity.SetDestinations(GetDestinations);
 
@@ -572,6 +510,53 @@ namespace Pixel.Identity.Core.Controllers
         #endregion
 
         /// <summary>
+        /// Create the claims principal used by OpenIddict to issue tokens for an interactive authorization.
+        /// Shared by the Authorize and Accept actions so both grant the same claims and scopes.
+        /// </summary>
+        /// <param name="user">Logged in user the authorization is issued for</param>
+        /// <param name="application">Client application the authorization is issued to</param>
+        /// <param name="authorizations">Permanent authorizations already granted to the user for this client</param>
+        /// <param name="scopes">Scopes granted to the client application</param>
+        protected virtual async Task<ClaimsPrincipal> CreateUserPrincipalAsync(TUser user, object application,
+            IEnumerable<object> authorizations, IEnumerable<string> scopes)
+        {
+            // Create the claims-based identity that will be used by OpenIddict to generate tokens.
+            var identity = new ClaimsIdentity(
+                authenticationType: TokenValidationParameters.DefaultAuthenticationType,
+                nameType: Claims.Name,
+                roleType: Claims.Role);
+
+            // Add the claims that will be persisted in the tokens.
+            identity.SetClaim(Claims.Subject, await _userManager.GetUserIdAsync(user))
+                    .SetClaim(Claims.Email, await _userManager.GetEmailAsync(user))
+                    .SetClaim(Claims.Name, await _userManager.GetUserNameAsync(user))
+                    .SetClaims(Claims.Role, (await _userManager.GetRolesAsync(user)).ToImmutableArray());
+
+            await AddUserClaimsAsync(identity, user);
+
+            // Note: in this sample, the granted scopes match the requested scope
+            // but you may want to allow the user to uncheck specific scopes.
+            // For that, simply restrict the list of scopes before calling SetScopes.
+            identity.SetScopes(scopes);
+            identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
+
+            // Automatically create a permanent authorization to avoid requiring explicit consent
+            // for future authorization or token requests containing the same scopes.
+            var authorization = authorizations.LastOrDefault();
+            authorization ??= await _authorizationManager.CreateAsync(
+                identity: identity,
+                subject: await _userManager.GetUserIdAsync(user),
+                client: await _applicationManager.GetIdAsync(application),
+                type: AuthorizationTypes.Permanent,
+                scopes: identity.GetScopes());
+
+            identity.SetAuthorizationId(await _authorizationManager.GetIdAsync(authorization));
+            identity.SetDestinations(GetDestinations);
+
+            return new ClaimsPrincipal(identity);
+        }
+
+        /// <summary>
         /// Add claims assigned to user directly or derived from roles assigned to user to ClaimsIdentity
         /// </summary>
         /// <param name="claimsIdentity"></param>
@@ -586,6 +571,13 @@ namespace Pixel.Identity.Core.Controllers
             foreach(var assignedRole in await _userManager.GetRolesAsync(user))
             {
                 var role = await _roleManager.FindByNameAsync(assignedRole);
+
+                // The role may have been deleted while the user still has the assignment.
+                if (role is null)
+                {
+                    continue;
+                }
+
                 claimsIdentity.AddClaims(await _roleManager.GetClaimsAsync(role));
             }
         }
