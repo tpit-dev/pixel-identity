@@ -127,9 +127,11 @@ internal class AddApplicationPage : ApplicationPage
         {
             await Page.Locator("div[role='dialog'] button").ClickAsync();
         }
-        await Page.WaitForURLAsync(new Regex(".*/applications/list"), new PageWaitForURLOptions
-        { 
-               WaitUntil = WaitUntilState.NetworkIdle
+        // The app navigates client-side (Blazor NavigateTo) after the 201, so Page.WaitForURLAsync
+        // with a load state never completes. Assert the URL instead, as the fixtures do.
+        await Assertions.Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"), new PageAssertionsToHaveURLOptions
+        {
+            Timeout = 15000
         });
         //wait for the snackbar to show up
         await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions

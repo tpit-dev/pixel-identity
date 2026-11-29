@@ -11,8 +11,8 @@ using Pixel.Identity.UI.Tests.PageModels.Users;
 
 namespace Pixel.Identity.UI.Tests;
 
-[TestFixture, Order(35), Ignore("Excluded from runs for now")]
-internal class UsersFixture : PageSesionTest
+[TestFixture, Order(35)]
+internal class UsersFixture : PageSessionTest
 {
     private readonly string _baseUrl;
 

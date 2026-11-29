@@ -9,8 +9,8 @@ using Pixel.Identity.UI.Tests.PageModels.Roles;
 
 namespace Pixel.Identity.UI.Tests
 {
-    [TestFixture, Order(40), Ignore("Excluded from runs for now")]
-    internal class RolesFixture : PageSesionTest
+    [TestFixture, Order(40)]
+    internal class RolesFixture : PageSessionTest
     {
         private readonly string _baseUrl;      
 

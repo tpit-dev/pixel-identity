@@ -12,7 +12,7 @@ using Pixel.Identity.UI.Tests.PageModels.Applications;
 namespace Pixel.Identity.UI.Tests;
 
 [TestFixture, Order(60)]
-internal class ApplicationsFixture : PageSesionTest
+internal class ApplicationsFixture : PageSessionTest
 {
     private readonly string _baseUrl;
 

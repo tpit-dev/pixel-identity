@@ -10,8 +10,8 @@ using Pixel.Identity.UI.Tests.PageModels.Scopes;
 
 namespace Pixel.Identity.UI.Tests
 {
-    [TestFixture, Order(50), Ignore("Excluded from runs for now")]
-    internal class ScopesFixture : PageSesionTest
+    [TestFixture, Order(50)]
+    internal class ScopesFixture : PageSessionTest
     {
         private readonly string _baseUrl;
 

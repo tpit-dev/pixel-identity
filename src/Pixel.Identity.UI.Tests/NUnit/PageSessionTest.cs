@@ -13,7 +13,7 @@ namespace Pixel.Identity.UI.Tests.NUnit;
 /// Inherit fixtures from PageSessionTest when you want all tests in fixture to execute in a single tab
 /// e.g. login during setup and execute all test case in same session in that fixture.
 /// </summary>
-internal class PageSesionTest
+internal class PageSessionTest
 {
     public static string BrowserName => (Environment.GetEnvironmentVariable("BROWSER") ?? Microsoft.Playwright.BrowserType.Chromium).ToLower();
 
