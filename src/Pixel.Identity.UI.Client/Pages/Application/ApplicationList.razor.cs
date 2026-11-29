@@ -27,10 +27,10 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         [Inject]
         public NavigationManager Navigator { get; set; }       
        
-        private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
-        private MudTable<ApplicationViewModel> applicationsTable;
-        private GetApplicationsRequest applicationsRequest = new GetApplicationsRequest();
-        private bool resetCurrentPage;
+        private readonly int[] _pageSizeOptions = { 10, 20, 30, 40, 50 };
+        private MudTable<ApplicationViewModel> _applicationsTable;
+        private GetApplicationsRequest _applicationsRequest = new GetApplicationsRequest();
+        private bool _resetCurrentPage;
 
         /// <summary>
         /// Get roles from api endpoint for the current page of the data table
@@ -41,10 +41,10 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         {
             try
             {
-                applicationsRequest.CurrentPage = resetCurrentPage ? 1 : (state.Page + 1);
-                resetCurrentPage = false;
-                applicationsRequest.PageSize = state.PageSize;
-                var sessionPage = await Service.GetApplicationsAsync(applicationsRequest);
+                _applicationsRequest.CurrentPage = _resetCurrentPage ? 1 : (state.Page + 1);
+                _resetCurrentPage = false;
+                _applicationsRequest.PageSize = state.PageSize;
+                var sessionPage = await Service.GetApplicationsAsync(_applicationsRequest);
 
                 return new TableData<ApplicationViewModel>
                 {
@@ -69,13 +69,13 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// <param name="text"></param>
         private void OnSearch(string text)
         {
-            applicationsRequest.ApplicationFilter = string.Empty;
+            _applicationsRequest.ApplicationFilter = string.Empty;
             if (!string.IsNullOrEmpty(text))
             {
-                applicationsRequest.ApplicationFilter = text;
+                _applicationsRequest.ApplicationFilter = text;
             }
-            resetCurrentPage = true;
-            applicationsTable.ReloadServerData();
+            _resetCurrentPage = true;
+            _applicationsTable.ReloadServerData();
         }
 
         /// <summary>
@@ -102,7 +102,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// <returns></returns>
         async Task DeleteApplicationAsync(ApplicationViewModel application)
         {
-            bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!",
+            var dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!",
                 yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
@@ -110,7 +110,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
                 if (result.IsSuccess)
                 {
                     SnackBar.Add("Deleted successfully.", Severity.Success);
-                    await applicationsTable.ReloadServerData();
+                    await _applicationsTable.ReloadServerData();
                     return;
                 }
                 SnackBar.Add(result.ToString(), Severity.Error, config =>

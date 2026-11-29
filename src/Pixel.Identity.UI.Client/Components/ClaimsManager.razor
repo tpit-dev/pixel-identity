@@ -1,6 +1,6 @@
 ﻿<MudTable UserAttributes="@(new (){{"id","tblClaims"}})" Items="@(Claims ?? Enumerable.Empty<ClaimViewModel>())" Dense="false" Hover="true" ReadOnly="false"
-          CanCancelEdit="true" Filter="@(FilterFunc)" @ref="table"
-          @bind-SelectedItem="selectedClaim" SortLabel="Sort By" CommitEditTooltip="Commit Edit"
+          CanCancelEdit="true" Filter="@(FilterFunc)" @ref="_table"
+          @bind-SelectedItem="_selectedClaim" SortLabel="Sort By" CommitEditTooltip="Commit Edit"
           OnCommitEditClick="UpdateItemAsync" 
           RowEditPreview="BackupItem" RowEditCancel="ResetItemToOriginalValues"
           IsEditRowSwitchingBlocked="true" Elevation="4">
@@ -9,7 +9,7 @@
         <MudIconButton UserAttributes="@(new (){{"id","btnNewClaim"}})" Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Medium"
                    @onclick="@(() => OnAddItem.InvokeAsync())" Color="Color.Primary"></MudIconButton>
         <MudSpacer />
-        <MudTextField UserAttributes="@(new (){{"id","txtSearchBox"}})" @bind-Value="searchString" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
+        <MudTextField UserAttributes="@(new (){{"id","txtSearchBox"}})" @bind-Value="_searchString" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
     </ToolBarContent>
     <ColGroup>     
         <col style="width:28%;" />

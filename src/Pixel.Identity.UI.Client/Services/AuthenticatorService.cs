@@ -59,7 +59,7 @@ namespace Pixel.Identity.UI.Client.Services
 
     public class AuthenticatorService : IAuthenticatorService
     {
-        private readonly HttpClient httpClient;
+        private readonly HttpClient _httpClient;
 
         /// <summary>
         /// constructor
@@ -67,52 +67,52 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public AuthenticatorService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;
+            _httpClient = httpClient;
         }
 
         /// <inheritdoc/>
         public async Task<bool> CheckIsAuthenticatorEnabledAsync()
         {
-            return await httpClient.GetFromJsonAsync<bool>("api/authenticator/isenabled");
+            return await _httpClient.GetFromJsonAsync<bool>("api/authenticator/isenabled");
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> EnableAuthenticatorAsync(string code)
         {
-            var response = await httpClient.PostAsJsonAsync("api/authenticator/enable", code);
+            var response = await _httpClient.PostAsJsonAsync("api/authenticator/enable", code);
             return await OperationResult.FromResponseAsync(response);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> DisableAuthenticatorAsync(string code)
         {
-            var response = await httpClient.PostAsJsonAsync("api/authenticator/disable", code);
+            var response = await _httpClient.PostAsJsonAsync("api/authenticator/disable", code);
             return await OperationResult.FromResponseAsync(response);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> ResetAuthenticatorAsync(string code)
         {
-            var response = await httpClient.PostAsJsonAsync("api/authenticator/reset", code);
+            var response = await _httpClient.PostAsJsonAsync("api/authenticator/reset", code);
             return await OperationResult.FromResponseAsync(response);
         }
 
         /// <inheritdoc/>
         public async Task<string[]> GenerateRecoveryCodesAsync()
         {
-            return await httpClient.GetFromJsonAsync<string[]>("api/authenticator/recoverycodes");
+            return await _httpClient.GetFromJsonAsync<string[]>("api/authenticator/recoverycodes");
         }
 
         /// <inheritdoc/>
         public async Task<EnableAuthenticatorModel> GetAuthenticatorSetupConfigurationAsync()
         {
-            return await httpClient.GetFromJsonAsync<EnableAuthenticatorModel>("api/authenticator");
+            return await _httpClient.GetFromJsonAsync<EnableAuthenticatorModel>("api/authenticator");
         }
 
         /// <inheritdoc/>
         public async Task<int> GetRecoveryCodesCountAsync()
         {
-            return await httpClient.GetFromJsonAsync<int>("api/authenticator/recoverycodescount");
+            return await _httpClient.GetFromJsonAsync<int>("api/authenticator/recoverycodescount");
         }
     }
 }

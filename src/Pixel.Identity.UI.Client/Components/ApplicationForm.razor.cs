@@ -21,7 +21,7 @@ namespace Pixel.Identity.UI.Client.Components
         [CascadingParameter]
         public ApplicationViewModel Application { get; set; }
 
-        List<SwitchItemViewModel> endPointPermissions = new List<SwitchItemViewModel>
+        List<SwitchItemViewModel> _endPointPermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Authorization, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.DeviceAuthorization, false)),
@@ -31,7 +31,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Token, false))
         };
 
-        List<SwitchItemViewModel> grantTypePermissions = new List<SwitchItemViewModel>
+        List<SwitchItemViewModel> _grantTypePermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.GrantTypes.ClientCredentials, false)),          
@@ -41,7 +41,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.GrantTypes.DeviceCode, false))
         };
 
-        List<SwitchItemViewModel> responseTypePermissions = new List<SwitchItemViewModel>
+        List<SwitchItemViewModel> _responseTypePermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.ResponseTypes.Code, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.ResponseTypes.CodeIdToken, false)),
@@ -49,7 +49,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.ResponseTypes.CodeToken, false))
         };
 
-        List<SwitchItemViewModel> scopePermissions = new List<SwitchItemViewModel>
+        List<SwitchItemViewModel> _scopePermissions = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Scopes.Address, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Scopes.Email, false)),
@@ -58,7 +58,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Scopes.Roles, false))
         };
 
-        List<SwitchItemViewModel> requirements = new List<SwitchItemViewModel>
+        List<SwitchItemViewModel> _requirements = new List<SwitchItemViewModel>
         {
             (new SwitchItemViewModel(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange, false))
         };
@@ -68,11 +68,11 @@ namespace Pixel.Identity.UI.Client.Components
             if(Application != null)
             {               
                 AddCustomScopes();
-                InitializePermissionState(endPointPermissions);
-                InitializePermissionState(grantTypePermissions);
-                InitializePermissionState(responseTypePermissions);
-                InitializePermissionState(scopePermissions);
-                InitializeRequirementState(requirements);
+                InitializePermissionState(_endPointPermissions);
+                InitializePermissionState(_grantTypePermissions);
+                InitializePermissionState(_responseTypePermissions);
+                InitializePermissionState(_scopePermissions);
+                InitializeRequirementState(_requirements);
             }
 
             //While editing an application back, we need to add any custom scope to the scopePermissions that was previously added 
@@ -81,11 +81,11 @@ namespace Pixel.Identity.UI.Client.Components
                 var scopes = Application.Permissions.Where(p => p.StartsWith("scp:"));
                 foreach (var scope in scopes)
                 {
-                    if (scopePermissions.Any(sp => sp.ItemValue.Equals(scope)))
+                    if (_scopePermissions.Any(sp => sp.ItemValue.Equals(scope)))
                     {
                         continue;
                     }
-                    scopePermissions.Add(new SwitchItemViewModel(scope, true));
+                    _scopePermissions.Add(new SwitchItemViewModel(scope, true));
                 }
             }
         }
@@ -131,7 +131,7 @@ namespace Pixel.Identity.UI.Client.Components
                     return;
                 }
                 var scopeSwitchItem = new SwitchItemViewModel(customScope.DisplayName, $"scp:{customScope.Name}", false);
-                scopePermissions.Add(scopeSwitchItem);
+                _scopePermissions.Add(scopeSwitchItem);
                 TogglePermission(scopeSwitchItem);
             }
         }
@@ -199,22 +199,22 @@ namespace Pixel.Identity.UI.Client.Components
             item.IsSelected = !item.IsSelected;
         }
 
-        string passwordInputIcon = Icons.Material.Filled.VisibilityOff;
-        bool isPasswordVisible;
-        InputType passwordInputFieldType = InputType.Password;
+        string _passwordInputIcon = Icons.Material.Filled.VisibilityOff;
+        bool _isPasswordVisible;
+        InputType _passwordInputFieldType = InputType.Password;
         void OnTogglePasswordVisibility()
         {
-            if (isPasswordVisible)
+            if (_isPasswordVisible)
             {
-                isPasswordVisible = false;
-                passwordInputIcon = Icons.Material.Filled.VisibilityOff;
-                passwordInputFieldType = InputType.Password;
+                _isPasswordVisible = false;
+                _passwordInputIcon = Icons.Material.Filled.VisibilityOff;
+                _passwordInputFieldType = InputType.Password;
             }
             else
             {
-                isPasswordVisible = true;
-                passwordInputIcon = Icons.Material.Filled.Visibility;
-                passwordInputFieldType = InputType.Text;
+                _isPasswordVisible = true;
+                _passwordInputIcon = Icons.Material.Filled.Visibility;
+                _passwordInputFieldType = InputType.Text;
             }
         }
 

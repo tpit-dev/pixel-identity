@@ -10,8 +10,8 @@ namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddClaimDialog : ComponentBase
     {
-        string error;
-        ClaimViewModel model = new ();
+        string _error;
+        ClaimViewModel _model = new ();
 
         [CascadingParameter]
         IMudDialogInstance MudDialog { get; set; }
@@ -30,23 +30,23 @@ namespace Pixel.Identity.UI.Client.Components
         /// </summary>
         async Task AddNewClaimAsync()
         {
-            if (!ExistingClaims.Any(u => u.Type.Equals(model.Type) && u.Value.Equals(model.Value)))
+            if (!ExistingClaims.Any(u => u.Type.Equals(_model.Type) && u.Value.Equals(_model.Value)))
             {
                 //Don't try to add claim to role if role is not yet created.
                 if (!string.IsNullOrEmpty(Owner))
                 {
-                    var result = await Service.AddClaimAsync(Owner, model);
+                    var result = await Service.AddClaimAsync(Owner, _model);
                     if (result.IsSuccess)
                     {
-                        MudDialog.Close(DialogResult.Ok(model));
+                        MudDialog.Close(DialogResult.Ok(_model));
                         return;
                     }
-                    error = result.ToString();
+                    _error = result.ToString();
                     return;
                 }
              
             }
-            error = $"Claim with type {model.Type} already exists for role.";
+            _error = $"Claim with type {_model.Type} already exists for role.";
         }
 
         /// <summary>

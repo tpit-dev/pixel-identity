@@ -1,16 +1,16 @@
 ﻿@page "/scopes/new"
 @attribute [Authorize(Policy = Policies.CanManageScopes)]
 
-@if (scope != null)
+@if (_scope != null)
 {
     <MudText Typo="Typo.h4">Create New</MudText>
     <br />
     <MudPaper Elevation="4">
-        <EditForm Model="@scope" OnValidSubmit="AddScopeAsync">
+        <EditForm Model="@_scope" OnValidSubmit="AddScopeAsync">
             <FluentValidationValidator />         
             <MudCard>
                 <MudCardContent>
-                    <CascadingValue Value="scope">
+                    <CascadingValue Value="_scope">
                         <ScopeForm Dialog="Dialog" />
                     </CascadingValue>
                 </MudCardContent>

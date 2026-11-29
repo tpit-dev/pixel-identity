@@ -6,32 +6,32 @@ namespace Pixel.Identity.UI.Client.Components
 {
     public partial class EditableCollection<TItem, TValue> : ComponentBase
     {
-        private int itemSize = 3;
+        private int _itemSize = 3;
         [Parameter]
         [SuppressMessage("Usage", "BL0007:Component parameters should be auto properties", Justification = "The validation in Set would be lost.")]
         public int ItemSize
         {
-            get => itemSize;
+            get => _itemSize;
             set
             {
                 if(value >0 && value <= 12)
                 {
-                    itemSize = value;
+                    _itemSize = value;
                 }
             }
         }
 
-        private int spacing = 2;
+        private int _spacing = 2;
         [Parameter]
         [SuppressMessage("Usage", "BL0007:Component parameters should be auto properties", Justification = "The validation in Set would be lost.")]
         public int Spacing
         {
-            get => spacing;
+            get => _spacing;
             set
             {
                 if(value > 0 && value <= 16)
                 {
-                    spacing = value;
+                    _spacing = value;
                 }
             }
         }

@@ -12,7 +12,7 @@ namespace Pixel.Identity.UI.Client.Components
     /// </summary>
     public partial class ResetAuthenticator : ComponentBase
     {
-        ResetAuthenticatorViewModel model = new();
+        ResetAuthenticatorViewModel _model = new();
 
         [Inject]
         public IAuthenticatorService Service { get; set; }
@@ -31,7 +31,7 @@ namespace Pixel.Identity.UI.Client.Components
         /// </summary>
         async void ResetAuthenticatorAsync()
         {
-            var result = await Service.ResetAuthenticatorAsync(model.Code);
+            var result = await Service.ResetAuthenticatorAsync(_model.Code);
             if (!result.IsSuccess)
             {
                 SnackBar.Add(result.ToString(), Severity.Error, config =>

@@ -10,9 +10,9 @@ namespace Pixel.Identity.UI.Client.Components
     public partial class RecoveryCodes : ComponentBase
     {
 
-        List<string> recoveryCodes = new List<string>();
+        List<string> _recoveryCodes = new List<string>();
 
-        int recoveryCodesCount;
+        int _recoveryCodesCount;
 
         [Inject]
         public IAuthenticatorService Service { get; set; }
@@ -24,7 +24,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             try
             {
-                recoveryCodesCount = await Service.GetRecoveryCodesCountAsync();
+                _recoveryCodesCount = await Service.GetRecoveryCodesCountAsync();
                
             }
             catch (Exception ex)
@@ -47,9 +47,9 @@ namespace Pixel.Identity.UI.Client.Components
             try
             {
                 var codes = await Service.GenerateRecoveryCodesAsync();
-                recoveryCodes.Clear();
-                recoveryCodes.AddRange(codes);
-                recoveryCodesCount = recoveryCodes.Count;
+                _recoveryCodes.Clear();
+                _recoveryCodes.AddRange(codes);
+                _recoveryCodesCount = _recoveryCodes.Count;
             }
             catch(Exception ex)
             {

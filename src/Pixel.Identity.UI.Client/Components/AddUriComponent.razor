@@ -2,7 +2,7 @@
     <DialogContent>
         <MudGrid Spacing="3" Justify="Justify.FlexStart">
             <MudItem xs="10" Style="width:360px">
-                <MudTextField id="txtUri" @bind-Value="@uri" Label="Uri" Class="mt-n3" @onfocus="(() => error = string.Empty)"
+                <MudTextField id="txtUri" @bind-Value="@_uri" Label="Uri" Class="mt-n3" @onfocus="(() => _error = string.Empty)"
                               Variant="Variant.Text" Margin="Margin.None"></MudTextField>
             </MudItem>
             <MudItem xs="2" Class="ml-n3">
@@ -10,17 +10,17 @@
                                Icon="@Icons.Material.Filled.Add" Color="Color.Primary" />
             </MudItem>
         </MudGrid>
-        @if (!string.IsNullOrEmpty(error))
+        @if (!string.IsNullOrEmpty(_error))
         {
-            <MudAlert UserAttributes="@(new (){{"id","errorAlert"}})" Severity="Severity.Error">@error</MudAlert>
+            <MudAlert UserAttributes="@(new (){{"id","errorAlert"}})" Severity="Severity.Error">@_error</MudAlert>
         }
     </DialogContent>  
 </MudDialog>
 
 @code {
 
-    string error;
-    string uri = string.Empty;
+    string _error;
+    string _uri = string.Empty;
 
     [CascadingParameter]
     IMudDialogInstance MudDialog { get; set; }
@@ -30,17 +30,17 @@
 
     void AddNewUri()
     {
-        if(Uri.IsWellFormedUriString(uri, UriKind.Absolute) && Uri.TryCreate(uri, UriKind.Absolute, out Uri result))
+        if(Uri.IsWellFormedUriString(_uri, UriKind.Absolute) && Uri.TryCreate(_uri, UriKind.Absolute, out var result))
         {
             if(!ExistingUris.Any(u => u.Equals(result)))
             {
                 MudDialog.Close(DialogResult.Ok(result));
                 return;
             }
-            error = "Uri is already added.";
+            _error = "Uri is already added.";
             return;
         }
-        error = "Invalid Uri format";
+        _error = "Invalid Uri format";
 
     }   
 

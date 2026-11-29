@@ -2,7 +2,7 @@
 @attribute [Authorize(Policy = Policies.CanManageScopes)]
 
 <MudTable T="ScopeViewModel" UserAttributes="@(new (){{"id","tblScopes"}})" ServerData="@(GetScopesDataAsync)"
-          Dense="false" Hover="true" ReadOnly="true" SortLabel="Sort By" Elevation="4" @ref="scopesTable">
+          Dense="false" Hover="true" ReadOnly="true" SortLabel="Sort By" Elevation="4" @ref="_scopesTable">
     <ToolBarContent>
         <MudText Typo="Typo.h6">Scopes</MudText>
         <MudIconButton UserAttributes="@(new (){{"id","btnNew"}})" Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Medium"
@@ -42,7 +42,7 @@
         </MudTd>
     </RowTemplate>
     <PagerContent>
-        <MudTablePager PageSizeOptions="pageSizeOptions" RowsPerPageString="Results Per Page" />
+        <MudTablePager PageSizeOptions="_pageSizeOptions" RowsPerPageString="Results Per Page" />
     </PagerContent>
     <ColGroup>        
         <col />

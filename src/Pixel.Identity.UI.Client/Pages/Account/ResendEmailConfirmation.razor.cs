@@ -17,7 +17,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         [Inject]
         public IAccountService AccountService { get; set; }
 
-        ResendEmailConfirmationModel model = new ();
+        ResendEmailConfirmationModel _model = new ();
 
         /// <summary>
         /// Send password reset link
@@ -25,11 +25,11 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         /// <returns></returns>
         async Task ResendEmailConfirmationLinkAsync()
         {
-            var result = await AccountService.ResendEmailConfirmationAsync(model);
+            var result = await AccountService.ResendEmailConfirmationAsync(_model);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Please check your mail for email confirmation link.", Severity.Success);
-                model.Email = string.Empty;
+                _model.Email = string.Empty;
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>

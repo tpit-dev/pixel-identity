@@ -11,7 +11,7 @@ namespace Pixel.Identity.UI.Client.Components
     /// </summary>
     public partial class AddUserDialog : ComponentBase
     {
-        RegisterViewModel model = new RegisterViewModel();
+        RegisterViewModel _model = new RegisterViewModel();
 
         [CascadingParameter]
         IMudDialogInstance MudDialog { get; set; }
@@ -28,7 +28,7 @@ namespace Pixel.Identity.UI.Client.Components
         /// <returns></returns>
         public async Task AddUserAsync()
         {
-            var result = await UsersService.CreateUserAsync(model);
+            var result = await UsersService.CreateUserAsync(_model);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Used created successfully.", Severity.Success);

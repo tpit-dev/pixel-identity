@@ -1,7 +1,7 @@
 ﻿@page "/Account/Logins"
 @attribute [Authorize]
 
-@if (hasLocalAccount)
+@if (_hasLocalAccount)
 {
     <ChangePassword />
 }
@@ -13,18 +13,18 @@ else
 <br />
 <br />
 
-@if (externalLogins?.Any() ?? false)
+@if (_externalLogins?.Any() ?? false)
 {
     <MudText Typo="Typo.h4">Manage External logins</MudText>
     <br/>
     <MudCard Elevation="4">
         <MudCardContent>
             <MudGrid Spacing="12" Justify="Justify.FlexStart" Class="p-2">
-                @foreach (var item in externalLogins)
+                @foreach (var item in _externalLogins)
                 {
                     <MudItem xs="3" Class="py-2 px-0 ml-1 mr-2">
                         <MudChip T="string" Label="true" Color="Color.Success" OnClose="@(() => RemoveExternalLoginAsync(item))"
-                                Disabled="@(externalLogins.Count() == 1 || hasLocalAccount)" Size="Size.Large">
+                                Disabled="@(_externalLogins.Count() == 1 || _hasLocalAccount)" Size="Size.Large">
                             @item.ProviderDisplayName
                         </MudChip>       
                     </MudItem>

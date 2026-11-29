@@ -12,8 +12,8 @@ namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddRoleDialog : ComponentBase
     {
-        string error;
-        UserRoleViewModel selectedOption;
+        string _error;
+        UserRoleViewModel _selectedOption;
 
         [CascadingParameter]
         IMudDialogInstance MudDialog { get; set; }
@@ -35,20 +35,20 @@ namespace Pixel.Identity.UI.Client.Components
         /// </summary>
         async Task AddRoleAsync()
         {
-            if (null != selectedOption)
+            if (null != _selectedOption)
             {
-                if (!ExistingRoles.Any(u => u.RoleName.Equals(selectedOption.RoleName)))
+                if (!ExistingRoles.Any(u => u.RoleName.Equals(_selectedOption.RoleName)))
                 {
-                    var result = await RolesService.AssignRolesToUserAsync(Owner, new[] { selectedOption });
+                    var result = await RolesService.AssignRolesToUserAsync(Owner, new[] { _selectedOption });
                     if (result.IsSuccess)
                     {
-                        MudDialog.Close(DialogResult.Ok(selectedOption));
+                        MudDialog.Close(DialogResult.Ok(_selectedOption));
                         return;
                     }
-                    error = result.ToString();
+                    _error = result.ToString();
                     return;                  
                 }                
-                error = $"{selectedOption.RoleName} role is already assigned to user.";
+                _error = $"{_selectedOption.RoleName} role is already assigned to user.";
             }
         }
 

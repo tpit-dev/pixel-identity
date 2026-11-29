@@ -4,15 +4,15 @@
 <MudText Typo="Typo.h4">Edit User</MudText>
 <br />
 
-@if (hasErrors)
+@if (_hasErrors)
 {
-    <MudAlert Severity="Severity.Error">User details could not be retrieved for userId : @(userId ?? string.Empty).</MudAlert>
+    <MudAlert Severity="Severity.Error">User details could not be retrieved for userId : @(UserId ?? string.Empty).</MudAlert>
 }
 
-@if (user != null)
+@if (_user != null)
 {
 
-    @if (user.IsLockedOut)
+    @if (_user.IsLockedOut)
     {
 
         <div role="alert" class="mud-alert mud-alert-outlined-warning mud-square mud-elevation-2">
@@ -27,7 +27,7 @@
                     </div>
                 </MudItem>
                 <MudItem xs="10" Class="d-flex align-center">
-                    User account is temporarily locked out until @user.LockoutEnd.GetValueOrDefault().ToString()
+                    User account is temporarily locked out until @_user.LockoutEnd.GetValueOrDefault().ToString()
                 </MudItem>
                 <MudSpacer />
                 <MudItem xs="1">
@@ -41,24 +41,24 @@
     <br />
 
     <MudPaper Elevation="4">
-        <EditForm Model="@user" OnValidSubmit="UpdateUserDetails">
+        <EditForm Model="@_user" OnValidSubmit="UpdateUserDetails">
             <DataAnnotationsValidator />
             <MudCard>
                 <MudCardContent>
-                    <MudTextField Label="User Name" @bind-Value="user.UserName" For="@(() => user.UserName)" Disabled="true" />
-                    <MudTextField Label="Email" Class="mt-3" @bind-Value="user.Email" For="@(() => user.Email)" />
-                    <MudTextField Label="Phone Number" Class="mt-3" @bind-Value="user.PhoneNumber" For="@(() => user.PhoneNumber)" />
+                    <MudTextField Label="User Name" @bind-Value="_user.UserName" For="@(() => _user.UserName)" Disabled="true" />
+                    <MudTextField Label="Email" Class="mt-3" @bind-Value="_user.Email" For="@(() => _user.Email)" />
+                    <MudTextField Label="Phone Number" Class="mt-3" @bind-Value="_user.PhoneNumber" For="@(() => _user.PhoneNumber)" />
                     <br />
 
-                    <MudSwitch @bind-Value="user.EmailConfirmed" Label="Email Confirmed" Color="Color.Success" Disabled="true" />
-                    <MudSwitch @bind-Value="user.PhoneNumberConfirmed" Label="Phone Number Confirmed" Color="Color.Success" Disabled="true" />
-                    <MudSwitch @bind-Value="user.TwoFactorEnabled" Label="Two Factor Enabled" Color="Color.Success" Disabled="true" />
-                    <MudSwitch @bind-Value="user.LockoutEnabled" Label="Lock Out Enabled" Color="Color.Success" />
+                    <MudSwitch @bind-Value="_user.EmailConfirmed" Label="Email Confirmed" Color="Color.Success" Disabled="true" />
+                    <MudSwitch @bind-Value="_user.PhoneNumberConfirmed" Label="Phone Number Confirmed" Color="Color.Success" Disabled="true" />
+                    <MudSwitch @bind-Value="_user.TwoFactorEnabled" Label="Two Factor Enabled" Color="Color.Success" Disabled="true" />
+                    <MudSwitch @bind-Value="_user.LockoutEnabled" Label="Lock Out Enabled" Color="Color.Success" />
 
                 </MudCardContent>
                 <MudCardActions>
                     <MudGrid Justify="Justify.FlexEnd">
-                        @if (!user.IsLockedOut)
+                        @if (!_user.IsLockedOut)
                         {
                             <MudItem xs="2" Class="auto-flex-basis">
                                 <MudButton Variant="Variant.Filled" Color="Color.Warning" @onclick="LockUserAccountAsync">Lock (90 days)</MudButton>
@@ -88,7 +88,7 @@
         <MudCardContent Class="pt-1">
             <EditableCollection TItem="UserRoleViewModel" TValue="string" ItemSize="2"
                             OnDeleteItem="@DeleteRoleAsync" OnAddNewItem="AddRoleAsync"
-                            Items="(user.UserRoles ?? Enumerable.Empty<UserRoleViewModel>())" NewItem="@string.Empty">
+                            Items="(_user.UserRoles ?? Enumerable.Empty<UserRoleViewModel>())" NewItem="@string.Empty">
                 <ItemTemplate Context="item">
                     <MudText Color="Color.Info" Typo="Typo.subtitle1" Class="ml-1">@item.RoleName</MudText>
                 </ItemTemplate>
@@ -98,7 +98,7 @@
 
     <br />
 
-    <ClaimsManager Claims="user.UserClaims" OnAddItem="AddClaimAsync"
+    <ClaimsManager Claims="_user.UserClaims" OnAddItem="AddClaimAsync"
                OnUpdateItem="UpdateClaimAsync" OnDeleteItem="RemoveClaimAsync" />
 
     <br />

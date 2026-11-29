@@ -54,7 +54,7 @@ namespace Pixel.Identity.UI.Client.Services
 
     public class ScopeService : IScopeService
     {
-        private readonly HttpClient httpClient;
+        private readonly HttpClient _httpClient;
 
         /// <summary>
         /// constructor
@@ -62,7 +62,7 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public ScopeService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;
+            _httpClient = httpClient;
         }
 
         /// <inheritdoc/>
@@ -77,33 +77,33 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add("scopesFilter", request.ScopesFilter);
             }
-            return await httpClient.GetFromJsonAsync<PagedList<ScopeViewModel>>(QueryHelpers.AddQueryString("api/scopes", queryStringParam));          
+            return await _httpClient.GetFromJsonAsync<PagedList<ScopeViewModel>>(QueryHelpers.AddQueryString("api/scopes", queryStringParam));          
         }
 
         /// <inheritdoc/>
         public async Task<ScopeViewModel> GetByIdAsync(string id)
         {
-            return await httpClient.GetFromJsonAsync<ScopeViewModel>($"api/scopes/id/{id}");          
+            return await _httpClient.GetFromJsonAsync<ScopeViewModel>($"api/scopes/id/{id}");          
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> AddScopeAsync(ScopeViewModel scope)
         {
-            var result = await httpClient.PostAsJsonAsync("api/scopes", scope);
+            var result = await _httpClient.PostAsJsonAsync("api/scopes", scope);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateScopeAsync(ScopeViewModel scope)
         {
-            var result = await httpClient.PutAsJsonAsync("api/scopes", scope);
+            var result = await _httpClient.PutAsJsonAsync("api/scopes", scope);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> DeleteScopeAsync(ScopeViewModel scope)
         {
-            var result = await httpClient.DeleteAsync($"api/scopes/{scope.Id}");
+            var result = await _httpClient.DeleteAsync($"api/scopes/{scope.Id}");
             return await OperationResult.FromResponseAsync(result);
         }
     }

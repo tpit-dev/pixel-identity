@@ -20,10 +20,10 @@
                 </p>
             </li>
             <li>
-                <p>Scan the QR Code or enter this key <kbd>@model.SharedKey</kbd> into your two factor authenticator app. Spaces and casing do not matter.</p>
+                <p>Scan the QR Code or enter this key <kbd>@_model.SharedKey</kbd> into your two factor authenticator app. Spaces and casing do not matter.</p>
                @* <div class="alert alert-info">Learn how to <a href="https://go.microsoft.com/fwlink/?Linkid=852423">enable QR code generation</a>.</div>*@
                 <div id="qrCode"></div>
-                <div id="qrCodeData" data-url="@model.AuthenticatorUri"></div>
+                <div id="qrCodeData" data-url="@_model.AuthenticatorUri"></div>
             </li>
             <br/>
             <li>
@@ -31,11 +31,11 @@
                     Once you have scanned the QR code or input the key above, your two factor authentication app will provide you
                     with a unique code. Enter the code in the confirmation box below.
                 </p>
-                <EditForm Model="@model" class="mt-n6 ml-n3">
+                <EditForm Model="@_model" class="mt-n6 ml-n3">
                     <DataAnnotationsValidator />
                     <MudCard Elevation="0">
                         <MudCardContent>
-                            <MudTextField Label="Code" @bind-Value="model.Code" For="@(() => model.Code)" InputType="InputType.Text" />
+                            <MudTextField Label="Code" @bind-Value="_model.Code" For="@(() => _model.Code)" InputType="InputType.Text" />
                         </MudCardContent>                      
                     </MudCard>
                 </EditForm>

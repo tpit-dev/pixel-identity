@@ -25,11 +25,11 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         public NavigationManager Navigator { get; set; }
 
         [Parameter]
-        public string clientId { get; set; }
+        public string ClientId { get; set; }
 
-        ApplicationViewModel application;
+        ApplicationViewModel _application;
 
-        bool hasErrors;
+        bool _hasErrors;
        
         /// <summary>
         /// Fetch application details when clientId is set
@@ -37,7 +37,7 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            application = await GetApplicationDetailsAsync(clientId);
+            _application = await GetApplicationDetailsAsync(ClientId);
         }   
         
         /// <summary>
@@ -46,11 +46,11 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// <returns></returns>
         async Task UpdateApplicationDetailsAsync()
         {
-            var result = await Service.UpdateApplicationDescriptorAsync(application);
+            var result = await Service.UpdateApplicationDescriptorAsync(_application);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Updated successfully.", Severity.Success);
-                application = await GetApplicationDetailsAsync(clientId);             
+                _application = await GetApplicationDetailsAsync(ClientId);             
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error);
@@ -71,13 +71,13 @@ namespace Pixel.Identity.UI.Client.Pages.Application
                 }
                 catch (Exception ex)
                 {
-                    hasErrors = true;
+                    _hasErrors = true;
                     SnackBar.Add($"Failed to retrieve application data. {ex.Message}", Severity.Error);
                 }
             }
             else
             {
-                hasErrors = true;
+                _hasErrors = true;
                 SnackBar.Add("No clientId specified.", Severity.Error);
             }
             return null;

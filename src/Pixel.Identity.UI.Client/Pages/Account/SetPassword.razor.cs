@@ -22,18 +22,18 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         [Inject]
         public IAccountService AccountService { get; set; }
 
-        SetPasswordModel model = new();              
+        SetPasswordModel _model = new();              
 
         /// <summary>
         /// Set user password
         /// <returns></returns>
         async Task SetPasswordAsync()
         {
-            var result = await AccountService.SetPasswordAsync(model);
+            var result = await AccountService.SetPasswordAsync(_model);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Password added successfully.", Severity.Success);
-                model = new();
+                _model = new();
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>

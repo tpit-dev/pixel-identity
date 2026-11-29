@@ -11,7 +11,7 @@ namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddScopeDialog : ComponentBase
     {
-        ScopeViewModel selectedOption;
+        ScopeViewModel _selectedOption;
 
         [CascadingParameter]
         IMudDialogInstance MudDialog { get; set; }
@@ -27,9 +27,9 @@ namespace Pixel.Identity.UI.Client.Components
         /// </summary>
         void AddScope()
         {
-            if (null != selectedOption)
+            if (null != _selectedOption)
             {
-                MudDialog.Close(DialogResult.Ok(selectedOption));
+                MudDialog.Close(DialogResult.Ok(_selectedOption));
             }
         }
 

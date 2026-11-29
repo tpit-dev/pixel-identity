@@ -28,10 +28,10 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         [Inject]
         public NavigationManager Navigator { get; set; }
        
-        private MudTable<UserDetailsViewModel> usersTable;
-        private GetUsersRequest usersRequest = new GetUsersRequest();
-        private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
-        private bool resetCurrentPage;
+        private MudTable<UserDetailsViewModel> _usersTable;
+        private GetUsersRequest _usersRequest = new GetUsersRequest();
+        private readonly int[] _pageSizeOptions = { 10, 20, 30, 40, 50 };
+        private bool _resetCurrentPage;
 
         /// <summary>
         /// Get roles from api endpoint for the current page of the data table
@@ -42,10 +42,10 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         {
             try
             {
-                usersRequest.CurrentPage = resetCurrentPage ? 1 : (state.Page + 1);
-                resetCurrentPage = false;
-                usersRequest.PageSize = state.PageSize;
-                var sessionPage = await Service.GetUsersAsync(usersRequest);
+                _usersRequest.CurrentPage = _resetCurrentPage ? 1 : (state.Page + 1);
+                _resetCurrentPage = false;
+                _usersRequest.PageSize = state.PageSize;
+                var sessionPage = await Service.GetUsersAsync(_usersRequest);
 
                 return new TableData<UserDetailsViewModel>
                 {
@@ -70,13 +70,13 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <param name="text"></param>
         private void OnSearch(string text)
         {
-            usersRequest.UsersFilter = string.Empty;
+            _usersRequest.UsersFilter = string.Empty;
             if (!string.IsNullOrEmpty(text))
             {
-                usersRequest.UsersFilter = text;
+                _usersRequest.UsersFilter = text;
             }
-            resetCurrentPage = true;
-            usersTable.ReloadServerData();
+            _resetCurrentPage = true;
+            _usersTable.ReloadServerData();
         }
 
         /// <summary>
@@ -93,7 +93,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             var dialogResult = await dialogReference.Result;
             if(!dialogResult.Canceled)
             {
-                await usersTable.ReloadServerData();
+                await _usersTable.ReloadServerData();
             }
         }
 
@@ -112,7 +112,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task DeleteUserAsync(UserDetailsViewModel userDetails)
         {
-            bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!", 
+            var dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!", 
                 yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if(dialogResult.GetValueOrDefault())
             {
@@ -120,7 +120,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
                 if (result.IsSuccess)
                 {
                     SnackBar.Add("Deleted successfully.", Severity.Success);
-                    await usersTable.ReloadServerData();
+                    await _usersTable.ReloadServerData();
                     return;
                 }
                 SnackBar.Add(result.ToString(), Severity.Error, config =>

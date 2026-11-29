@@ -53,7 +53,7 @@ namespace Pixel.Identity.UI.Client.Services
 
     public class ApplicationService : IApplicationService
     {
-        private readonly HttpClient httpClient;
+        private readonly HttpClient _httpClient;
 
         /// <summary>
         /// constructor
@@ -61,7 +61,7 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public ApplicationService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;
+            _httpClient = httpClient;
         }
 
         /// <inheritdoc/>
@@ -76,33 +76,33 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add("applicationFilter", request.ApplicationFilter);
             }
-            return await httpClient.GetFromJsonAsync<PagedList<ApplicationViewModel>>(QueryHelpers.AddQueryString("api/applications", queryStringParam));           
+            return await _httpClient.GetFromJsonAsync<PagedList<ApplicationViewModel>>(QueryHelpers.AddQueryString("api/applications", queryStringParam));           
         }
 
         /// <inheritdoc/>
         public async Task<ApplicationViewModel> GetByClientIdAsync(string clientId)
         {
-            return await httpClient.GetFromJsonAsync<ApplicationViewModel>($"api/applications/{clientId}");          
+            return await _httpClient.GetFromJsonAsync<ApplicationViewModel>($"api/applications/{clientId}");          
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> AddApplicationDescriptorAsync(ApplicationViewModel applicationDescriptor)
         {
-            var result = await httpClient.PostAsJsonAsync("api/applications", applicationDescriptor);
+            var result = await _httpClient.PostAsJsonAsync("api/applications", applicationDescriptor);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateApplicationDescriptorAsync(ApplicationViewModel applicationDescriptor)
         {
-            var result = await httpClient.PutAsJsonAsync("api/applications", applicationDescriptor);
+            var result = await _httpClient.PutAsJsonAsync("api/applications", applicationDescriptor);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> DeleteApplicationDescriptorAsync(ApplicationViewModel applicationDescriptor)
         {
-            var result = await httpClient.DeleteAsync($"api/applications/{applicationDescriptor.ClientId}");
+            var result = await _httpClient.DeleteAsync($"api/applications/{applicationDescriptor.ClientId}");
             return await OperationResult.FromResponseAsync(result);
         }
     }

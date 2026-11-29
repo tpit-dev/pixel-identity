@@ -14,7 +14,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         [Inject]
         public IAccountService AccountService { get; set; }
 
-        ForgotPasswordModel model = new (); 
+        ForgotPasswordModel _model = new (); 
 
         /// <summary>
         /// Send password reset link
@@ -22,11 +22,11 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         /// <returns></returns>
         async Task SendPasswordResetLinkAsync()
         {
-            var result = await AccountService.SendPasswordResetLinkAsync(model);
+            var result = await AccountService.SendPasswordResetLinkAsync(_model);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Please check your mail for password reset link.", Severity.Success);
-                model.Email = string.Empty;
+                _model.Email = string.Empty;
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>

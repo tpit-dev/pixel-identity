@@ -27,10 +27,10 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         [Inject]
         public NavigationManager Navigator { get; set; }
        
-        private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
-        private MudTable<UserRoleViewModel> rolesTable;
-        private GetRolesRequest rolesRequest = new GetRolesRequest();
-        private bool resetCurrentPage;
+        private readonly int[] _pageSizeOptions = { 10, 20, 30, 40, 50 };
+        private MudTable<UserRoleViewModel> _rolesTable;
+        private GetRolesRequest _rolesRequest = new GetRolesRequest();
+        private bool _resetCurrentPage;
 
         /// <summary>
         /// Get roles from api endpoint for the current page of the data table
@@ -41,10 +41,10 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         {
             try
             {
-                rolesRequest.CurrentPage = resetCurrentPage ? 1 : (state.Page + 1);
-                resetCurrentPage = false;
-                rolesRequest.PageSize = state.PageSize;
-                var sessionPage = await Service.GetRolesAsync(rolesRequest);
+                _rolesRequest.CurrentPage = _resetCurrentPage ? 1 : (state.Page + 1);
+                _resetCurrentPage = false;
+                _rolesRequest.PageSize = state.PageSize;
+                var sessionPage = await Service.GetRolesAsync(_rolesRequest);
 
                 return new TableData<UserRoleViewModel>
                 {
@@ -69,13 +69,13 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <param name="text"></param>
         private void OnSearch(string text)
         {
-            rolesRequest.RoleFilter = string.Empty;
+            _rolesRequest.RoleFilter = string.Empty;
             if (!string.IsNullOrEmpty(text))
             {
-                rolesRequest.RoleFilter = text;
+                _rolesRequest.RoleFilter = text;
             }
-            resetCurrentPage = true;
-            rolesTable.ReloadServerData();
+            _resetCurrentPage = true;
+            _rolesTable.ReloadServerData();
         }
 
         /// <summary>
@@ -103,7 +103,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         async Task DeleteRoleAsync(UserRoleViewModel userRole)
         {
-            bool? dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!",
+            var dialogResult = await DialogService.ShowMessageBoxAsync("Warning", "Delete can't be undone !!",
                 yesText: "Delete!", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
@@ -111,7 +111,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
                 if (result.IsSuccess)
                 {
                     SnackBar.Add("Deleted successfully.", Severity.Success);
-                    await rolesTable.ReloadServerData();
+                    await _rolesTable.ReloadServerData();
                     return;
                 }
                 SnackBar.Add(result.ToString(), Severity.Error, config =>

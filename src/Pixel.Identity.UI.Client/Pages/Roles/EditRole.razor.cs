@@ -28,12 +28,12 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         [Parameter]
         public string Id { get; set; }
 
-        UserRoleViewModel model;
+        UserRoleViewModel _model;
 
-        bool canEditRoleName;
-        string roleName = string.Empty;
+        bool _canEditRoleName;
+        string _roleName = string.Empty;
 
-        bool hasErrors;
+        bool _hasErrors;
        
         /// <summary>
         /// Retrieve role details when role name parameter is set
@@ -41,8 +41,8 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            model = await GetRoleDetailsAsync(Id);
-            roleName = model.RoleName;
+            _model = await GetRoleDetailsAsync(Id);
+            _roleName = _model.RoleName;
         }
 
         /// <summary>
@@ -60,13 +60,13 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
                 }
                 catch (Exception ex)
                 {
-                    hasErrors = true;
+                    _hasErrors = true;
                     SnackBar.Add($"Failed to retrieve role data for role : {roleId}. {ex.Message}", Severity.Error);
                 }
             }
             else
             {
-                hasErrors = true;
+                _hasErrors = true;
                 SnackBar.Add("No role specified to edit.", Severity.Error);
             }
             return null;
@@ -77,7 +77,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// </summary>
         void ToggleEditRoleName()
         {
-            canEditRoleName = !canEditRoleName;
+            _canEditRoleName = !_canEditRoleName;
 
         }
 
@@ -87,12 +87,12 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         async Task UpdateRoleNameAsync()
         {
-            var result = await UserRoleService.UpdateRoleNameAsync(new() { RoleId = model.RoleId, NewName = model.RoleName });
+            var result = await UserRoleService.UpdateRoleNameAsync(new() { RoleId = _model.RoleId, NewName = _model.RoleName });
             if (result.IsSuccess)
             {                
                 SnackBar.Add("Updated successfully.", Severity.Success);              
-                model = await GetRoleDetailsAsync(Id);
-                roleName = model.RoleName;
+                _model = await GetRoleDetailsAsync(Id);
+                _roleName = _model.RoleName;
                 ToggleEditRoleName();
                 return;
             }
@@ -106,14 +106,14 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         async Task AddClaimAsync()
         {
             var parameters = new DialogParameters();
-            parameters.Add("Owner", model.RoleName);
-            parameters.Add("ExistingClaims", model.Claims);
+            parameters.Add("Owner", _model.RoleName);
+            parameters.Add("ExistingClaims", _model.Claims);
             parameters.Add("Service", RoleClaimsService);
             var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ClaimViewModel claim)
             {
-                model.Claims.Add(claim);
+                _model.Claims.Add(claim);
                 SnackBar.Add("Claim was added.", Severity.Success);
             }
         }
@@ -125,12 +125,12 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         async Task RemoveClaimAsync(ClaimViewModel claim)
         {
-            if (model.Claims.Contains(claim))
+            if (_model.Claims.Contains(claim))
             {               
-                var result = await RoleClaimsService.RemoveClaimAsync(model.RoleName, claim);
+                var result = await RoleClaimsService.RemoveClaimAsync(_model.RoleName, claim);
                 if (result.IsSuccess)
                 {
-                    model.Claims.Remove(claim);
+                    _model.Claims.Remove(claim);
                     SnackBar.Add($"Claim {claim.Type}:{claim.Value} was removed.", Severity.Success);
                     return;
                 }
@@ -146,7 +146,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         async Task<bool> UpdateClaimAsync(ClaimViewModel original, ClaimViewModel modified)
         {
-            var result = await RoleClaimsService.UpdateClaimAsync(model.RoleName, original, modified);
+            var result = await RoleClaimsService.UpdateClaimAsync(_model.RoleName, original, modified);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Claim was updated.", Severity.Success);

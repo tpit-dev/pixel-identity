@@ -28,10 +28,10 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         public NavigationManager Navigator { get; set; }
 
 
-        private readonly int[] pageSizeOptions = { 10, 20, 30, 40, 50 };
-        private MudTable<ScopeViewModel> scopesTable;
-        private GetScopesRequest scopesRequest = new GetScopesRequest();
-        private bool resetCurrentPage;
+        private readonly int[] _pageSizeOptions = { 10, 20, 30, 40, 50 };
+        private MudTable<ScopeViewModel> _scopesTable;
+        private GetScopesRequest _scopesRequest = new GetScopesRequest();
+        private bool _resetCurrentPage;
 
         /// <summary>
         /// Get scopes from api service endpoint for the current page of the data table
@@ -42,10 +42,10 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         {
             try
             {
-                scopesRequest.CurrentPage = resetCurrentPage ? 1 : (state.Page + 1);
-                resetCurrentPage = false;
-                scopesRequest.PageSize = state.PageSize;
-                var sessionPage = await Service.GetScopesAsync(scopesRequest);
+                _scopesRequest.CurrentPage = _resetCurrentPage ? 1 : (state.Page + 1);
+                _resetCurrentPage = false;
+                _scopesRequest.PageSize = state.PageSize;
+                var sessionPage = await Service.GetScopesAsync(_scopesRequest);
 
                 return new TableData<ScopeViewModel>
                 {
@@ -70,13 +70,13 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <param name="text"></param>
         private void OnSearch(string text)
         {
-            scopesRequest.ScopesFilter = string.Empty;
+            _scopesRequest.ScopesFilter = string.Empty;
             if (!string.IsNullOrEmpty(text))
             {
-                scopesRequest.ScopesFilter = text;
+                _scopesRequest.ScopesFilter = text;
             }
-            resetCurrentPage = true;
-            scopesTable.ReloadServerData();
+            _resetCurrentPage = true;
+            _scopesTable.ReloadServerData();
         }
 
         /// <summary>
@@ -86,7 +86,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <returns></returns>
         async Task DeleteScopeAsync(ScopeViewModel scope)
         {
-            bool? dialogResult = await Dialog.ShowMessageBoxAsync("Warning", "Are you sure you want to delete ?",
+            var dialogResult = await Dialog.ShowMessageBoxAsync("Warning", "Are you sure you want to delete ?",
                 yesText: "Delete", cancelText: "Cancel", options: new DialogOptions { FullWidth = true });
             if (dialogResult.GetValueOrDefault())
             {
@@ -94,7 +94,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
                 if (result.IsSuccess)
                 {
                     SnackBar.Add("Deleted successfully.", Severity.Success);
-                    await scopesTable.ReloadServerData();
+                    await _scopesTable.ReloadServerData();
                     return;
                 }
                 SnackBar.Add(result.ToString(), Severity.Error, config =>

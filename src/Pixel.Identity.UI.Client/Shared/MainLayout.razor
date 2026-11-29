@@ -19,7 +19,7 @@
         <MudSpacer />
         <LoginDisplay />
     </MudAppBar>
-    <MudDrawer @bind-Open="_drawerOpen" Elevation="4" ClipMode="DrawerClipMode.Docked" Variant="@DrawerVariant.Responsive">
+    <MudDrawer @bind-Open="DrawerOpen" Elevation="4" ClipMode="DrawerClipMode.Docked" Variant="@DrawerVariant.Responsive">
         <NavMenu />
     </MudDrawer>
     <MudMainContent>
@@ -33,11 +33,11 @@
 
 @code {
 
-    public bool _drawerOpen = true;
+    public bool DrawerOpen = true;
 
     void DrawerToggle()
     {
-        _drawerOpen = !_drawerOpen;
+        DrawerOpen = !DrawerOpen;
     }
 }
 

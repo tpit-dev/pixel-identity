@@ -14,7 +14,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
     public partial class EditUser : ComponentBase
     {
         [Parameter]
-        public string userId { get; set; }
+        public string UserId { get; set; }
 
         [Inject]
         public IDialogService Dialog { get; set; }
@@ -31,9 +31,9 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         [Inject]
         public IUserClaimsService ClaimsService { get; set; }
 
-        UserDetailsViewModel user;
+        UserDetailsViewModel _user;
 
-        bool hasErrors;
+        bool _hasErrors;
       
         /// <summary>
         /// Retrieve user deatails when userName parameter is set
@@ -41,9 +41,9 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            if(!string.IsNullOrEmpty(userId))
+            if(!string.IsNullOrEmpty(UserId))
             {
-                user = await GetUserDetailsAsync(userId);
+                _user = await GetUserDetailsAsync(UserId);
             }           
         }
 
@@ -60,7 +60,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
             }
             catch (Exception ex)
             {
-                hasErrors = true;
+                _hasErrors = true;
                 SnackBar.Add(ex.Message, Severity.Error, config =>
                 {
                     config.ShowCloseIcon = true;
@@ -76,11 +76,11 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task UpdateUserDetails()
         {
-            var result = await UsersService.UpdateUserAsync(user);
+            var result = await UsersService.UpdateUserAsync(_user);
             if (result.IsSuccess)
             {
                 SnackBar.Add("User details updated successfully.", Severity.Success);
-                user = await GetUserDetailsAsync(userId);
+                _user = await GetUserDetailsAsync(UserId);
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>
@@ -96,7 +96,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task LockUserAccountAsync()
         {
-            var result = await UsersService.LockUserAccountAsync(user);
+            var result = await UsersService.LockUserAccountAsync(_user);
             if (result.IsSuccess)
             {
                 SnackBar.Add("User account locked successfully.", Severity.Success);               
@@ -115,11 +115,11 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task UnlockUserAccountAsync()
         {
-            var result = await UsersService.UnlockUserAccountAsync(user);
+            var result = await UsersService.UnlockUserAccountAsync(_user);
             if (result.IsSuccess)
             {
                 SnackBar.Add("User account unlocked successfully.", Severity.Success);
-                user.LockoutEnd = null;
+                _user.LockoutEnd = null;
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>
@@ -136,10 +136,10 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task DeleteRoleAsync(UserRoleViewModel roleToDelete)
         {
-            var result = await RolesService.RemoveRolesFromUserAsync(user.UserName, new[] { roleToDelete });
+            var result = await RolesService.RemoveRolesFromUserAsync(_user.UserName, new[] { roleToDelete });
             if(result.IsSuccess)
             {
-                user.UserRoles.Remove(roleToDelete);
+                _user.UserRoles.Remove(roleToDelete);
                 SnackBar.Add("Role was successfully removed.", Severity.Success);
                 return;
             }
@@ -153,14 +153,14 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         async Task AddRoleAsync()
         {
             var parameters = new DialogParameters();
-            parameters.Add("Owner", user.UserName);
-            parameters.Add("ExistingRoles", user.UserRoles);
+            parameters.Add("Owner", _user.UserName);
+            parameters.Add("ExistingRoles", _user.UserRoles);
             parameters.Add("RolesService", RolesService);
             var dialog = await Dialog.ShowAsync<AddRoleDialog>("Add New Role", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true });
             var result = await dialog.Result;         
             if (!result.Canceled && result.Data is UserRoleViewModel role)
             {
-                user.UserRoles.Add(role);
+                _user.UserRoles.Add(role);
                 SnackBar.Add("Role successfully assigned.", Severity.Success);
             }
         }
@@ -172,14 +172,14 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         async Task AddClaimAsync()
         {
             var parameters = new DialogParameters();
-            parameters.Add("Owner", user.UserName);
-            parameters.Add("ExistingClaims", user.UserClaims);
+            parameters.Add("Owner", _user.UserName);
+            parameters.Add("ExistingClaims", _user.UserClaims);
             parameters.Add("Service", ClaimsService);
             var dialog = await Dialog.ShowAsync<AddClaimDialog>("Add Claim", parameters, new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, CloseButton = true });
             var result = await dialog.Result;
             if (!result.Canceled && result.Data is ClaimViewModel claim)
             {
-                user.UserClaims.Add(claim);
+                _user.UserClaims.Add(claim);
                 SnackBar.Add("Claim was added.", Severity.Success);
             }
         }
@@ -191,10 +191,10 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task RemoveClaimAsync(ClaimViewModel claim)
         {
-            if (user.UserClaims.Contains(claim))
+            if (_user.UserClaims.Contains(claim))
             {
-                user.UserClaims.Remove(claim);
-                var result = await ClaimsService.RemoveClaimAsync(user.UserName, claim);
+                _user.UserClaims.Remove(claim);
+                var result = await ClaimsService.RemoveClaimAsync(_user.UserName, claim);
                 if (result.IsSuccess)
                 {
                     SnackBar.Add($"Claim {claim.Type}:{claim.Value} was removed.", Severity.Success);
@@ -214,7 +214,7 @@ namespace Pixel.Identity.UI.Client.Pages.Users
         /// <returns></returns>
         async Task<bool> UpdateClaimAsync(ClaimViewModel original, ClaimViewModel modified)
         {
-            var result = await ClaimsService.UpdateClaimAsync(user.UserName, original, modified);
+            var result = await ClaimsService.UpdateClaimAsync(_user.UserName, original, modified);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Claim was updated.", Severity.Success);

@@ -24,9 +24,9 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         [Parameter]
         public string Id { get; set; }
 
-        ScopeViewModel scope;
+        ScopeViewModel _scope;
 
-        bool hasErrors;
+        bool _hasErrors;
 
         /// <summary>
         /// Retrieve the Scope details when Id parameter is set
@@ -34,7 +34,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <returns></returns>
         protected override async Task OnParametersSetAsync()
         {
-            scope = await GetScopeDetailsAsync(Id);
+            _scope = await GetScopeDetailsAsync(Id);
         }
 
         /// <summary>
@@ -43,11 +43,11 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <returns></returns>
         async Task UpdateScopeAsync()
         {
-            var result = await Service.UpdateScopeAsync(scope);
+            var result = await Service.UpdateScopeAsync(_scope);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Updated successfully.", Severity.Success);
-                scope = await GetScopeDetailsAsync(Id);
+                _scope = await GetScopeDetailsAsync(Id);
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>
@@ -72,13 +72,13 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
                 }
                 catch (Exception ex)
                 {
-                    hasErrors = true;
+                    _hasErrors = true;
                     SnackBar.Add($"Failed to retrieve scope data. {ex.Message}", Severity.Error);
                 }
             }
             else
             {
-                hasErrors = true;
+                _hasErrors = true;
                 SnackBar.Add("No scopeId specified.", Severity.Error);
             }
             return null;

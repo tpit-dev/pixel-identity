@@ -5,13 +5,13 @@
         </MudText>
     </TitleContent> 
     <DialogContent>
-        <EditForm Model="@model" OnValidSubmit="AddUserAsync">
+        <EditForm Model="@_model" OnValidSubmit="AddUserAsync">
             <DataAnnotationsValidator />
             <MudCard Outlined="false" Style="min-width:600px;" Elevation="0">
                 <MudCardContent>
-                    <MudTextField id="txtEmail" Label="Email" Class="mt-3" @bind-Value="model.Email" For="@(() => model.Email)" />
-                    <MudTextField id="txtPassword" Label="Password" Class="mt-3" @bind-Value="model.Password" For="@(() => model.Password)" InputType="InputType.Password" />
-                    <MudTextField id="txtConfirmPassword" Label="ConfirmPassword" Class="mt-3" @bind-Value="model.ConfirmPassword" For="@(() => model.ConfirmPassword)" InputType="InputType.Password" />
+                    <MudTextField id="txtEmail" Label="Email" Class="mt-3" @bind-Value="_model.Email" For="@(() => _model.Email)" />
+                    <MudTextField id="txtPassword" Label="Password" Class="mt-3" @bind-Value="_model.Password" For="@(() => _model.Password)" InputType="InputType.Password" />
+                    <MudTextField id="txtConfirmPassword" Label="ConfirmPassword" Class="mt-3" @bind-Value="_model.ConfirmPassword" For="@(() => _model.ConfirmPassword)" InputType="InputType.Password" />
                 </MudCardContent>
                 <MudCardActions>
                     <MudButton UserAttributes="@(new (){{"id","btnAddUser"}})"

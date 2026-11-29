@@ -7,7 +7,7 @@
     <DialogContent>
         <MudStack>
             <MudItem>
-                <MudSelect UserAttributes="@(new (){{"id","cbSetting"}})" T="string" Label="Setting" @bind-Value="selectedSetting">
+                <MudSelect UserAttributes="@(new (){{"id","cbSetting"}})" T="string" Label="Setting" @bind-Value="_selectedSetting">
                    @foreach(var setting in AllSettings.Except(ConfiguredSettings))
                     {
                         <MudSelectItem Value="@(setting)" />
@@ -16,16 +16,16 @@
             </MudItem>
             <MudItem>
                 <MudTextField UserAttributes="@(new (){{"id","txtSettingValue"}})" Label="Value" Class="mt-3"
-                              @bind-Value="configuredValue"/>
+                              @bind-Value="_configuredValue"/>
             </MudItem>
         </MudStack>       
-        @if (!string.IsNullOrEmpty(error))
+        @if (!string.IsNullOrEmpty(_error))
         {
-            <MudAlert UserAttributes="@(new (){{"id", "errorAlert"}})" Severity="Severity.Error">@error</MudAlert>
+            <MudAlert UserAttributes="@(new (){{"id", "errorAlert"}})" Severity="Severity.Error">@_error</MudAlert>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton id="btnAddNewSetting" OnClick="AddNewSetting" Disabled="string.IsNullOrEmpty(configuredValue)"
+        <MudButton id="btnAddNewSetting" OnClick="AddNewSetting" Disabled="string.IsNullOrEmpty(_configuredValue)"
                    Color="Color.Primary" Variant="Variant.Filled">
             Add
         </MudButton>

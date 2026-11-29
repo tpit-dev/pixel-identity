@@ -1,10 +1,10 @@
 ﻿ <MudPaper Elevation="4">
-        <EditForm Model="@model">
+        <EditForm Model="@_model">
             <DataAnnotationsValidator />
             <MudCard>
                 <MudCardContent>
                     <MudAlert Severity="Severity.Error">Permantently delete you account. This operation can't be undone. </MudAlert>
-                    <MudTextField Label="Password" @bind-Value="model.Password" For="@(() => model.Password)" InputType="InputType.Password"/>                  
+                    <MudTextField Label="Password" @bind-Value="_model.Password" For="@(() => _model.Password)" InputType="InputType.Password"/>                  
                 </MudCardContent>
                 <MudCardActions>
                     <MudGrid Justify="Justify.FlexEnd">

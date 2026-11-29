@@ -15,7 +15,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
     public partial class Profile : ComponentBase
     {
         [CascadingParameter]
-        private Task<AuthenticationState> authenticationStateTask { get; set; }
+        private Task<AuthenticationState> AuthenticationStateTask { get; set; }
      
         [Inject]
         public ISnackbar SnackBar { get; set; }
@@ -26,11 +26,11 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         [Inject]
         public IUsersService UsersService { get; set; }
 
-        UserDetailsViewModel user;
+        UserDetailsViewModel _user;
 
-        ChangeEmailModel changeEmailModel = new();
+        ChangeEmailModel _changeEmailModel = new();
 
-        bool isEditingEmail;
+        bool _isEditingEmail;
 
         /// <summary>
         /// Get the user details for logged in user and show user details.
@@ -40,9 +40,9 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         {
             try
             {
-                var authState = await authenticationStateTask;
-                user =  await UsersService.GetUserByNameAsync(authState.User.Identity.Name);
-                changeEmailModel.NewEmail = user.Email;
+                var authState = await AuthenticationStateTask;
+                _user =  await UsersService.GetUserByNameAsync(authState.User.Identity.Name);
+                _changeEmailModel.NewEmail = _user.Email;
             }
             catch (Exception ex)
             {
@@ -60,7 +60,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         /// </summary>
         void ToggleEditEmail()
         {
-            isEditingEmail = !isEditingEmail;
+            _isEditingEmail = !_isEditingEmail;
         }
 
         /// <summary>
@@ -70,7 +70,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         /// <returns></returns>
         async Task ChangeEmailAsync()
         {
-            var result = await AccountService.ChangeEmailAsync(changeEmailModel);
+            var result = await AccountService.ChangeEmailAsync(_changeEmailModel);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Verification email sent. Email will be updated once verified.", Severity.Success);               

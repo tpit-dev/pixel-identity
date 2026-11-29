@@ -18,7 +18,7 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
         public IAuthenticatorService Service { get; set; }
 
         [Inject]
-        public IJSRuntime JS { get; set; }
+        public IJSRuntime Js { get; set; }
 
         [Inject]
         public NavigationManager Navigator { get; set; }
@@ -29,16 +29,16 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
         [Inject]
         public IDialogService DialogService { get; set; }
 
-        EnableAuthenticatorViewModel model = new();
-        IJSObjectReference? module;
+        EnableAuthenticatorViewModel _model = new();
+        IJSObjectReference? _module;
 
         protected override async Task OnInitializedAsync()
         {
             try
             {
                 var result = await Service.GetAuthenticatorSetupConfigurationAsync();         
-                model.SharedKey = result.SharedKey;
-                model.AuthenticatorUri = result.AuthenticatorUri;
+                _model.SharedKey = result.SharedKey;
+                _model.AuthenticatorUri = result.AuthenticatorUri;
             }
             catch (Exception ex)
             {
@@ -55,9 +55,9 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
         {
             if (firstRender)
             {
-                module = await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/Authenticator/EnableAuthenticator.razor.js");               
+                _module = await Js.InvokeAsync<IJSObjectReference>("import", "./Pages/Authenticator/EnableAuthenticator.razor.js");               
             }
-            await GenerateQRCodeAsync();
+            await GenerateQrCodeAsync();
 
         }
 
@@ -67,7 +67,7 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
         /// <returns></returns>
         async Task EnableAuthenticatorAsync()
         {
-            var result = await Service.EnableAuthenticatorAsync(model.Code);
+            var result = await Service.EnableAuthenticatorAsync(_model.Code);
             if (!result.IsSuccess)
             {
                 SnackBar.Add(result.ToString(), Severity.Error, config =>
@@ -81,11 +81,11 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
             Navigator.NavigateTo("account/authenticator/manage");
         }
 
-        public async Task GenerateQRCodeAsync()
+        public async Task GenerateQrCodeAsync()
         {
-            if(module is not null)
+            if(_module is not null)
             {
-                await module.InvokeVoidAsync("generateQrCode");
+                await _module.InvokeVoidAsync("generateQrCode");
                 return;
             }
            await Task.CompletedTask;
@@ -93,9 +93,9 @@ namespace Pixel.Identity.UI.Client.Pages.Authenticator
 
         async ValueTask IAsyncDisposable.DisposeAsync()
         {
-            if (module is not null)
+            if (_module is not null)
             {
-                await module.DisposeAsync();
+                await _module.DisposeAsync();
             }
         }
     }

@@ -24,7 +24,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         public NavigationManager Navigator { get; set; }
 
 
-        ScopeViewModel scope = new ScopeViewModel();
+        ScopeViewModel _scope = new ScopeViewModel();
 
         /// <summary>
         /// Make a post request to service endpoint to add a new scope 
@@ -32,7 +32,7 @@ namespace Pixel.Identity.UI.Client.Pages.Scopes
         /// <returns></returns>
         async Task AddScopeAsync()
         {
-            var result = await Service.AddScopeAsync(scope);
+            var result = await Service.AddScopeAsync(_scope);
             if (result.IsSuccess)
             {                
                 SnackBar.Add("Added successfully.", Severity.Success);

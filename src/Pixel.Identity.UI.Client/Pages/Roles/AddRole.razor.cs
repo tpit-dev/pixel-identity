@@ -23,7 +23,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         [Inject]
         public NavigationManager Navigator { get; set; }
 
-        UserRoleViewModel model = new UserRoleViewModel(string.Empty);
+        UserRoleViewModel _model = new UserRoleViewModel(string.Empty);
 
         /// <summary>
         /// Create a new role
@@ -31,7 +31,7 @@ namespace Pixel.Identity.UI.Client.Pages.Roles
         /// <returns></returns>
         async Task AddRoleAsync()
         {
-            var result = await UserRolesService.CreateRoleAsync(model);
+            var result = await UserRolesService.CreateRoleAsync(_model);
             if (result.IsSuccess)
             {
                 SnackBar.Add("Added successfully.", Severity.Success);

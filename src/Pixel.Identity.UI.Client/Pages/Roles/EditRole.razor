@@ -4,21 +4,21 @@
 <MudText Typo="Typo.h4">Edit Role</MudText>
 <br />
 
-@if (hasErrors)
+@if (_hasErrors)
 {
     <MudAlert Severity="Severity.Error">Role details could not be retrieved for roleId : @(Id ?? string.Empty).</MudAlert>
 }
 
-@if (model != null)
+@if (_model != null)
 {
     <MudCard Elevation="4">
-        <EditForm Model="@model" OnValidSubmit="UpdateRoleNameAsync">
+        <EditForm Model="@_model" OnValidSubmit="UpdateRoleNameAsync">
             <FluentValidationValidator />           
             <MudCard>
                 <MudCardContent>
                     <MudStack Spacing="0" Row="true">
-                        <MudTextField UserAttributes="@(new (){{"id","txtRoleName"}})" Label="Role Name" HelperText="Required" Disabled="@(!canEditRoleName)"
-                                  @bind-Value="model.RoleName" For="@(() => model.RoleName)" Immediate="true" />
+                        <MudTextField UserAttributes="@(new (){{"id","txtRoleName"}})" Label="Role Name" HelperText="Required" Disabled="@(!_canEditRoleName)"
+                                  @bind-Value="_model.RoleName" For="@(() => _model.RoleName)" Immediate="true" />
                         <MudIconButton UserAttributes="@(new (){{"id","toggleRoleNameEdit"}})" Icon="@Icons.Material.Filled.Edit"
                                    Color="Color.Primary" OnClick="ToggleEditRoleName" Class="ma-3">
                         </MudIconButton>
@@ -26,7 +26,7 @@
                 </MudCardContent>
                 <MudCardActions>
                     <MudButton id="btnUpdateRoleName" ButtonType="ButtonType.Submit" Variant="Variant.Filled"
-                           hidden="@(!canEditRoleName)" Disabled="@(roleName?.Equals(model.RoleName) ?? true)"
+                           hidden="@(!_canEditRoleName)" Disabled="@(_roleName?.Equals(_model.RoleName) ?? true)"
                            Color="Color.Primary" Class="ml-auto">Update</MudButton>
                 </MudCardActions>
             </MudCard>
@@ -34,6 +34,6 @@
     </MudCard>
 
     <br />
-    <ClaimsManager Claims="model.Claims" OnAddItem="AddClaimAsync"
+    <ClaimsManager Claims="_model.Claims" OnAddItem="AddClaimAsync"
                OnUpdateItem="UpdateClaimAsync" OnDeleteItem="RemoveClaimAsync" />
 }

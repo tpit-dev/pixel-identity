@@ -33,8 +33,8 @@
         {
 
             <MudTextField UserAttributes="@(new (){{"id","txtClientSecret"}})" @bind-Value="Application.ClientSecret" Label="Client Secret" Variant="Variant.Text"
-                          InputType="@passwordInputFieldType" Adornment="Adornment.End" AdornmentColor="Color.Primary"
-                          AdornmentIcon="@passwordInputIcon" OnAdornmentClick="OnTogglePasswordVisibility" />
+                          InputType="@_passwordInputFieldType" Adornment="Adornment.End" AdornmentColor="Color.Primary"
+                          AdornmentIcon="@_passwordInputIcon" OnAdornmentClick="OnTogglePasswordVisibility" />
             <ValidationMessage For="() => Application.ClientSecret"></ValidationMessage>
         }
     </MudItem>
@@ -88,10 +88,10 @@
 <br />
 <MudExpansionPanels MultiExpansion="true" Elevation="1">
     <MudExpansionPanel Text="EndPoint Permissions" Expanded="true">
-        <ToggleItemCollection Items="endPointPermissions" OnToggle="TogglePermission" />
+        <ToggleItemCollection Items="_endPointPermissions" OnToggle="TogglePermission" />
     </MudExpansionPanel>
     <MudExpansionPanel Text="Grant Type Permissions" Expanded="true">
-        <ToggleItemCollection Items="grantTypePermissions" ItemSize="3" OnToggle="TogglePermission" />
+        <ToggleItemCollection Items="_grantTypePermissions" ItemSize="3" OnToggle="TogglePermission" />
     </MudExpansionPanel>
     <MudExpansionPanel Expanded="true">
         <TitleContent>
@@ -102,12 +102,12 @@
             </div>
         </TitleContent>
         <ChildContent>
-            <ToggleItemCollection Items="scopePermissions" OnToggle="TogglePermission" />
+            <ToggleItemCollection Items="_scopePermissions" OnToggle="TogglePermission" />
         </ChildContent>
     </MudExpansionPanel>
     <MudExpansionPanel Text="Response Type Permissions" Expanded="true">
         <MudGrid Spacing="2">
-            <ToggleItemCollection Items="responseTypePermissions" OnToggle="TogglePermission" />
+            <ToggleItemCollection Items="_responseTypePermissions" OnToggle="TogglePermission" />
         </MudGrid>
     </MudExpansionPanel>
 </MudExpansionPanels>
@@ -117,7 +117,7 @@
 <br />
 <MudExpansionPanels MultiExpansion="true" Elevation="1">
     <MudExpansionPanel Text="Application requirements" Expanded="true">
-        <ToggleItemCollection Items="requirements" OnToggle="ToggleRequirement" />
+        <ToggleItemCollection Items="_requirements" OnToggle="ToggleRequirement" />
     </MudExpansionPanel>
 </MudExpansionPanels>
 <br />

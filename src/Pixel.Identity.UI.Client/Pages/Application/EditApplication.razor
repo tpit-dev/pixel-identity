@@ -4,19 +4,19 @@
 <MudText Typo="Typo.h4">Edit Application</MudText>
 <br />
 
-@if (hasErrors)
+@if (_hasErrors)
 {
-    <MudAlert Severity="Severity.Error">Application details could not be retrieved for clientId : @(clientId ?? string.Empty).</MudAlert>
+    <MudAlert Severity="Severity.Error">Application details could not be retrieved for clientId : @(ClientId ?? string.Empty).</MudAlert>
 }
 
-@if (application != null)
+@if (_application != null)
 {
     <MudPaper Elevation="4">
-        <EditForm Model="@application" OnValidSubmit="UpdateApplicationDetailsAsync">
+        <EditForm Model="@_application" OnValidSubmit="UpdateApplicationDetailsAsync">
             <FluentValidationValidator />           
             <MudCard>
                 <MudCardContent>
-                    <CascadingValue Value="application">
+                    <CascadingValue Value="_application">
                         <ApplicationForm Dialog="Dialog" />
                     </CascadingValue>
                 </MudCardContent>

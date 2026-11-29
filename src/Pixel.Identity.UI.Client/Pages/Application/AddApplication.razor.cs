@@ -27,19 +27,19 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         [Inject]
         public NavigationManager Navigator { get; set; }
 
-        ApplicationViewModel application = new ();
+        ApplicationViewModel _application = new ();
 
-        Func<ApplicationPreset, string> displayStringConverter = ci => ci.ToDisplayString();
+        Func<ApplicationPreset, string> _displayStringConverter = ci => ci.ToDisplayString();
 
         protected override void OnInitialized()
         {
             base.OnInitialized();
-            application.ApplyPreset(ApplicationPreset.AuthorizationCodeFlow);
+            _application.ApplyPreset(ApplicationPreset.AuthorizationCodeFlow);
         }
 
         void ApplyPreset(ApplicationPreset preset)
         {
-            application.ApplyPreset(preset);
+            _application.ApplyPreset(preset);
         }
 
         /// <summary>
@@ -48,12 +48,12 @@ namespace Pixel.Identity.UI.Client.Pages.Application
         /// <returns></returns>
         async Task AddApplicationDetailsAsync()
         {
-            if(application.IsConfidentialClient)
+            if(_application.IsConfidentialClient)
             {
                 await DialogService.ShowMessageBoxAsync("Information", "Store client secret safely as it can't be viewed later.",
                  "Ok", options: new DialogOptions { FullWidth = true });
             }
-            var result = await Service.AddApplicationDescriptorAsync(application);
+            var result = await Service.AddApplicationDescriptorAsync(_application);
             if (result.IsSuccess)
             {
                 Navigator.NavigateTo("applications/list");

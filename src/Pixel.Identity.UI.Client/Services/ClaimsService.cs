@@ -41,7 +41,7 @@ namespace Pixel.Identity.UI.Client.Services
 
     public abstract class ClaimsService : IClaimsService
     {
-        protected readonly HttpClient httpClient;
+        protected readonly HttpClient HttpClient;
 
         /// <summary>
         /// constructor
@@ -49,7 +49,7 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public ClaimsService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;
+            HttpClient = httpClient;
         }
 
         protected abstract string GetEndPoint();
@@ -57,16 +57,16 @@ namespace Pixel.Identity.UI.Client.Services
         /// <inheritdoc/>
         public async Task<OperationResult> AddClaimAsync(string owner, ClaimViewModel claimToAdd)
         {
-            var request = new AddClaimRequest(owner, claimToAdd);
-            var result = await httpClient.PostAsJsonAsync($"{GetEndPoint()}/add/claim", request);
+            var request = new AddClaimRequest { Owner = owner, ClaimToAdd = claimToAdd };
+            var result = await HttpClient.PostAsJsonAsync($"{GetEndPoint()}/add/claim", request);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> RemoveClaimAsync(string owner, ClaimViewModel claimToRemove)
         {
-            var request = new RemoveClaimRequest(owner, claimToRemove);
-            var result = await httpClient.PostAsJsonAsync($"{GetEndPoint()}/delete/claim", request);
+            var request = new RemoveClaimRequest { Owner = owner, ClaimToRemove = claimToRemove };
+            var result = await HttpClient.PostAsJsonAsync($"{GetEndPoint()}/delete/claim", request);
             return await OperationResult.FromResponseAsync(result);
         }
 
@@ -74,8 +74,8 @@ namespace Pixel.Identity.UI.Client.Services
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateClaimAsync(string owner, ClaimViewModel original, ClaimViewModel modified)
         {
-            var request = new UpdateClaimRequest(owner, original, modified);
-            var result = await httpClient.PostAsJsonAsync($"{GetEndPoint()}/update/claim", request);
+            var request = new UpdateClaimRequest { Owner = owner, Original = original, Modified = modified };
+            var result = await HttpClient.PostAsJsonAsync($"{GetEndPoint()}/update/claim", request);
             return await OperationResult.FromResponseAsync(result);
         }
     }

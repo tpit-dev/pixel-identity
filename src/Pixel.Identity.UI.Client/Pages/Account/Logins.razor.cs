@@ -19,15 +19,15 @@ namespace Pixel.Identity.UI.Client.Pages.Account
         public IExternalLoginsService ExternalLoginsService { get; set; }
 
 
-        bool hasLocalAccount;
-        List<UserLoginInfo> externalLogins = new List<UserLoginInfo>(4);
+        bool _hasLocalAccount;
+        List<UserLoginInfo> _externalLogins = new List<UserLoginInfo>(4);
 
 
         protected override async Task OnInitializedAsync()
         {
-            hasLocalAccount = await AccountService.GetHasPasswordAsync();
+            _hasLocalAccount = await AccountService.GetHasPasswordAsync();
             var userExternalLogins = await ExternalLoginsService.GetExternalLoginsAsync();          
-            externalLogins.AddRange(userExternalLogins);
+            _externalLogins.AddRange(userExternalLogins);
             await base.OnInitializedAsync();
         }
 
@@ -37,7 +37,7 @@ namespace Pixel.Identity.UI.Client.Pages.Account
             if (result.IsSuccess)
             {
                 SnackBar.Add("External login removed successfully.", Severity.Success);
-                externalLogins.Remove(userLoginInfo);
+                _externalLogins.Remove(userLoginInfo);
                 return;
             }
             SnackBar.Add(result.ToString(), Severity.Error, config =>

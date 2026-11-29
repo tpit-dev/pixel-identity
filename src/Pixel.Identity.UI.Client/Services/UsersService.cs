@@ -73,7 +73,7 @@ namespace Pixel.Identity.UI.Client.Services
 
     public class UsersService : IUsersService
     {
-        private readonly HttpClient httpClient;
+        private readonly HttpClient _httpClient;
 
         /// <summary>
         /// constructor
@@ -81,7 +81,7 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public UsersService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;
+            _httpClient = httpClient;
         }
 
         /// <inheritdoc/>
@@ -96,55 +96,55 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add(nameof(GetUsersRequest.UsersFilter), request.UsersFilter);
             }
-            return await httpClient.GetFromJsonAsync<PagedList<UserDetailsViewModel>>(QueryHelpers.AddQueryString("api/users", queryStringParam));       
+            return await _httpClient.GetFromJsonAsync<PagedList<UserDetailsViewModel>>(QueryHelpers.AddQueryString("api/users", queryStringParam));       
           
         }
 
         /// <inheritdoc/>
         public async Task<UserDetailsViewModel> GetUserByNameAsync(string userName)
         {
-            return await httpClient.GetFromJsonAsync<UserDetailsViewModel>($"api/users/name/{userName}");
+            return await _httpClient.GetFromJsonAsync<UserDetailsViewModel>($"api/users/name/{userName}");
         }
 
         /// <inheritdoc/>
         public async Task<UserDetailsViewModel> GetUserByIdAsync(string userId)
         {
-            return await httpClient.GetFromJsonAsync<UserDetailsViewModel>($"api/users/id/{userId}");            
+            return await _httpClient.GetFromJsonAsync<UserDetailsViewModel>($"api/users/id/{userId}");            
         }
 
 
         /// <inheritdoc/>
         public async Task<OperationResult> LockUserAccountAsync(UserDetailsViewModel userDetails)
         {
-            var result = await httpClient.PostAsJsonAsync("api/users/lock/", userDetails.Id);
+            var result = await _httpClient.PostAsJsonAsync("api/users/lock/", userDetails.Id);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UnlockUserAccountAsync(UserDetailsViewModel userDetails)
         {
-            var result = await httpClient.PostAsJsonAsync("api/users/unlock/", userDetails.Id);
+            var result = await _httpClient.PostAsJsonAsync("api/users/unlock/", userDetails.Id);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> CreateUserAsync(RegisterViewModel registerViewModel)
         {
-            var result = await httpClient.PostAsJsonAsync("api/users", registerViewModel);
+            var result = await _httpClient.PostAsJsonAsync("api/users", registerViewModel);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateUserAsync(UserDetailsViewModel userDetails)
         {
-            var result = await httpClient.PostAsJsonAsync($"api/users/{userDetails.Id}", userDetails);
+            var result = await _httpClient.PostAsJsonAsync($"api/users/{userDetails.Id}", userDetails);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> DeleteUserAsync(UserDetailsViewModel userDetails)
         {
-            var result = await httpClient.DeleteAsync($"api/users/{userDetails.UserName}");
+            var result = await _httpClient.DeleteAsync($"api/users/{userDetails.UserName}");
             return await OperationResult.FromResponseAsync(result);
         }
     }

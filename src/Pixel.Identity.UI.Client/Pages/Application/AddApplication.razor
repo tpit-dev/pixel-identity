@@ -1,7 +1,7 @@
 ﻿@page "/applications/new"
 @attribute [Authorize(Policy = Policies.CanManageApplications)]
 
-@if (application != null)
+@if (_application != null)
 {
     <MudGrid Spacing="2" Justify="Justify.FlexStart" Class="p-2">
          <MudItem xs="8">
@@ -12,7 +12,7 @@
                 AdornmentColor="Color.Secondary" FullWidth="false">
                 @foreach (ApplicationPreset item in Enum.GetValues(typeof(ApplicationPreset)))
                 {
-                    <MudSelectItem Value="@item">@displayStringConverter(item)</MudSelectItem>
+                    <MudSelectItem Value="@item">@_displayStringConverter(item)</MudSelectItem>
                 }
                 </MudSelect>
          </MudItem>
@@ -20,11 +20,11 @@
 
     <br />
     <MudPaper Elevation="4">
-        <EditForm Model="@application" OnValidSubmit="AddApplicationDetailsAsync">
+        <EditForm Model="@_application" OnValidSubmit="AddApplicationDetailsAsync">
             <FluentValidationValidator />           
             <MudCard>
                 <MudCardContent>
-                    <CascadingValue Value="application">
+                    <CascadingValue Value="_application">
                         <ApplicationForm Dialog="Dialog" />
                     </CascadingValue>
                 </MudCardContent>

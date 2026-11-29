@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -72,7 +73,7 @@ namespace Pixel.Identity.UI.Client.Services
     /// </summary>
     public class UserRolesService : IUserRolesService
     {
-        private readonly HttpClient httpClient;
+        private readonly HttpClient _httpClient;
         
         /// <summary>
         /// constructor
@@ -80,7 +81,7 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public UserRolesService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;            
+            _httpClient = httpClient;            
         }
 
         /// <inheritdoc/>
@@ -95,50 +96,50 @@ namespace Pixel.Identity.UI.Client.Services
             {
                 queryStringParam.Add("roleFilter", request.RoleFilter);
             }
-            return await httpClient.GetFromJsonAsync<PagedList<UserRoleViewModel>>(QueryHelpers.AddQueryString("api/roles", queryStringParam));
+            return await _httpClient.GetFromJsonAsync<PagedList<UserRoleViewModel>>(QueryHelpers.AddQueryString("api/roles", queryStringParam));
         }
 
         /// <inheritdoc/>
         public async Task<UserRoleViewModel> GetRoleByIdAsync(string roleId)
         {
             return await JsonSerializer.DeserializeAsync<UserRoleViewModel>
-                      (await httpClient.GetStreamAsync($"api/roles/{roleId}"), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                      (await _httpClient.GetStreamAsync($"api/roles/{roleId}"), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> CreateRoleAsync(UserRoleViewModel userRoleViewModel)
         {
-            var response = await httpClient.PostAsJsonAsync("api/roles", userRoleViewModel);
+            var response = await _httpClient.PostAsJsonAsync("api/roles", userRoleViewModel);
             return await OperationResult.FromResponseAsync(response);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> UpdateRoleNameAsync(UpdateRoleNameRequest request)
         {
-            var response = await httpClient.PutAsJsonAsync("api/roles", request);
+            var response = await _httpClient.PutAsJsonAsync("api/roles", request);
             return await OperationResult.FromResponseAsync(response);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> DeleteRoleAsync(string roleName)
         {
-            var result = await httpClient.DeleteAsync($"api/roles/{roleName}");          
+            var result = await _httpClient.DeleteAsync($"api/roles/{roleName}");          
             return await OperationResult.FromResponseAsync(result);            
         }
     
         /// <inheritdoc/>
         public async Task<OperationResult> AssignRolesToUserAsync(string userName, IEnumerable<UserRoleViewModel> rolesToAssign)
         {
-            var request = new AddUserRolesRequest(userName, rolesToAssign);
-            var result = await httpClient.PostAsJsonAsync("api/roles/assign", request);
+            var request = new AddUserRolesRequest { UserName = userName, RolesToAdd = rolesToAssign.ToList() };
+            var result = await _httpClient.PostAsJsonAsync("api/roles/assign", request);
             return await OperationResult.FromResponseAsync(result);
         }
 
         /// <inheritdoc/>
         public async Task<OperationResult> RemoveRolesFromUserAsync(string userName, IEnumerable<UserRoleViewModel> rolesToRemove)
         {
-            var request = new RemoveUserRolesRequest(userName, rolesToRemove);
-            var result = await httpClient.PostAsJsonAsync("api/roles/remove", request);
+            var request = new RemoveUserRolesRequest { UserName = userName, RolesToRemove = rolesToRemove.ToList() };
+            var result = await _httpClient.PostAsJsonAsync("api/roles/remove", request);
             return await OperationResult.FromResponseAsync(result);
         }    
     }

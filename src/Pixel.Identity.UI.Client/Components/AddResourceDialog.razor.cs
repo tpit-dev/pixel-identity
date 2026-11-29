@@ -7,8 +7,8 @@ namespace Pixel.Identity.UI.Client.Components
 {
     public partial class AddResourceDialog : ComponentBase
     {
-        string error;
-        string resource = string.Empty;
+        string _error;
+        string _resource = string.Empty;
 
         [CascadingParameter]
         IMudDialogInstance MudDialog { get; set; }
@@ -21,12 +21,12 @@ namespace Pixel.Identity.UI.Client.Components
         /// </summary>
         void AddNewResource()
         {
-            if (!ExistingResources.Any(u => u.Equals(resource)))
+            if (!ExistingResources.Any(u => u.Equals(_resource)))
             {
-                MudDialog.Close(DialogResult.Ok(resource));
+                MudDialog.Close(DialogResult.Ok(_resource));
                 return;
             }
-            error = "Resource is already added.";
+            _error = "Resource is already added.";
         }
 
         /// <summary>

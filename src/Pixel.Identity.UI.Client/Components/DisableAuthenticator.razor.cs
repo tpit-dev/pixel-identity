@@ -10,7 +10,7 @@ namespace Pixel.Identity.UI.Client.Components
     /// </summary>
     public partial class DisableAuthenticator : ComponentBase
     {
-        DisableAuthenticatorViewModel model  = new();
+        DisableAuthenticatorViewModel _model  = new();
 
         [Inject]
         public IAuthenticatorService Service { get; set; }
@@ -30,7 +30,7 @@ namespace Pixel.Identity.UI.Client.Components
         /// </summary>
         async void DisableAuthenticatorAsync()
         {
-            var result = await Service.DisableAuthenticatorAsync(model.Code);
+            var result = await Service.DisableAuthenticatorAsync(_model.Code);
             if (!result.IsSuccess)
             {
                 SnackBar.Add(result.ToString(), Severity.Error, config =>

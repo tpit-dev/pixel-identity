@@ -16,23 +16,23 @@ public partial class ApplicationSettings : ComponentBase
     [Parameter]
     public IEnumerable<string> ConfiguredSettings { get; set; }
 
-    string selectedSetting;
-    string configuredValue;
-    string error;
+    string _selectedSetting;
+    string _configuredValue;
+    string _error;
 
     void AddNewSetting()
     {
-        if (string.IsNullOrEmpty(configuredValue))
+        if (string.IsNullOrEmpty(_configuredValue))
         {
-            error = "Value is required";
+            _error = "Value is required";
             return;
         }
-        if(!TimeSpan.TryParse(configuredValue, out _ ))
+        if(!TimeSpan.TryParse(_configuredValue, out _ ))
         {
-            error = "Failed to convert value to TimeSpan";
+            _error = "Failed to convert value to TimeSpan";
             return;
         }
-        MudDialog.Close(DialogResult.Ok(new KeyValuePair<string, string>(TokenLifeTimesHelper.GetValueFromName(selectedSetting), configuredValue)));
+        MudDialog.Close(DialogResult.Ok(new KeyValuePair<string, string>(TokenLifeTimesHelper.GetValueFromName(_selectedSetting), _configuredValue)));
     }  
 
     void Cancel() => MudDialog.Cancel();

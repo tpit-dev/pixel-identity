@@ -28,7 +28,7 @@ namespace Pixel.Identity.UI.Client.Services
 
     public class ExternalLoginsService : IExternalLoginsService
     {
-        private readonly HttpClient httpClient;
+        private readonly HttpClient _httpClient;
 
         /// <summary>
         /// constructor
@@ -36,19 +36,19 @@ namespace Pixel.Identity.UI.Client.Services
         /// <param name="httpClient"></param>
         public ExternalLoginsService(HttpClient httpClient)
         {
-            this.httpClient = httpClient;
+            _httpClient = httpClient;
         }
 
         ///</inheritdoc>
         public async Task<IEnumerable<UserLoginInfo>> GetExternalLoginsAsync()
         {
-            return await httpClient.GetFromJsonAsync<IEnumerable<UserLoginInfo>>("api/externallogins");
+            return await _httpClient.GetFromJsonAsync<IEnumerable<UserLoginInfo>>("api/externallogins");
         }
 
         ///</inheritdoc>
         public async Task<OperationResult> RemoveExternalLoginAsync(UserLoginInfo userLoginInfo)
         {
-            var result = await httpClient.
+            var result = await _httpClient.
                 DeleteAsync($"api/externallogins/{userLoginInfo.LoginProvider}/{userLoginInfo.ProviderKey}");
             return await OperationResult.FromResponseAsync(result);
         }

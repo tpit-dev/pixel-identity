@@ -25,26 +25,26 @@ namespace Pixel.Identity.UI.Client.Components
         [Parameter]
         public Func<ClaimViewModel, ClaimViewModel, Task<bool>> OnUpdateItem { get; set; }
 
-        private MudTable<ClaimViewModel> table;
+        private MudTable<ClaimViewModel> _table;
 
 
-        private ClaimViewModel selectedClaim;
-        private ClaimViewModel elementBeforeEdit;
-        private string searchString = "";
+        private ClaimViewModel _selectedClaim;
+        private ClaimViewModel _elementBeforeEdit;
+        private string _searchString = "";
 
         void EditItem(ClaimViewModel model)
         {
-            selectedClaim = model;
-            table.SetEditingItem(model);
+            _selectedClaim = model;
+            _table.SetEditingItem(model);
             BackupItem(model);
         }
 
         async Task UpdateItemAsync()
         {
-            var success = await OnUpdateItem(elementBeforeEdit, selectedClaim);
+            var success = await OnUpdateItem(_elementBeforeEdit, _selectedClaim);
             if(!success)
             {
-                ResetItemToOriginalValues(selectedClaim);
+                ResetItemToOriginalValues(_selectedClaim);
             }    
         }
 
@@ -52,7 +52,7 @@ namespace Pixel.Identity.UI.Client.Components
         {
             if(element is ClaimViewModel beforeEdit)
             {
-                elementBeforeEdit = new()
+                _elementBeforeEdit = new()
                 {
                     Type = beforeEdit.Type,
                     Value = beforeEdit.Value,
@@ -65,19 +65,19 @@ namespace Pixel.Identity.UI.Client.Components
 
         void ResetItemToOriginalValues(object element)
         {
-            ((ClaimViewModel)element).Type = elementBeforeEdit.Type;
-            ((ClaimViewModel)element).Value = elementBeforeEdit.Value;
-            ((ClaimViewModel)element).IncludeInAccessToken = elementBeforeEdit.IncludeInAccessToken;
-            ((ClaimViewModel)element).IncludeInIdentityToken = elementBeforeEdit.IncludeInIdentityToken;
+            ((ClaimViewModel)element).Type = _elementBeforeEdit.Type;
+            ((ClaimViewModel)element).Value = _elementBeforeEdit.Value;
+            ((ClaimViewModel)element).IncludeInAccessToken = _elementBeforeEdit.IncludeInAccessToken;
+            ((ClaimViewModel)element).IncludeInIdentityToken = _elementBeforeEdit.IncludeInIdentityToken;
         }
 
         private bool FilterFunc(ClaimViewModel element)
         {
-            if (string.IsNullOrWhiteSpace(searchString))
+            if (string.IsNullOrWhiteSpace(_searchString))
                 return true;
-            if (element.Type.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            if (element.Type.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
                 return true;
-            if (element.Value.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            if (element.Value.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
                 return true;
             return false;
         }

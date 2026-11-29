@@ -1,11 +1,11 @@
 ﻿@typeparam TItem
 @typeparam TValue
-<MudGrid Spacing="@spacing" Justify="Justify.FlexStart" Class="p-2">
+<MudGrid Spacing="@_spacing" Justify="Justify.FlexStart" Class="p-2">
     @if (Items.Any())
     {
         foreach (var item in Items)
         {
-            <MudItem xs="@itemSize" Class="py-0 px-0 ml-2 mr-2 mb-1">
+            <MudItem xs="@_itemSize" Class="py-0 px-0 ml-2 mr-2 mb-1">
                 <MudCard>
                     <MudCardHeader Class="pa-1">
                         <CardHeaderContent>

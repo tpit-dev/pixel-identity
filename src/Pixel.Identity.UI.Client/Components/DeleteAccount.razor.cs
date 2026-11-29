@@ -21,7 +21,7 @@ namespace Pixel.Identity.UI.Client.Components
         [Inject]
         public NavigationManager Navigator { get; set; }
 
-        DeleteAccountModel model = new ();
+        DeleteAccountModel _model = new ();
 
         /// <summary>
         /// Permantently delete user account
@@ -29,7 +29,7 @@ namespace Pixel.Identity.UI.Client.Components
         /// <returns></returns>
         async Task DeleteAccountAsync()
         {
-            var result = await AccountService.DeleteAccountAsync(model);
+            var result = await AccountService.DeleteAccountAsync(_model);
             if (result.IsSuccess)
             {
                 Navigator.NavigateToLogout("authentication/register");
