@@ -7,14 +7,10 @@ namespace Pixel.Identity.Messenger.Console;
 /// <see cref="IEmailSender"/> implementation that prints the message as information
 /// on console and log and doesn't actually send the mail.
 /// </summary>
-public class EmailSender : IEmailSender
+public partial class EmailSender(ILogger<EmailSender> logger) : IEmailSender
 {
-    private readonly ILogger<EmailSender> _logger;
-
-    public EmailSender(ILogger<EmailSender> logger)
-    {
-        _logger = logger;
-    }
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Email}:{Subject}")]
+    private partial void LogEmail(string email, string subject);
 
     public Task SendEmailAsync(string email, string subject, string htmlMessage)
     {
@@ -24,10 +20,8 @@ public class EmailSender : IEmailSender
                        message:[redacted]
                        ----------------------------------------------------
                        """;
-
-        _logger.LogInformation("{Message}", message);
         System.Console.WriteLine(message);
-        
+        LogEmail(email, subject);
         return Task.CompletedTask;
     }
 }
