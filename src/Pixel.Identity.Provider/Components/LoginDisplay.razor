@@ -1,18 +1,37 @@
-﻿@using Microsoft.Extensions.Configuration
-@inject IConfiguration Configuration
+﻿@using Microsoft.Extensions.Options
+@using Pixel.Identity.Shared
+@inject IOptions<ProviderOptions> ProviderOptions
 
 <MudToolBar>
-    @if(bool.TryParse(Configuration["AllowUserRegistration"] ?? "true", out var allowUserRegistration) && allowUserRegistration)
+    @if (IsAuthenticated)
     {
-        <MudButton id="registerPageLink" Href="authentication/register"
+        @if (!string.IsNullOrWhiteSpace(UserName))
+        {
+            <MudText Typo="Typo.subtitle1" Class="mr-5">@UserName</MudText>
+        }
+    }
+    else
+    {
+        @if (ProviderOptions.Value.AllowUserRegistration)
+        {
+            <MudButton id="registerPageLink" Href="authentication/register"
+                       Variant="Variant.Outlined"
+                       Color="Color.Tertiary" Class="mr-5">
+                Register
+            </MudButton>
+        }    
+        <MudButton id="loginPageLink" Href="authentication/login"
                    Variant="Variant.Outlined"
                    Color="Color.Tertiary" Class="mr-5">
-            Register
+            Login
         </MudButton>
-    }    
-    <MudButton id="loginPageLink" Href="authentication/login"
-               Variant="Variant.Outlined"
-               Color="Color.Tertiary" Class="mr-5">
-        Login
-    </MudButton>
+    }
 </MudToolBar>
+
+@code {
+    [Parameter]
+    public bool IsAuthenticated { get; set; }
+
+    [Parameter]
+    public string UserName { get; set; }
+}

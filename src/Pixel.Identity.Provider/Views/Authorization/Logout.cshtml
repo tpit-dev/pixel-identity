@@ -8,7 +8,16 @@
         @foreach (var parameter in Context.Request.HasFormContentType ?
            (IEnumerable<KeyValuePair<string, StringValues>>) Context.Request.Form : Context.Request.Query)
         {
-            <input type="hidden" name="@parameter.Key" value="@parameter.Value" />
+            if (string.Equals(parameter.Key, "__RequestVerificationToken", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(parameter.Key, "Confirm", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (var value in parameter.Value)
+            {
+                <input type="hidden" name="@parameter.Key" value="@value" />
+            }
         }
 
         <input id="confirmLogoutButton" class="btn btn-lg btn-success" name="Confirm" type="submit" value="Yes" />

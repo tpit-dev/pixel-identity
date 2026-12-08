@@ -10,9 +10,12 @@
             </p>
         }
         
-        <p>
-            <strong>Error Message:</strong> <code>@Model.Message</code>
-        </p>
+        @if (Model.ShowMessage)
+        {
+            <p>
+                <strong>Error Message:</strong> <code>@Model.Message</code>
+            </p>
+        }
 
         @if (Model.ShowStackTrace)
         {

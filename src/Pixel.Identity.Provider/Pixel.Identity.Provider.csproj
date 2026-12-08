@@ -10,8 +10,6 @@
     <BaseOutputPath>..\..\.builds\Identity</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Mapster" Version="10.0.14" />
-    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="McMaster.NETCore.Plugins.Mvc" Version="1.4.0" />
     <PackageReference Include="OpenIddict.AspNetCore" Version="7.9.0" />
     <PackageReference Include="OpenIddict.Quartz" Version="7.9.0" />
@@ -20,7 +18,6 @@
     <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="6.6.2" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="6.6.2" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
   </ItemGroup>
   <ItemGroup>
@@ -39,11 +36,11 @@
       <MessengerPluginProject Include="..\Pixel.Identity.Messenger.Email\Pixel.Identity.Messenger.Email.csproj" />
       <MessengerPluginProject Include="..\Pixel.Identity.Messenger.Console\Pixel.Identity.Messenger.Console.csproj" />
     </ItemGroup>
-    <MSBuild RebaseOutputs="true" Projects="@(DbStorePluginProject)" Targets="Build" Properties="OutputPath=$(TargetDir)Plugins\DbStore\%(FileName)\" />
-    <MSBuild RebaseOutputs="true" Projects="@(MessengerPluginProject)" Targets="Build" Properties="OutputPath=$(TargetDir)Plugins\Messenger\%(FileName)\" />
+    <MSBuild RebaseOutputs="true" Projects="@(DbStorePluginProject)" Targets="Build" Properties="Configuration=$(Configuration);OutputPath=$(TargetDir)Plugins\DbStore\%(FileName)\" />
+    <MSBuild RebaseOutputs="true" Projects="@(MessengerPluginProject)" Targets="Build" Properties="Configuration=$(Configuration);OutputPath=$(TargetDir)Plugins\Messenger\%(FileName)\" />
   </Target>
   <!--On publish add additional step to copy the plugins folder from build\plugins to publish\plugins-->
-  <Target Name="CopyPlugins" AfterTargets="BuildPlugins">
+  <Target Name="CopyPlugins" AfterTargets="Publish">
     <ItemGroup>
       <PluginFiles Include="$(TargetDir)\Plugins\**\*.*" />
     </ItemGroup>

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using OpenIddict.Validation.AspNetCore;
 using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
@@ -14,7 +15,7 @@ namespace Pixel.Identity.Core.Controllers
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Policy = Policies.CanManageRoles)]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageRoles)]
     public class RolesController<TUser, TRole, TKey> : ControllerBase
         where TUser : IdentityUser<TKey>, new()
         where TRole : IdentityRole<TKey>, new()

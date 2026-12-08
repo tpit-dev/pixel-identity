@@ -1,8 +1,10 @@
 ﻿using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using OpenIddict.Validation.AspNetCore;
 using Pixel.Identity.Shared.Models;
 
 namespace Pixel.Identity.Core.Controllers
@@ -11,6 +13,7 @@ namespace Pixel.Identity.Core.Controllers
     /// Api endpoint for managing 2fa authentication for user account
     /// </summary>
     /// <typeparam name="TUser"></typeparam>  
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
     public class AuthenticatorController<TUser, TKey> : Controller
         where TUser : IdentityUser<TKey>, new()
         where TKey : IEquatable<TKey>

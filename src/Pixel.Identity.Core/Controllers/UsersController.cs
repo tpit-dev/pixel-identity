@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using OpenIddict.Validation.AspNetCore;
 using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
@@ -18,7 +19,7 @@ namespace Pixel.Identity.Core.Controllers
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]    
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]    
     public class UsersController<TUser, TKey> : Controller
         where TUser : IdentityUser<TKey>, new()
         where TKey :  IEquatable<TKey>
@@ -61,7 +62,7 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpGet]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public PagedList<UserDetailsViewModel> GetAll([FromQuery] GetUsersRequest request)
         {
             var query = _userManager.Users;
@@ -136,7 +137,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         [HttpPost("lock")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> LockUserAsync([FromBody] string userId)
         {
             var user = await _userManager.FindByIdAsync(userId);
@@ -151,7 +152,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         [HttpPost("unlock")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> UnlockUserAsync([FromBody] string userId)
         {
             if (string.IsNullOrWhiteSpace(userId))
@@ -186,7 +187,7 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="model"></param>
         /// <returns></returns>
         [HttpPost]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> AddUserAsync([FromBody] RegisterViewModel model, CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
@@ -230,7 +231,7 @@ namespace Pixel.Identity.Core.Controllers
         /// <param name="userDetails"></param>
         /// <returns></returns>
         [HttpPost("{userId}")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> Post(string userId, UserDetailsViewModel userDetails)
         {
             if (string.IsNullOrWhiteSpace(userId))
@@ -266,7 +267,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         [HttpDelete("{userName}")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> Delete(string userName)
         {
             if (string.IsNullOrWhiteSpace(userName))
@@ -284,7 +285,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         [HttpPost("add/claim")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> AddUserClaim([FromBody] AddClaimRequest request)
         {
             if (!ModelState.IsValid)
@@ -314,7 +315,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         [HttpPost("update/claim")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> UpdateUserClaim([FromBody] UpdateClaimRequest request)
         {
             if (!ModelState.IsValid)
@@ -346,7 +347,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         [HttpPost("delete/claim")]
-        [Authorize(Policy = Policies.CanManageUsers)]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageUsers)]
         public async Task<IActionResult> DeleteUserClaim([FromBody] RemoveClaimRequest request)
         {
             if (!ModelState.IsValid)

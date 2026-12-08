@@ -43,6 +43,7 @@ public class Worker : IHostedService
             {
                 await applicationManager.CreateAsync(new OpenIddictApplicationDescriptor
                 {
+                    ApplicationType = ApplicationTypes.Web,
                     ClientId = "pixel-identity-ui",
                     ConsentType = ConsentTypes.Implicit,
                     DisplayName = "Pixel Identity",
@@ -51,7 +52,7 @@ public class Worker : IHostedService
                     {
                         new Uri($"{_providerOptions.IdentityHost}/authentication/logout-callback")
                     },
-                            RedirectUris =
+                    RedirectUris =
                     {
                         new Uri($"{_providerOptions.IdentityHost}/authentication/login-callback")
                     },
@@ -79,63 +80,63 @@ public class Worker : IHostedService
             {
                 throw new ConfigurationErrorsException("A non-empty value is required for 'IdentityHost'");
             }
+        }
 
-            var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
-            if (await scopeManager.CountAsync() == 0)
+        var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
+        if (await scopeManager.CountAsync() == 0)
+        {
+            await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
             {
-                await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
-                {
-                    Name = "persistence-api",
-                    DisplayName = "Persistence Api"
-                });
+                Name = "persistence-api",
+                DisplayName = "Persistence Api"
+            });
 
-                await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
-                {
-                    Name = "offline_access",
-                    DisplayName = "Offline Access"
-                });
-                _logger.LogInformation("Added persistence-api and offline_access scopes");
+            await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
+            {
+                Name = "offline_access",
+                DisplayName = "Offline Access"
+            });
+            _logger.LogInformation("Added persistence-api and offline_access scopes");
+        }
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+        if (roleManager.Roles.Count() == 0)
+        {
+            await roleManager.CreateAsync(new ApplicationRole { Name = "IdentityAdmin" });
+            var role = await roleManager.FindByNameAsync("IdentityAdmin");
+           
+            await AddClaimAsync("identity_read_write", "users");
+            await AddClaimAsync("identity_read_write", "roles");
+            await AddClaimAsync("identity_read_write", "applications");
+            await AddClaimAsync("identity_read_write", "scopes");
+           
+            async Task AddClaimAsync(string type, string value)
+            {
+                var claim = new Claim(type, value);
+                claim.Properties.Add("IncludeInAccessToken", "true");
+                claim.Properties.Add("IncludeInIdentityToken", "true");
+                await roleManager.AddClaimAsync(role, claim);
             }
+            _logger.LogInformation("Added role IdentityAdmin and required claims");
+        }
 
-            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
-            if (roleManager.Roles.Count() == 0)
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (userManager.Users.Count() == 0)
+        {
+            if (!string.IsNullOrEmpty(_providerOptions.InitAdminUser) && !string.IsNullOrEmpty(_providerOptions.InitAdminUserPass))
             {
-                await roleManager.CreateAsync(new ApplicationRole { Name = "IdentityAdmin" });
-                var role = await roleManager.FindByNameAsync("IdentityAdmin");
-               
-                await AddClaimAsync("identity_read_write", "users");
-                await AddClaimAsync("identity_read_write", "roles");
-                await AddClaimAsync("identity_read_write", "applications");
-                await AddClaimAsync("identity_read_write", "scopes");
-               
-                async Task AddClaimAsync(string type, string value)
-                {
-                    var claim = new Claim(type, value);
-                    claim.Properties.Add("IncludeInAccessToken", "true");
-                    claim.Properties.Add("IncludeInIdentityToken", "true");
-                    await roleManager.AddClaimAsync(role, claim);
-                }
-                _logger.LogInformation("Added role IdentityAdmin and required claims");
+                var adminUser = new ApplicationUser();
+                await userManager.SetUserNameAsync(adminUser, _providerOptions.InitAdminUser);
+                await userManager.SetEmailAsync(adminUser, _providerOptions.InitAdminUser);
+                await userManager.CreateAsync(adminUser, _providerOptions.InitAdminUserPass);
+                await userManager.ConfirmEmailAsync(adminUser, await userManager.GenerateEmailConfirmationTokenAsync(adminUser));
+                //assign IdentityAdmin role to user
+                await userManager.AddToRoleAsync(adminUser, "IdentityAdmin");
+                _logger.LogInformation("Added InitAdminUser and assigned IdentityAdmin role to it.");
             }
-
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            if (userManager.Users.Count() == 0)
+            else
             {
-                if (!string.IsNullOrEmpty(_providerOptions.InitAdminUser) && !string.IsNullOrEmpty(_providerOptions.InitAdminUserPass))
-                {
-                    var adminUser = new ApplicationUser();
-                    await userManager.SetUserNameAsync(adminUser, _providerOptions.InitAdminUser);
-                    await userManager.SetEmailAsync(adminUser, _providerOptions.InitAdminUser);
-                    await userManager.CreateAsync(adminUser, _providerOptions.InitAdminUserPass);
-                    await userManager.ConfirmEmailAsync(adminUser, await userManager.GenerateEmailConfirmationTokenAsync(adminUser));
-                    //assign IdentityAdmin role to user
-                    await userManager.AddToRoleAsync(adminUser, "IdentityAdmin");
-                    _logger.LogInformation("Added InitAdminUser and assigned IdentityAdmin role to it.");
-                }
-                else
-                {
-                    throw new ConfigurationErrorsException("A non - empty value is required for 'InitAdminUser' and 'InitAdminUserPass'") ;
-                }
+                throw new ConfigurationErrorsException("A non - empty value is required for 'InitAdminUser' and 'InitAdminUserPass'") ;
             }
         }
 

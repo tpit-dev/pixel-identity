@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using OpenIddict.Abstractions;
+using OpenIddict.Validation.AspNetCore;
 using Pixel.Identity.Shared;
 
 namespace Pixel.Identity.Core.Controllers
@@ -11,7 +12,7 @@ namespace Pixel.Identity.Core.Controllers
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Policy = Policies.CanManageApplications)]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageApplications)]
     public abstract class CorsPolicyController : ControllerBase
     {
         protected readonly IConfiguration Configuration;

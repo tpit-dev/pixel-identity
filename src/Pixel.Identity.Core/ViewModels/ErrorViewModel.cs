@@ -10,6 +10,8 @@
 
         public bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
 
+        public bool ShowMessage => !string.IsNullOrEmpty(Message);
+
         public bool ShowStackTrace => !string.IsNullOrEmpty(StackTrace);
 
     }

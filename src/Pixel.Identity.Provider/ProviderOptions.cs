@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Pixel.Identity.Shared;
 
@@ -8,36 +11,56 @@ namespace Pixel.Identity.Provider;
 
 public sealed class ProviderOptionsValidator : IValidateOptions<ProviderOptions>
 {
-    private readonly bool _isProduction;
+    private readonly IHostEnvironment _environment;
 
-    public ProviderOptionsValidator(bool isProduction)
+    public ProviderOptionsValidator(IHostEnvironment environment)
     {
-        _isProduction = isProduction;
+        _environment = environment;
     }
 
     public ValidateOptionsResult Validate(string name, ProviderOptions options)
     {
-        if (!_isProduction)
-        {
-            return ValidateOptionsResult.Success;
-        }
-
         var failures = new List<string>();
-        if (options.IdentityHost.IsEmpty())
+
+        if (options.ForwardedHeaders.ForwardLimit is <= 0)
         {
-            failures.Add("Provider:IdentityHost is required in production.");
+            failures.Add("Provider:ForwardedHeaders:ForwardLimit must be greater than zero when specified.");
         }
 
-        if (options.Certificates.EncryptionCertificatePath.IsEmpty() ||
-            options.Certificates.EncryptionCertificateKey.IsEmpty())
+        foreach (var proxy in options.ForwardedHeaders.KnownProxies)
         {
-            failures.Add("Provider:Certificates:EncryptionCertificatePath and EncryptionCertificateKey are required in production.");
+            if (string.IsNullOrWhiteSpace(proxy) || !IPAddress.TryParse(proxy, out _))
+            {
+                failures.Add($"Provider:ForwardedHeaders:KnownProxies contains an invalid IP address '{proxy}'.");
+            }
         }
 
-        if (options.Certificates.SigningCertificatePath.IsEmpty() ||
-            options.Certificates.SigningCertificateKey.IsEmpty())
+        foreach (var network in options.ForwardedHeaders.KnownNetworks)
         {
-            failures.Add("Provider:Certificates:SigningCertificatePath and SigningCertificateKey are required in production.");
+            if (string.IsNullOrWhiteSpace(network) || !IPNetwork.TryParse(network, out _))
+            {
+                failures.Add($"Provider:ForwardedHeaders:KnownNetworks contains an invalid CIDR network '{network}'.");
+            }
+        }
+
+        if (!_environment.IsDevelopment())
+        {
+            if (options.IdentityHost.IsEmpty() || !Uri.TryCreate(options.IdentityHost, UriKind.Absolute, out _))
+            {
+                failures.Add("Provider:IdentityHost must be a valid absolute URI in non-development environments.");
+            }
+
+            if (options.Certificates.EncryptionCertificatePath.IsEmpty() ||
+                options.Certificates.EncryptionCertificateKey.IsEmpty())
+            {
+                failures.Add("Provider:Certificates:EncryptionCertificatePath and EncryptionCertificateKey are required in non-development environments.");
+            }
+
+            if (options.Certificates.SigningCertificatePath.IsEmpty() ||
+                options.Certificates.SigningCertificateKey.IsEmpty())
+            {
+                failures.Add("Provider:Certificates:SigningCertificatePath and SigningCertificateKey are required in non-development environments.");
+            }
         }
 
         return failures.Count == 0
@@ -48,18 +71,29 @@ public sealed class ProviderOptionsValidator : IValidateOptions<ProviderOptions>
 
 public static class ProviderOptionsServiceCollectionExtensions
 {
-    public static IServiceCollection AddProviderOptions(
+    public static ProviderOptions AddProviderOptions(
         this IServiceCollection services,
         IConfiguration configuration,
-        bool isProduction)
+        IHostEnvironment environment)
     {
-        services.AddSingleton<IValidateOptions<ProviderOptions>>(_ =>
-            new ProviderOptionsValidator(isProduction));
+        var section = configuration.GetSection("Provider");
 
+        services.AddSingleton<IValidateOptions<ProviderOptions>, ProviderOptionsValidator>();
         services.AddOptions<ProviderOptions>()
-            .BindConfiguration("Provider")
+            .Bind(section)
             .ValidateOnStart();
 
-        return services;
+        var providerOptions = section.Get<ProviderOptions>() ?? new ProviderOptions();
+        var validation = new ProviderOptionsValidator(environment)
+            .Validate(Options.DefaultName, providerOptions);
+        if (validation.Failed)
+        {
+            throw new OptionsValidationException(
+                Options.DefaultName,
+                typeof(ProviderOptions),
+                validation.Failures);
+        }
+
+        return providerOptions;
     }
 }

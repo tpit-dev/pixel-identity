@@ -348,7 +348,7 @@ namespace Pixel.Identity.Core.Controllers
                 authenticationSchemes: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
                 properties: new AuthenticationProperties
                 {
-                    RedirectUri = "/"
+                    RedirectUri = "/pauth"
                 });
         }
         #endregion
@@ -422,6 +422,16 @@ namespace Pixel.Identity.Core.Controllers
             {
                 // Retrieve the claims principal stored in the authorization code/refresh token.
                 var result = await HttpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+                if (result is not { Succeeded: true } || result.Principal is null)
+                {
+                    return Forbid(
+                        authenticationSchemes: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
+                        properties: new AuthenticationProperties(new Dictionary<string, string>
+                        {
+                            [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
+                            [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The token is no longer valid."
+                        }));
+                }
 
                 // Retrieve the user profile corresponding to the authorization code/refresh token.
                 var user = await _userManager.FindByIdAsync(result.Principal.GetClaim(Claims.Subject));
@@ -448,20 +458,30 @@ namespace Pixel.Identity.Core.Controllers
                         }));
                 }
 
-                var identity = new ClaimsIdentity(result.Principal.Claims,
+                // Create a fresh identity so stale user/role claims are dropped and custom claims
+                // are not duplicated across refresh token exchanges.
+                var identity = new ClaimsIdentity(
                     authenticationType: TokenValidationParameters.DefaultAuthenticationType,
                     nameType: Claims.Name,
                     roleType: Claims.Role);
 
-                // Override the user claims present in the principal in case they
-                // changed since the authorization code/refresh token was issued.
+                // Populate current user claims in case they changed since the authorization code/refresh token was issued.
                 identity.SetClaim(Claims.Subject, await _userManager.GetUserIdAsync(user))
                     .SetClaim(Claims.Email, await _userManager.GetEmailAsync(user))
                     .SetClaim(Claims.Name, await _userManager.GetUserNameAsync(user))
                     .SetClaims(Claims.Role, (await _userManager.GetRolesAsync(user)).ToImmutableArray());
-               
+
                 await AddUserClaimsAsync(identity, user);
-               
+
+                identity.SetScopes(result.Principal.GetScopes());
+                identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
+
+                var authorizationId = result.Principal.GetAuthorizationId();
+                if (!string.IsNullOrEmpty(authorizationId))
+                {
+                    identity.SetAuthorizationId(authorizationId);
+                }
+
                 identity.SetDestinations(GetDestinations);
 
                 // Returning a SignInResult will ask OpenIddict to issue the appropriate access/identity tokens.

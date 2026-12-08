@@ -6,12 +6,19 @@
 
     @if (string.IsNullOrEmpty(Model.UserCode) || !string.IsNullOrEmpty(Model.Error))
     {
-        @if (!string.IsNullOrEmpty(Model.Error) && !string.IsNullOrEmpty(Model.ErrorDescription))
+        @if (!string.IsNullOrEmpty(Model.Error))
         {
             <p class="lead text-center alert alert-warning">
                 An error occurred:
                 <br />
-                @Model.ErrorDescription (@Model.Error)
+                @if (!string.IsNullOrEmpty(Model.ErrorDescription))
+                {
+                    @:@Model.ErrorDescription (@Model.Error)
+                }
+                else
+                {
+                    @Model.Error
+                }
             </p>
         }
 
@@ -37,9 +44,18 @@
         <form asp-controller="Authorization" asp-action="Verify" method="post">
             @* Flow the request parameters so they can be received by the VerifyAccept/VerifyReject actions: *@
             @foreach (var parameter in Context.Request.HasFormContentType ?
-           (IEnumerable<KeyValuePair<string, StringValues>>)Context.Request.Form : Context.Request.Query)
+               (IEnumerable<KeyValuePair<string, StringValues>>)Context.Request.Form : Context.Request.Query)
             {
-                <input type="hidden" name="@parameter.Key" value="@parameter.Value" />
+                if (string.Equals(parameter.Key, "__RequestVerificationToken", StringComparison.OrdinalIgnoreCase) ||
+                    parameter.Key.StartsWith("submit.", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                foreach (var value in parameter.Value)
+                {
+                    <input type="hidden" name="@parameter.Key" value="@value" />
+                }
             }
 
             <input class="btn btn-lg btn-success" name="submit.Accept" type="submit" value="Yes" />

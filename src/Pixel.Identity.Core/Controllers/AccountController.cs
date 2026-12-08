@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using OpenIddict.Validation.AspNetCore;
 using Pixel.Identity.Shared.Models;
 
 namespace Pixel.Identity.Core.Controllers
@@ -70,7 +71,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
         [HttpPost("password/change")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordModel model)
         {
@@ -96,7 +97,7 @@ namespace Pixel.Identity.Core.Controllers
         /// Check if user has a password
         /// </summary>
         /// <returns>true if user has password, false otherwise</returns>
-        [Authorize]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
         [HttpGet("haspassword")]
         public async Task<bool> HasPassword()
         {
@@ -113,7 +114,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
         [HttpPost("password/set")]
         public async Task<IActionResult> SetPassword([FromBody] SetPasswordModel model)
         {
@@ -149,7 +150,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
         [HttpPost("email/change")]
         public async Task<IActionResult> ChangeEmail([FromBody] ChangeEmailModel model)
         {
@@ -212,7 +213,7 @@ namespace Pixel.Identity.Core.Controllers
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>      
-        [Authorize]
+        [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
         [HttpPost("delete")]
         public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountModel model)
         {

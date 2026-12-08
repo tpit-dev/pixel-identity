@@ -26,6 +26,8 @@ namespace Pixel.Identity.UI.Client
             builder.Services.AddHttpClient("Pixel.Identity.UI", client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))
                 .AddHttpMessageHandler<BaseAddressAuthorizationMessageHandler>();
 
+            builder.Services.AddHttpClient("Pixel.Identity.UI.Anonymous", client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress));
+
             // Supply HttpClient instances that include access tokens when making requests to the server project
             builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("Pixel.Identity.UI"));
 
@@ -46,8 +48,7 @@ namespace Pixel.Identity.UI.Client
             client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))
             .AddHttpMessageHandler<BaseAddressAuthorizationMessageHandler>();
 
-            builder.Services.AddHttpClient<IAccountService, AccountService>(
-            client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress));
+            builder.Services.AddScoped<IAccountService, AccountService>();
 
             builder.Services.AddHttpClient<IExternalLoginsService, ExternalLoginsService>(
             client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))

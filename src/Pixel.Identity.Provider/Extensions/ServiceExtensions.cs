@@ -1,10 +1,13 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using McMaster.NETCore.Plugins;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Pixel.Identity.Core.Plugins;
 
 namespace Pixel.Identity.Provider.Extensions
@@ -39,29 +42,107 @@ namespace Pixel.Identity.Provider.Extensions
         }
 
         /// <summary>
-        /// Load a service plugin from plugins directory and invoke the ConfigureService() method on plugin.
-        /// This will allow plugin to register the required services
+        /// Load a service plugin from plugins directory and invoke the configure callback on each matching plugin type.
         /// </summary>
+        /// <typeparam name="T"></typeparam>
         /// <param name="services"></param>
-        /// <param name="pluginName"></param>
-        /// <param name="sharedTypes"></param>
+        /// <param name="plugin"></param>
+        /// <param name="configure"></param>
         /// <returns></returns>
         public static IServiceCollection AddPlugin<T>(this IServiceCollection services, Plugin plugin,
             Action<T, IServiceCollection> configure)
-        {         
-            var pluginsDirectory = Path.Combine(AppContext.BaseDirectory, plugin.Path, plugin.Name);           
-            if (Directory.Exists(pluginsDirectory))
+        {
+            ArgumentNullException.ThrowIfNull(plugin);
+            ArgumentNullException.ThrowIfNull(configure);
+
+            if (string.IsNullOrWhiteSpace(plugin.Name) ||
+                plugin.Name.Contains("..", StringComparison.Ordinal) ||
+                Path.GetFileName(plugin.Name) != plugin.Name)
             {
-                var pluginFile = Directory.GetFiles(pluginsDirectory, "*.dll").Where(f => Path.GetFileNameWithoutExtension(f).Equals(plugin.Name)).Single();
-                var loader = PluginLoader.CreateFromAssemblyFile(pluginFile, c => { c.PreferSharedTypes = true; }) ;
-                foreach (var type in loader.LoadDefaultAssembly().GetTypes()
-                    .Where(t => typeof(T).IsAssignableFrom(t) && !t.IsAbstract))
+                throw new InvalidOperationException($"Plugin name '{plugin.Name}' is invalid.");
+            }
+
+            var normalizedPath = (plugin.Path ?? string.Empty)
+                .Replace('\\', Path.DirectorySeparatorChar)
+                .Replace('/', Path.DirectorySeparatorChar);
+            if (Path.IsPathRooted(normalizedPath))
+            {
+                throw new InvalidOperationException(
+                    $"Plugin path '{plugin.Path}' for plugin '{plugin.Name}' must be relative to the application base directory.");
+            }
+
+            var baseDirectory = Path.GetFullPath(AppContext.BaseDirectory)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            var pluginsDirectory = Path.GetFullPath(Path.Combine(baseDirectory, normalizedPath, plugin.Name));
+            var pathComparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            if (!pluginsDirectory.StartsWith(baseDirectory, pathComparison))
+            {
+                throw new InvalidOperationException(
+                    $"Plugin path '{plugin.Path}' for plugin '{plugin.Name}' resolves outside the application base directory.");
+            }
+
+            if (!Directory.Exists(pluginsDirectory))
+            {
+                throw new DirectoryNotFoundException(
+                    $"Plugin directory '{pluginsDirectory}' for plugin '{plugin.Name}' was not found.");
+            }
+
+            var matchingFiles = Directory.GetFiles(pluginsDirectory, "*.dll")
+                .Where(f => Path.GetFileNameWithoutExtension(f).Equals(plugin.Name, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            if (matchingFiles.Length != 1)
+            {
+                throw new FileNotFoundException(
+                    $"Expected a single assembly named '{plugin.Name}.dll' in '{pluginsDirectory}', but found {matchingFiles.Length}.");
+            }
+
+            var loader = PluginLoader.CreateFromAssemblyFile(matchingFiles[0], c => { c.PreferSharedTypes = true; });
+            try
+            {
+                var pluginTypes = loader.LoadDefaultAssembly().GetTypes()
+                    .Where(t => typeof(T).IsAssignableFrom(t) && !t.IsAbstract)
+                    .ToArray();
+                if (pluginTypes.Length == 0)
                 {
-                    var servicePlugin =  (T)Activator.CreateInstance(type);
+                    throw new InvalidOperationException(
+                        $"Plugin assembly '{matchingFiles[0]}' does not contain any non-abstract implementation of '{typeof(T).FullName}'.");
+                }
+
+                foreach (var type in pluginTypes)
+                {
+                    var servicePlugin = (T)(Activator.CreateInstance(type)
+                        ?? throw new InvalidOperationException($"Failed to create instance of plugin type '{type.FullName}'."));
                     configure(servicePlugin, services);
                 }
+
+                services.AddSingleton<IHostedService>(_ => new PluginLoaderLifetime(loader));
             }
+            catch
+            {
+                loader.Dispose();
+                throw;
+            }
+
             return services;
+        }
+
+        private sealed class PluginLoaderLifetime : IHostedService, IDisposable
+        {
+            private readonly PluginLoader _loader;
+
+            public PluginLoaderLifetime(PluginLoader loader)
+            {
+                _loader = loader;
+            }
+
+            public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public void Dispose() => _loader.Dispose();
         }
     }
 }

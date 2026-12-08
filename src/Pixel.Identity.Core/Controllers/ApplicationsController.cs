@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using OpenIddict.Abstractions;
+using OpenIddict.Validation.AspNetCore;
 using Pixel.Identity.Shared;
 using Pixel.Identity.Shared.Request;
 using Pixel.Identity.Shared.Responses;
@@ -15,7 +16,7 @@ namespace Pixel.Identity.Core.Controllers
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Policy = Policies.CanManageApplications)]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Policy = Policies.CanManageApplications)]
     public abstract class ApplicationsController : ControllerBase
     {
         protected readonly IMapper Mapper;

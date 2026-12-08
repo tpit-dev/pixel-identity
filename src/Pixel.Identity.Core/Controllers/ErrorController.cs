@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using Microsoft.AspNetCore;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Pixel.Identity.Core.ViewModels;
 
@@ -23,47 +24,57 @@ public class ErrorController : Controller
                 "This shouldn't be invoked in non-development environments.");
         }       
 
-        var context = HttpContext.Features.Get<IExceptionHandlerFeature>();       
-       
+        var context = HttpContext.Features.Get<IExceptionHandlerFeature>();
+
         //Api endpoints are prefixed with /api/end-point.
         //We want to return a json response in this case.
-        if(context.Path.Contains("api"))
+        if (context?.Path?.Contains("api", StringComparison.OrdinalIgnoreCase) == true)
         {
-            return Problem(detail: context.Error.StackTrace, title: context.Error.Message);
+            return Problem(detail: context.Error?.StackTrace, title: context.Error?.Message);
         }
 
         //For razor pages or mvc pages, we want to return a view with error details
         return View("Error", new ErrorViewModel
         {
             RequestId = HttpContext.TraceIdentifier,
-            Message = context.Error.Message,
-            StackTrace = context.Error.StackTrace
+            Message = context?.Error?.Message,
+            StackTrace = context?.Error?.StackTrace
         });
       
     }
 
     /// <summary>
-    /// Error handler path for production environment which doesn't include the stack trace
+    /// Error handler path for production environment which doesn't expose internal exception details
     /// </summary>
-    /// <param name="webHostEnvironment"></param>
     /// <returns></returns>
-    [Route("/error")]
-    public IActionResult Error([FromServices] IWebHostEnvironment webHostEnvironment)
-    {      
-        var context = HttpContext.Features.Get<IExceptionHandlerFeature>();
+        [Route("/error")]
+        public IActionResult Error()
+        {
+            var response = HttpContext.GetOpenIddictServerResponse();
+            if (response is not null)
+            {
+                return View("Error", new ErrorViewModel
+                {
+                    RequestId = HttpContext.TraceIdentifier,
+                    Message = string.IsNullOrEmpty(response.ErrorDescription)
+                        ? response.Error
+                        : $"{response.Error}: {response.ErrorDescription}"
+                });
+            }
+
+            var context = HttpContext.Features.Get<IExceptionHandlerFeature>();
 
         //Api endpoints are prefixed with /api/end-point.
         //We want to return a json response in this case.
-        if (context.Path.Contains("api"))
+        if (context?.Path?.Contains("api", StringComparison.OrdinalIgnoreCase) == true)
         {
-            return Problem(title: context.Error.Message);
+            return Problem();
         }
 
-        //For razor pages or mvc pages, we want to return a view with error details
+        //For razor pages or mvc pages, return a generic error view without internal exception details
         return View("Error", new ErrorViewModel
         {
-            RequestId = HttpContext.TraceIdentifier,
-            Message = context.Error.Message
+            RequestId = HttpContext.TraceIdentifier
         });
     }
 }

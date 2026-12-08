@@ -1,9 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -13,9 +15,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
+using OpenIddict.Abstractions;
 using Pixel.Identity.Core;
 using Pixel.Identity.Core.Plugins;
-using Pixel.Identity.Provider.Components;
 using Pixel.Identity.Provider.Extensions;
 using Pixel.Identity.Shared;
 using Quartz;
@@ -28,28 +30,13 @@ namespace Pixel.Identity.Provider
         public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
             Configuration = configuration;
+            _environment = environment;
             _fileProvider = environment.ContentRootFileProvider;
-            // Startup is constructed before the application container exists, so the
-            // Provider section is bound here. Only the Provider section is read.
-            var providerOptions = configuration.GetSection("Provider").Get<ProviderOptions>()
-                ?? new ProviderOptions();
-
-            var validation = new ProviderOptionsValidator(environment.IsProduction())
-                .Validate(Options.DefaultName, providerOptions);
-            if (validation.Failed)
-            {
-                throw new OptionsValidationException(
-                    Options.DefaultName,
-                    typeof(ProviderOptions),
-                    validation.Failures);
-            }
-
-            _providerOptions = providerOptions;
         }
 
         public IConfiguration Configuration { get; }
+        private readonly IWebHostEnvironment _environment;
         private readonly IFileProvider _fileProvider;
-        private readonly ProviderOptions _providerOptions;
 
         /// <summary>
         /// This method gets called by the runtime. Use this method to add services to the container.
@@ -60,16 +47,13 @@ namespace Pixel.Identity.Provider
         {
             //services.ConfigureHttpLogging(Configuration);
 
+            var providerOptions = services.AddProviderOptions(Configuration, _environment);
+
             var pluginsOptions = new PluginOptions();
             Configuration.GetSection(PluginOptions.Plugins).Bind(pluginsOptions);
 
-            //To forward the scheme from the proxy in non - IIS scenarios
-            services.Configure<ForwardedHeadersOptions>(options =>
-            {
-                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-                options.KnownIPNetworks.Clear();
-                options.KnownProxies.Clear();
-            });
+            //To forward the scheme from trusted proxies in non-IIS scenarios
+            ConfigureForwardedHeaders(services, providerOptions);
 
             //Add plugin assembly type to application part so that controllers in this assembly can be discovered by asp.net
             services.AddControllersWithViews();
@@ -77,7 +61,7 @@ namespace Pixel.Identity.Provider
             {               
                 //Allow unauthorized users to access registration page when allow user registration setting is true so that users can
                 //register for a new account on their own.
-                if (_providerOptions.AllowUserRegistration)
+                if (providerOptions.AllowUserRegistration)
                 {
                     options.Conventions.AllowAnonymousToAreaPage("Identity", "/Account/Register");
                 }
@@ -86,11 +70,10 @@ namespace Pixel.Identity.Provider
                     options.Conventions.AuthorizeAreaPage("Identity", "/Account/Register", Policies.CanManageUsers);
                 }
             });
-            services.AddRazorComponents();
-            services.AddSwaggerGen(c =>
+            if (_environment.IsDevelopment())
             {
-                c.ResolveConflictingActions(apiDescriptions => apiDescriptions.First());
-            });
+                services.AddSwaggerGen();
+            }
            
             services.AddMudServices(config =>
             {
@@ -105,7 +88,7 @@ namespace Pixel.Identity.Provider
 
             ConfigureCors(services);
 
-            services.AddPlugin<IServicePlugin>(pluginsOptions["EmailSender"].Single(), (p, s) => 
+            services.AddPlugin<IServicePlugin>(GetRequiredPlugin(pluginsOptions, "EmailSender"), (p, s) =>
             {
                 p.ConfigureService(s, Configuration);
             });
@@ -114,16 +97,16 @@ namespace Pixel.Identity.Provider
             foreach (var externalProvider in pluginsOptions["OAuthProvider"])
             {
                 services.AddPlugin<IExternalAuthProvider>(externalProvider, (p, s) =>
-                { 
-                    p.AddProvider(Configuration, authenticationBuilder); 
-                });              
-            }        
-       
-            services.AddPlugin<IDataStoreConfigurator>(pluginsOptions["DbStore"].Single(), (p, s) =>
+                {
+                    p.AddProvider(Configuration, authenticationBuilder);
+                });
+            }
+
+            services.AddPlugin<IDataStoreConfigurator>(GetRequiredPlugin(pluginsOptions, "DbStore"), (p, s) =>
             {
                 p.ConfigureAutoMap(s);
-                ConfigureOpenIddict(s, p);
-                p.AddServices(services);
+                ConfigureOpenIddict(s, p, providerOptions);
+                p.AddServices(s);
             });
 
             ConfigureAuthorizationPolicy(services);
@@ -135,34 +118,51 @@ namespace Pixel.Identity.Provider
         /// </summary>
         /// <param name="app"></param>
         /// <param name="env"></param>
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, IOptions<ProviderOptions> providerOptions)
         {
             app.UseForwardedHeaders();
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path == "/" ||
+                    context.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.Redirect("/pauth/");
+                    return;
+                }
+
+                await next();
+            });
+            app.UsePathBase("/pauth");
+
             if (env.IsDevelopment())
             {
                 app.UseExceptionHandler("/error-local-development");
                 app.UseSwagger();
                 app.UseSwaggerUI(options =>
                 {
-                    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Pixel Identity");
-                    options.RoutePrefix = string.Empty;
+                    options.SwaggerEndpoint("v1/swagger.json", "Pixel Identity");
+                    options.RoutePrefix = "swagger";
                 });
             }
             else
             {
                 app.UseExceptionHandler("/error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-                //app.UseHsts();
+                app.UseHsts();
             }
+           
+            app.UseSerilogRequestLogging();
 
-            app.UsePathBase("/pauth");
-           
-            app.UseSerilogRequestLogging();         
-           
-            //app.UseHttpsRedirection();
+            if (!providerOptions.Value.DisableTransportSecurityRequirement)
+            {
+                app.UseHttpsRedirection();
+            }
             app.UseBlazorFrameworkFiles();
             app.UseStaticFiles();
          
+            app.UseWhen(
+                context => !context.Request.Path.StartsWithSegments("/api"),
+                branch => branch.UseStatusCodePagesWithReExecute("/error"));
+
             app.UseRouting();
             app.UseCors();
 
@@ -174,11 +174,61 @@ namespace Pixel.Identity.Provider
             {
                 endpoints.MapRazorPages();
                 endpoints.MapControllers();
-                endpoints.MapRazorComponents<App>();               
                 endpoints.MapFallbackToFile("index.html");
-               
             });
         }      
+
+        /// <summary>
+        /// Configure forwarded headers and host filtering so proxy headers are only accepted from trusted proxies/networks.
+        /// </summary>
+        private void ConfigureForwardedHeaders(IServiceCollection services, ProviderOptions providerOptions)
+        {
+            var forwardedSettings = providerOptions.ForwardedHeaders;
+            var configuredHosts = Configuration["AllowedHosts"]?
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                ?? Array.Empty<string>();
+            var hasExplicitAllowedHosts = configuredHosts.Length > 0 && !configuredHosts.Contains("*");
+
+            services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                    | ForwardedHeaders.XForwardedProto
+                    | ForwardedHeaders.XForwardedHost;
+                options.ForwardLimit = forwardedSettings.ForwardLimit;
+
+                foreach (var proxy in forwardedSettings.KnownProxies)
+                {
+                    options.KnownProxies.Add(IPAddress.Parse(proxy));
+                }
+
+                foreach (var network in forwardedSettings.KnownNetworks)
+                {
+                    options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+                }
+
+                if (hasExplicitAllowedHosts)
+                {
+                    foreach (var host in configuredHosts)
+                    {
+                        options.AllowedHosts.Add(host);
+                    }
+                }
+                else if (!_environment.IsDevelopment() &&
+                         Uri.TryCreate(providerOptions.IdentityHost, UriKind.Absolute, out var identityUri))
+                {
+                    options.AllowedHosts.Add(identityUri.Host);
+                }
+            });
+
+            if (!_environment.IsDevelopment() && !hasExplicitAllowedHosts &&
+                Uri.TryCreate(providerOptions.IdentityHost, UriKind.Absolute, out var fallbackIdentityUri))
+            {
+                services.Configure<HostFilteringOptions>(options =>
+                {
+                    options.AllowedHosts = new[] { fallbackIdentityUri.Host };
+                });
+            }
+        }
 
         /// <summary>
         /// Configure the Cors so that different clients can consume api
@@ -191,11 +241,21 @@ namespace Pixel.Identity.Provider
                 options.AddDefaultPolicy(
                     builder =>
                     {
-                        var allowedOrigins = Configuration["AllowedOrigins"];
-                        foreach (var item in allowedOrigins?.Split(';') ?? Enumerable.Empty<string>())
+                        var allowedOrigins = Configuration["AllowedOrigins"]?
+                            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            ?? Array.Empty<string>();
+
+                        if (allowedOrigins.Contains("*"))
                         {
-                            builder.WithOrigins(item);
+                            throw new InvalidOperationException(
+                                "AllowedOrigins cannot contain '*' when AllowCredentials is enabled.");
                         }
+
+                        if (allowedOrigins.Length > 0)
+                        {
+                            builder.WithOrigins(allowedOrigins);
+                        }
+
                         //This is required for pre-flight request for CORS
                         builder.AllowAnyHeader();
                         builder.AllowAnyMethod();
@@ -240,15 +300,17 @@ namespace Pixel.Identity.Provider
         /// </summary>
         /// <param name="services"></param>
         /// <param name="configurator"></param>
-        private void ConfigureOpenIddict(IServiceCollection services, IDataStoreConfigurator configurator)
+        private void ConfigureOpenIddict(IServiceCollection services, IDataStoreConfigurator configurator, ProviderOptions providerOptions)
         {
             //Configure Identity will call services.AddIdentity which will AddAuthentication  
             configurator.ConfigureIdentity(Configuration, services) 
             .AddSignInManager()
             .AddDefaultTokenProviders();
 
-            services.ConfigureApplicationCookie(opts => {
-                opts.LoginPath = "/Identity/Account/Login";                
+            services.ConfigureApplicationCookie(opts =>
+            {
+                opts.LoginPath = "/Identity/Account/Login";
+                opts.AccessDeniedPath = "/Identity/Account/AccessDenied";
             });           
 
             var openIdBuilder = services.AddOpenIddict()        
@@ -264,28 +326,42 @@ namespace Pixel.Identity.Provider
                 .SetDeviceAuthorizationEndpointUris("connect/device")
                 .SetEndUserVerificationEndpointUris("connect/verify");
 
-                //when integration with third-party APIs/resource servers is desired
-                options.DisableAccessTokenEncryption();
+                // When integration with third-party APIs/resource servers is desired
+                if (providerOptions.DisableAccessTokenEncryption)
+                {
+                    options.DisableAccessTokenEncryption();
+                }
 
-                // Disables the transport security requirement (HTTPS). Service is supposed
-                // to run behind a reverse-proxy with tls termination
-                options.UseAspNetCore().EnableTokenEndpointPassthrough().EnableUserInfoEndpointPassthrough()
-                       .EnableEndUserVerificationEndpointPassthrough().EnableStatusCodePagesIntegration()
-                       .DisableTransportSecurityRequirement();
+                if (providerOptions.DisableScopeValidation)
+                {
+                    options.DisableScopeValidation();
+                }
 
-                options.DisableScopeValidation();
+                options.RegisterScopes(
+                    OpenIddictConstants.Scopes.Email,
+                    OpenIddictConstants.Scopes.Profile,
+                    OpenIddictConstants.Scopes.Roles,
+                    OpenIddictConstants.Scopes.Phone,
+                    OpenIddictConstants.Scopes.OfflineAccess);
 
-                options.AllowAuthorizationCodeFlow().AllowDeviceAuthorizationFlow()
-                    .AllowRefreshTokenFlow().AllowClientCredentialsFlow().AllowPasswordFlow();
+                options.AllowAuthorizationCodeFlow()
+                    .AllowDeviceAuthorizationFlow()
+                    .AllowRefreshTokenFlow()
+                    .AllowClientCredentialsFlow();
+
+                if (providerOptions.AllowPasswordFlow)
+                {
+                    options.AllowPasswordFlow();
+                }
 
                 //https://documentation.openiddict.com/configuration/encryption-and-signing-credentials.html
                 //OpenIdDict uses two types of credentials to secure the token it issues.
                 //1.Encryption credentials are used to ensure the content of tokens cannot be read by malicious parties
-                if (!string.IsNullOrEmpty(_providerOptions.Certificates.EncryptionCertificatePath))
+                if (!string.IsNullOrEmpty(providerOptions.Certificates.EncryptionCertificatePath))
                 {
                     var encryptionKey = LoadCertificate(
-                        _providerOptions.Certificates.EncryptionCertificatePath,
-                        _providerOptions.Certificates.EncryptionCertificateKey);
+                        providerOptions.Certificates.EncryptionCertificatePath,
+                        providerOptions.Certificates.EncryptionCertificateKey);
                     options.AddEncryptionCertificate(encryptionKey);
                 }
                 else
@@ -294,12 +370,12 @@ namespace Pixel.Identity.Provider
                 }
 
                 //2.Signing credentials are used to protect against tampering
-                if (!string.IsNullOrEmpty(_providerOptions.Certificates.SigningCertificatePath))
+                if (!string.IsNullOrEmpty(providerOptions.Certificates.SigningCertificatePath))
                 {
 
                     var signingKey = LoadCertificate(
-                        _providerOptions.Certificates.SigningCertificatePath,
-                        _providerOptions.Certificates.SigningCertificateKey);
+                        providerOptions.Certificates.SigningCertificatePath,
+                        providerOptions.Certificates.SigningCertificateKey);
                     options.AddSigningCertificate(signingKey);
                 }
                 else
@@ -308,12 +384,18 @@ namespace Pixel.Identity.Provider
                 }
 
                 // Register the ASP.NET Core host and configure the ASP.NET Core-specific options.
-                options.UseAspNetCore()
-                .EnableAuthorizationEndpointPassthrough()
-                .EnableEndSessionEndpointPassthrough()
-                .EnableTokenEndpointPassthrough()
-                .EnableUserInfoEndpointPassthrough()
-                .EnableStatusCodePagesIntegration();
+                var aspNetCoreBuilder = options.UseAspNetCore()
+                    .EnableAuthorizationEndpointPassthrough()
+                    .EnableEndSessionEndpointPassthrough()
+                    .EnableTokenEndpointPassthrough()
+                    .EnableUserInfoEndpointPassthrough()
+                    .EnableEndUserVerificationEndpointPassthrough()
+                    .EnableStatusCodePagesIntegration();
+
+                if (providerOptions.DisableTransportSecurityRequirement)
+                {
+                    aspNetCoreBuilder.DisableTransportSecurityRequirement();
+                }
             })
             // Register the OpenIddict validation components.
             .AddValidation(options =>
@@ -344,24 +426,51 @@ namespace Pixel.Identity.Provider
             services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
         }
 
+        private static Plugin GetRequiredPlugin(PluginOptions pluginsOptions, string pluginType)
+        {
+            var matches = pluginsOptions[pluginType].ToArray();
+            if (matches.Length != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Expected exactly one '{pluginType}' plugin configured under '{PluginOptions.Plugins}', but found {matches.Length}.");
+            }
+
+            return matches[0];
+        }
+
         private X509Certificate2 LoadCertificate(string path, string password)
         {
             if (path.IsEmpty() || password.IsEmpty())
             {
                 throw new InvalidOperationException("A certificate path and password are required.");
             }
-            var fileInfo = _fileProvider.GetFileInfo(path);
-            if (!fileInfo.Exists)
+
+            byte[] rawData;
+            if (Path.IsPathRooted(path))
             {
-                throw new FileNotFoundException($"Certificate file '{path}' was not found.", path);
+                if (!File.Exists(path))
+                {
+                    throw new FileNotFoundException($"Certificate file '{path}' was not found.", path);
+                }
+
+                rawData = File.ReadAllBytes(path);
+            }
+            else
+            {
+                var fileInfo = _fileProvider.GetFileInfo(path);
+                if (!fileInfo.Exists)
+                {
+                    throw new FileNotFoundException($"Certificate file '{path}' was not found.", path);
+                }
+
+                using var stream = fileInfo.CreateReadStream();
+                using var buffer = new MemoryStream();
+                stream.CopyTo(buffer);
+                rawData = buffer.ToArray();
             }
 
-            using var stream = fileInfo.CreateReadStream();
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-
             return X509CertificateLoader.LoadPkcs12(
-                buffer.ToArray(),
+                rawData,
                 password,
                 X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet);
         }

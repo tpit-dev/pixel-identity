@@ -1,14 +1,17 @@
-﻿@inherits LayoutComponentBase
-
-<MudThemeProvider />
+﻿<MudThemeProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
 <MudAppBar Elevation="4" Dense="false" Fixed="true">
-        <MudToolBar Gutters="false">
-            <MudIconButton Icon="@Icons.Material.Outlined.Menu" Color="Color.Inherit"/>
-        </MudToolBar>
         <MudText Typo="Typo.h6" Class="ml-4">Pixel Identity Provider</MudText>      
         <MudSpacer />
-        <LoginDisplay />
+        <LoginDisplay IsAuthenticated="IsAuthenticated" UserName="@UserName" />
 </MudAppBar>
+
+@code {
+    [Parameter]
+    public bool IsAuthenticated { get; set; }
+
+    [Parameter]
+    public string UserName { get; set; }
+}

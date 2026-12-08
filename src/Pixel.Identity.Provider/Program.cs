@@ -39,14 +39,6 @@ public class Program
                  configuration
                      .ReadFrom.Configuration(context.Configuration);
              })
-            .ConfigureServices((context, services) =>
-            {
-                // Startup is activated before the web application's ConfigureServices
-                // method, so its constructor dependencies must be host services.
-                services.AddProviderOptions(
-                    context.Configuration,
-                    context.HostingEnvironment.IsProduction());
-            })
             .ConfigureWebHostDefaults(webBuilder =>
             {
                 webBuilder.UseStartup<Startup>();

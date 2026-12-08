@@ -2,8 +2,9 @@
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine AS base
 WORKDIR /app
+RUN mkdir -p /app/logs && chown -R $APP_UID:$APP_UID /app/logs
+USER $APP_UID
 EXPOSE 8080
-EXPOSE 443
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 WORKDIR /src
