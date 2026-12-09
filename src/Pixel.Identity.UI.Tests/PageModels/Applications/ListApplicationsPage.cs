@@ -36,5 +36,9 @@ internal class ListApplicationsPage : ListPage
                 return request.Url.Contains("api/applications?") && request.Method == "GET";
             });
         }
+        else
+        {
+            await ResetTableStateAsync();
+        }
     }
 }

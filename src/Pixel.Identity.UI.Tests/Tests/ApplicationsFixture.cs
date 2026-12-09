@@ -34,17 +34,6 @@ internal class ApplicationsFixture : PageSessionTest
     }
 
     /// <summary>
-    /// Before each test navigate to home page by clicking on home link
-    /// </summary>
-    /// <returns></returns>
-    [SetUp]
-    public async Task SetUp()
-    {
-        await Page.ClickAsync("a[href='./']");
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/pauth/"));
-    }
-
-    /// <summary>
     /// Verify that it is possible to open add application page by clicking on + icon on list application page
     /// </summary>
     /// <returns></returns>
@@ -62,7 +51,7 @@ internal class ApplicationsFixture : PageSessionTest
     /// enough rows.
     /// </summary>
     /// <returns></returns>
-    [Test, Order(10)]
+    [Test, Order(15)]
     public async Task Test_That_Can_Not_NavigateToNext_When_Only_Single_Page_Available()
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
@@ -325,9 +314,7 @@ internal class ApplicationsFixture : PageSessionTest
         Assert.That(deleted, Is.True);
         await listApplicationsPage.SearchAsync(string.Empty);
         await listApplicationsPage.SearchAsync(application.ClientId);
-        await Task.Delay(200);
-        var count = await listApplicationsPage.GetCountAsync();
-        Assert.That(count, Is.EqualTo(0));
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(0);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 }

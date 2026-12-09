@@ -19,7 +19,9 @@ internal class PageSessionTest
 
     private static readonly Task<IPlaywright> PlaywrightTask = Microsoft.Playwright.Playwright.CreateAsync();
 
-    // Signed-in session shared by all fixtures, so the login only runs once per test run
+    // Shared browser and signed-in session reused across all fixtures to avoid repeated Chromium launches and logins
+    private static readonly SemaphoreSlim SharedBrowserLock = new(1, 1);
+    private static IBrowser _sharedBrowser;
     private static readonly string SignedInStatePath = Path.Combine(AppContext.BaseDirectory, "signed-in-state.json");
     private static readonly SemaphoreSlim SignedInStateLock = new(1, 1);
     private static bool _signedInStateCreated;
@@ -40,15 +42,52 @@ internal class PageSessionTest
         Playwright = await PlaywrightTask.ConfigureAwait(false);
         BrowserType = Playwright[BrowserName];    
         Assert.That(BrowserType, Is.Not.Null, $"The requested browser ({BrowserName}) could not be found - make sure your BROWSER env variable is set correctly.");
-        Browser = await BrowserType.LaunchAsync(new()
-        {
-            Headless = Environment.GetEnvironmentVariable("HEADED") != "1"
-        });
+        Browser = await GetOrLaunchBrowserAsync().ConfigureAwait(false);
         await EnsureSignedInStateAsync().ConfigureAwait(false);
         Context = await NewContext(ContextOptions()).ConfigureAwait(false);
         // Lower the default action timeout (Playwright default is 30 s) so stuck tests fail faster
         Context.SetDefaultTimeout(5_000);
         Page = await Context.NewPageAsync().ConfigureAwait(false);
+    }
+
+    private async Task<IBrowser> GetOrLaunchBrowserAsync()
+    {
+        if (_sharedBrowser is { IsConnected: true })
+        {
+            return _sharedBrowser;
+        }
+
+        await SharedBrowserLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_sharedBrowser is not { IsConnected: true })
+            {
+                _sharedBrowser = await BrowserType.LaunchAsync(new()
+                {
+                    Headless = Environment.GetEnvironmentVariable("HEADED") != "1"
+                }).ConfigureAwait(false);
+            }
+
+            return _sharedBrowser;
+        }
+        finally
+        {
+            SharedBrowserLock.Release();
+        }
+    }
+
+    internal static async Task DisposeSharedResourcesAsync()
+    {
+        if (_sharedBrowser is not null)
+        {
+            await _sharedBrowser.CloseAsync().ConfigureAwait(false);
+            _sharedBrowser = null;
+        }
+
+        if (PlaywrightTask.IsCompletedSuccessfully)
+        {
+            PlaywrightTask.Result.Dispose();
+        }
     }
 
     /// <summary>
@@ -90,8 +129,11 @@ internal class PageSessionTest
     [OneTimeTearDown]
     public async Task BrowserTearDown()
     {
-        await Context.CloseAsync().ConfigureAwait(false);
-        Browser = null;
+        if (Context is not null)
+        {
+            await Context.CloseAsync().ConfigureAwait(false);
+            Context = null;
+        }
     }
 
     public virtual BrowserNewContextOptions ContextOptions()
@@ -103,6 +145,16 @@ internal class PageSessionTest
     public async Task<IBrowserContext> NewContext(BrowserNewContextOptions options)
     {
        return await Browser.NewContextAsync(options).ConfigureAwait(false);      
+    }
+
+    public async Task<string> GetAccessTokenAsync()
+    {
+        return await Page.EvaluateAsync<string>(@"() => {
+            const key = Object.keys(sessionStorage).find(k => k.startsWith('oidc.user:'));
+            if (!key) return null;
+            const data = JSON.parse(sessionStorage.getItem(key));
+            return data?.access_token ?? null;
+        }").ConfigureAwait(false);
     }
 
     public ILocatorAssertions Expect(ILocator locator) => Assertions.Expect(locator);

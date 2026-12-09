@@ -36,5 +36,9 @@ internal class ListRolesPage : ListPage
                 return request.Url.Contains("api/roles?") && request.Method == "GET";
             });
         }
+        else
+        {
+            await ResetTableStateAsync();
+        }
     }
 }

@@ -31,17 +31,6 @@ namespace Pixel.Identity.UI.Tests
         }
 
         /// <summary>
-        /// Before each test navigate to home page by clicking on home link
-        /// </summary>
-        /// <returns></returns>
-        [SetUp]
-        public async Task SetUp()
-        {
-            await Page.ClickAsync("a[href='./']");
-            await Expect(Page).ToHaveURLAsync(new Regex(".*/pauth/"));
-        }
-
-        /// <summary>
         /// Verify that it is possible to open add scope page by clicking on + icon on list scopes page
         /// </summary>
         /// <returns></returns>
@@ -59,7 +48,7 @@ namespace Pixel.Identity.UI.Tests
         /// enough rows.
         /// </summary>
         /// <returns></returns>
-        [Test, Order(10)]
+        [Test, Order(15)]
         public async Task Test_That_Can_Not_NavigateToNext_When_Only_Single_Page_Available()
         {
             var listScopesPage = new ListScopesPage(Page);
@@ -321,9 +310,7 @@ namespace Pixel.Identity.UI.Tests
             Assert.That(deleted, Is.True);
             await listScopesPage.SearchAsync(string.Empty);
             await listScopesPage.SearchAsync(scope);
-            await Task.Delay(200);
-            var count = await listScopesPage.GetCountAsync();
-            Assert.That(count, Is.EqualTo(0));
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(0);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 

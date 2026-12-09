@@ -40,6 +40,10 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
                     Timeout = 5000
                 });
             }
+            else
+            {
+                await ResetTableStateAsync();
+            }
         }       
     }
 }

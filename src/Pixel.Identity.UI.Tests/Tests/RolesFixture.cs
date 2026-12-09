@@ -28,17 +28,6 @@ namespace Pixel.Identity.UI.Tests
             await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
            
         }
-
-        /// <summary>
-        /// Before each test navigate to home page by clicking on home link
-        /// </summary>
-        /// <returns></returns>
-        [SetUp]
-        public async Task SetUp()
-        {
-            await Page.ClickAsync("a[href='./']");
-            await Expect(Page).ToHaveURLAsync(new Regex(".*/pauth/"));
-        }
       
         /// <summary>
         /// Verify that it is possible to open add role page by clicking on + icon on list role page
@@ -58,7 +47,7 @@ namespace Pixel.Identity.UI.Tests
         /// enough rows.
         /// </summary>
         /// <returns></returns>
-        [Test, Order(10)]
+        [Test, Order(15)]
         public async Task Test_That_Can_Not_NavigateToNext_When_Only_Single_Page_Available()
         {          
             var listRolesPage = new ListRolesPage(Page);
@@ -345,9 +334,7 @@ namespace Pixel.Identity.UI.Tests
             Assert.That(deleted, Is.True);
             await listRolesPage.SearchAsync(string.Empty);
             await listRolesPage.SearchAsync(roleName);
-            await Task.Delay(200);
-            var count = await listRolesPage.GetCountAsync();
-            Assert.That(count, Is.EqualTo(0));
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(0);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 

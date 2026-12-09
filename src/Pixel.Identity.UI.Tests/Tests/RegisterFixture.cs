@@ -37,9 +37,8 @@ internal class RegisterFixture : PageTest
     [Test, Order(2)]
     public async Task Validate_That_UserEmail_And_Credentials_Are_Required()
     {
-        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
-        await registrationPage.GoToAsync();
+        await registrationPage.GoToAsync(_baseUrl);
         await registrationPage.RegisterAsync(string.Empty, string.Empty);
         await Expect(Page.Locator("#Input_Email-error")).ToHaveTextAsync("The Email field is required.");
         await Expect(Page.Locator("#Input_Password-error")).ToHaveTextAsync("The Password field is required.");
@@ -54,9 +53,8 @@ internal class RegisterFixture : PageTest
     [Test, Order(3)]
     public async Task Validate_That_Password_Requires_Configured_Minimum_Length()
     {
-        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
-        await registrationPage.GoToAsync();
+        await registrationPage.GoToAsync(_baseUrl);
         // Default configuration is to have minimum of 6 chars 
         await registrationPage.RegisterAsync("invalid-email-id", "aaaaa");
         await Expect(Page.Locator("#Input_Password-error")).ToHaveTextAsync("The Password must be at least 6 and at max 100 characters long.");
@@ -70,9 +68,8 @@ internal class RegisterFixture : PageTest
     [Test, Order(4)]
     public async Task Validate_That_Password_Requires_UpperCase_LowerCase_And_Digit()
     {
-        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);
-        await registrationPage.GoToAsync();
+        await registrationPage.GoToAsync(_baseUrl);
         // Default configuration is to have minimum of 6 chars 
         await registrationPage.RegisterAsync("test@pixel.com", "aaaaaaa");
         await Expect(Page.Locator("#registerForm>div.text-danger li:nth-child(1)")).ToHaveTextAsync("Passwords must have at least one non alphanumeric character.");
@@ -89,9 +86,8 @@ internal class RegisterFixture : PageTest
     [TestCaseSource(typeof(UserCollection), nameof(UserCollection.GetAllUsers))]
     public async Task Validate_That_Can_Register_Account(User user)
     {
-        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);       
-        await registrationPage.GoToAsync();
+        await registrationPage.GoToAsync(_baseUrl, includeLoginReturnUrl: true);
         await registrationPage.RegisterAsync(user.Email, user.Password);     
         //After login, user should be able to see home, profile, logins and authenticator link without
         //any additional claims
@@ -105,10 +101,9 @@ internal class RegisterFixture : PageTest
     [Test, Order(6)]
     public async Task Validate_That_Can_Not_Register_Account_With_Existing_Email()
     {
-        await Page.GotoAsync(_baseUrl);
         var registrationPage = new RegisterPage(Page);      
         var user = UserCollection.GetAllUsers().First();
-        await registrationPage.GoToAsync();
+        await registrationPage.GoToAsync(_baseUrl);
         await registrationPage.RegisterAsync(user.Email, user.Password);    
         await Expect(Page.Locator("#registerForm>div.text-danger li")).ToHaveTextAsync($"Username '{user.Email}' is already taken.");
     }

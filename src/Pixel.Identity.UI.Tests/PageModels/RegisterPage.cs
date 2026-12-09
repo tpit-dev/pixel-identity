@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
 
@@ -26,9 +27,25 @@ namespace Pixel.Identity.UI.Tests.PageModels
             await _page.ClickAsync("#registerPageLink");
             await _page.WaitForURLAsync(new Regex(".*/Account/Register/*"), new PageWaitForURLOptions
             {
-                WaitUntil = WaitUntilState.NetworkIdle,
+                WaitUntil = WaitUntilState.Load,
                 Timeout = 60000
             });
+        }
+
+        /// <summary>
+        /// Navigate directly to the registration Razor Page without booting the Blazor WASM app first
+        /// </summary>
+        public async Task GoToAsync(string baseUrl, bool includeLoginReturnUrl = false)
+        {
+            var url = $"{baseUrl.TrimEnd('/')}/Identity/Account/Register";
+            if (includeLoginReturnUrl)
+            {
+                var basePath = new Uri(baseUrl).AbsolutePath.TrimEnd('/');
+                var returnUrl = Uri.EscapeDataString($"{basePath}/authentication/login");
+                url = $"{url}?returnUrl={returnUrl}";
+            }
+
+            await _page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Load });
         }
 
         /// <summary>

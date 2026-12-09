@@ -1,4 +1,6 @@
-﻿using System.Text.RegularExpressions;
+﻿using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
@@ -28,17 +30,65 @@ internal class UsersFixture : PageSessionTest
         await Page.GotoAsync(_baseUrl);
         await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
 
+        // Ensure fixture test users exist so UsersFixture can run independently of RegisterFixture
+        await SeedTestUsersAsync();
     }
 
-    /// <summary>
-    /// Before each test navigate to home page by clicking on home link
-    /// </summary>
-    /// <returns></returns>
-    [SetUp]
-    public async Task SetUp()
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
     {
-        await Page.ClickAsync("a[href='./']");
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/pauth/"));
+        await CleanupTestUsersAsync();
+    }
+
+    private async Task SeedTestUsersAsync()
+    {
+        var token = await GetAccessTokenAsync();
+        if (string.IsNullOrEmpty(token))
+        {
+            return;
+        }
+
+        var headers = new Dictionary<string, string> { ["Authorization"] = $"Bearer {token}" };
+        var apiBase = _baseUrl.TrimEnd('/');
+
+        // Remove leftover user from any previous interrupted run
+        await Page.APIRequest.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString("test_user_12@pixel.com")}",
+            new APIRequestContextOptions { Headers = headers });
+
+        foreach (var user in UserCollection.GetAllUsers())
+        {
+            await Page.APIRequest.PostAsync($"{apiBase}/api/users", new APIRequestContextOptions
+            {
+                Headers = headers,
+                DataObject = new
+                {
+                    email = user.Email,
+                    password = user.Password,
+                    confirmPassword = user.Password
+                }
+            });
+        }
+    }
+
+    private async Task CleanupTestUsersAsync()
+    {
+        var token = await GetAccessTokenAsync();
+        if (string.IsNullOrEmpty(token))
+        {
+            return;
+        }
+
+        var headers = new Dictionary<string, string> { ["Authorization"] = $"Bearer {token}" };
+        var apiBase = _baseUrl.TrimEnd('/');
+
+        foreach (var user in UserCollection.GetAllUsers())
+        {
+            await Page.APIRequest.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString(user.Email)}",
+                new APIRequestContextOptions { Headers = headers });
+        }
+
+        await Page.APIRequest.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString("test_user_12@pixel.com")}",
+            new APIRequestContextOptions { Headers = headers });
     }
 
     /// <summary>
@@ -49,28 +99,24 @@ internal class UsersFixture : PageSessionTest
     public async Task Test_That_Can_NavigateToNext_When_Multiple_Pages_Are_Available()
     {
         var listUsersPage = new ListUsersPage(Page);
-        await Page.RunAndWaitForRequestAsync(async () =>
+        await Page.RunAndWaitForResponseAsync(async () =>
         {
             await listUsersPage.GoToAsync();
-        }, request =>
+        }, response =>
         {
-            return request.Url.EndsWith("api/users?currentPage=1&pageSize=10") && request.Method == "GET";
+            return response.Url.EndsWith("api/users?currentPage=1&pageSize=10") && response.Request.Method == "GET";
         });
-        await Task.Delay(1000);
-        var usersCount = await listUsersPage.GetCountAsync();
-        Assert.That(usersCount, Is.EqualTo(10));
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(10);
         var canNavigateToNext = await listUsersPage.CanNavigateToNext();
         Assert.That(canNavigateToNext, Is.True);
-        await Page.RunAndWaitForRequestAsync(async () =>
+        await Page.RunAndWaitForResponseAsync(async () =>
         {
             await listUsersPage.NavigateToNextAsync();
-        }, request =>
+        }, response =>
         {
-            return request.Url.EndsWith("api/users?currentPage=2&pageSize=10") && request.Method == "GET";
+            return response.Url.EndsWith("api/users?currentPage=2&pageSize=10") && response.Request.Method == "GET";
         });
-        await Task.Delay(1000);
-        usersCount = await listUsersPage.GetCountAsync();
-        Assert.That(usersCount, Is.EqualTo(2));
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(2);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }
 
@@ -252,9 +298,7 @@ internal class UsersFixture : PageSessionTest
         Assert.That(deleted, Is.True);
         await listUsersPage.SearchAsync(string.Empty);
         await listUsersPage.SearchAsync(user.Email);
-        await Task.Delay(200);
-        var count = await listUsersPage.GetCountAsync();
-        Assert.That(count, Is.EqualTo(0));
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(0);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }
 
@@ -265,7 +309,7 @@ internal class UsersFixture : PageSessionTest
     /// <param name="userPassword"></param>
     /// <param name="errorMessage"></param>
     /// <returns></returns>
-    [Order(130)]
+    [Order(125)]
     [TestCase("test_user_12@pixel.com", "", "The Password field is required.")]
     [TestCase("", "tesT-useR-secreT-12", "The Email field is required.")]
     public async Task Test_That_Can_Not_Submit_Create_User_Form_With_Incorrect_Details(string userEmail, string userPassword, string errorMessage)

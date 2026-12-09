@@ -57,12 +57,41 @@ internal class TableComponent
     }
 
     /// <summary>
+    /// Clear any active search filter and return to page 1 without leaving the list page
+    /// </summary>
+    public async Task ResetStateAsync(string requestUrl)
+    {
+        var searchBox = Table.Locator("#txtSearchBox");
+        if (!string.IsNullOrEmpty(await searchBox.InputValueAsync()))
+        {
+            await SearchAndWaitForRequestAsync(string.Empty, requestUrl);
+        }
+
+        if (await CanNavigateToPrevious())
+        {
+            await Page.RunAndWaitForRequestFinishedAsync(async () =>
+            {
+                await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(0).ClickAsync();
+            },
+            new PageRunAndWaitForRequestFinishedOptions
+            {
+                Predicate = request => request.Url.Contains($"{requestUrl}?") && request.Method == "GET"
+            });
+        }
+    }
+
+    /// <summary>
+    /// Locator for data rows in the table body
+    /// </summary>
+    public ILocator Rows => Table.Locator("table.mud-table-root>tbody tr");
+
+    /// <summary>
     /// Get the number of roles avaialbe on roles table
     /// </summary>
     /// <returns></returns>
     public async Task<int> GetRowCountAsync()
     {
-        return await Table.Locator("table.mud-table-root>tbody tr").CountAsync();
+        return await Rows.CountAsync();
     }
 
     /// <summary>
@@ -130,8 +159,14 @@ internal class TableComponent
                 await row.Locator("#btnDelete").ClickAsync();
                 await Page.Locator("div[role='dialog'] button.mud-button-text-primary").ClickAsync();
                 // Wait for the app's success message instead of the request event, which timed out even though the delete was processed
-                await Page.Locator("div.mud-snackbar.mud-alert-filled-success").WaitForAsync();
-                await Page.ClickAsync("div.mud-snackbar.mud-alert-filled-success button");
+                var snackbar = Page.Locator("div.mud-snackbar.mud-alert-filled-success");
+                await snackbar.WaitForAsync();
+                await snackbar.Locator("button").ClickAsync();
+                await snackbar.WaitForAsync(new LocatorWaitForOptions
+                {
+                    State = WaitForSelectorState.Detached,
+                    Timeout = 5000
+                });
                 return true;
             }
         }

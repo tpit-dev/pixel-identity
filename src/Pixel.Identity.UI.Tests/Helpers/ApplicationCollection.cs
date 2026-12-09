@@ -31,12 +31,12 @@ internal class Application
     /// Note: depending on the application manager used when creating it,
     /// this property may be hashed or encrypted for security reasons.
     /// </summary>
-    public string? ClientSecret { get; set; }
+    public string ClientSecret { get; set; }
 
     /// <summary>
     /// public key of the ECDSA private/public key pair used for client assertions
     /// </summary>
-    public string? JsonWebKeySet { get; set; }
+    public string JsonWebKeySet { get; set; }
 
     /// <summary>
     /// Gets or sets the consent type associated with the application.

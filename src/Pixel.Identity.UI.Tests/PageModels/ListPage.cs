@@ -21,6 +21,8 @@ namespace Pixel.Identity.UI.Tests.PageModels
         }
 
         protected abstract string GetRequestUrl();
+
+        protected Task ResetTableStateAsync() => Table.ResetStateAsync(GetRequestUrl());
        
         /// <summary>
         /// Click on add new button on list page to navigate to add new page
@@ -40,6 +42,11 @@ namespace Pixel.Identity.UI.Tests.PageModels
         {
             await Table.SearchAndWaitForRequestAsync(filter, GetRequestUrl());
         }
+
+        /// <summary>
+        /// Locator for rows in the table
+        /// </summary>
+        public ILocator Rows => Table.Rows;
 
         /// <summary>
         /// Get the number of rows avaialbe in table

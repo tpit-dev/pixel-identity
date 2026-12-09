@@ -40,6 +40,10 @@ internal class ListUsersPage : ListPage
                 Timeout = 5000
             });
         }
+        else
+        {
+            await ResetTableStateAsync();
+        }
     }
 
     /// <summary>

@@ -36,15 +36,19 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             {
                 Timeout = 5000
             });
-            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+            var successSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-success");
+            if (await successSnackbar.Locator("button").IsVisibleAsync())
             {
-                await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();               
+                await successSnackbar.Locator("button").ClickAsync();
+                await successSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
                 return true;
             }
 
-            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+            var errorSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-error");
+            if (await errorSnackbar.Locator("button").IsVisibleAsync())
             {
-                await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+                await errorSnackbar.Locator("button").ClickAsync();
+                await errorSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
                 return false;
             }
             return false;
@@ -75,15 +79,19 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             {
                 Timeout = 5000
             });
-            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+            var successSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-success");
+            if (await successSnackbar.Locator("button").IsVisibleAsync())
             {
-                await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
+                await successSnackbar.Locator("button").ClickAsync();
+                await successSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
                 return true;
             }
 
-            if (await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+            var errorSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-error");
+            if (await errorSnackbar.Locator("button").IsVisibleAsync())
             {
-                await _page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
+                await errorSnackbar.Locator("button").ClickAsync();
+                await errorSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
                 return false;
             }
             return false;
