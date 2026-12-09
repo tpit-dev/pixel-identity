@@ -26,7 +26,7 @@ namespace Pixel.Identity.UI.Client.Components
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Authorization, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.DeviceAuthorization, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Introspection, false)),
-            (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Revocation, false)),
+            (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.EndSession, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Revocation, false)),
             (new SwitchItemViewModel(OpenIddictConstants.Permissions.Endpoints.Token, false))
         };

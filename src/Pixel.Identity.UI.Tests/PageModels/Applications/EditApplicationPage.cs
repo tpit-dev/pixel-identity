@@ -1,47 +1,38 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.Playwright;
+using Pixel.Identity.UI.Tests.ComponentModels;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Applications;
 
 internal class EditApplicationPage : ApplicationPage
 {
+    private readonly DialogComponent _dialogComponent;
+
     public EditApplicationPage(IPage page) : base(page)
-    {      
+    {
+        _dialogComponent = new DialogComponent(page);
     }
 
     /// <summary>
     /// Navigate to edit application page
     /// </summary>
+    /// <param name="baseUrl">Base URL of the identity application</param>
     /// <param name="clientId">ClientId of the application to edit</param>
     /// <returns></returns>
     public async Task GoToAsync(string baseUrl, string clientId)
     {
-        await Page.GotoAsync($"{baseUrl}/applications/edit/{clientId}");
+        await Page.GotoAsync($"{baseUrl.TrimEnd('/')}/applications/edit/{Uri.EscapeDataString(clientId)}");
     }
 
     /// <summary>
     /// Click Update button and close success alert
     /// </summary>
-    /// <param name="hasClientSecret"></param>
     /// <returns></returns>
-    public async Task Submit(bool hasClientSecret)
+    public async Task Submit()
     {
         await Page.Locator("button[type='submit']").ClickAsync();
-        if (hasClientSecret)
-        {
-            await Page.Locator("div[role='dialog'] button").ClickAsync();
-        }
-        //wait for the snackbar to show up
-        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-        {
-            Timeout = 5000
-        });
-        await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await Page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
-        {
-            State = WaitForSelectorState.Detached,
-            Timeout = 5000
-        });
+        await _dialogComponent.ExpectSuccessAsync();
     }
 }
 

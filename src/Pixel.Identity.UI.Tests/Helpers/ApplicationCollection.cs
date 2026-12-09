@@ -160,7 +160,7 @@ internal static class ApplicationCollection
             ClientType = "public",
             ApplicationType = "native",
             ConsentType = "explicit",
-            Permissions = new List<string> { "device", "token", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code",
+            Permissions = new List<string> { "device_authorization", "token", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code",
                     "email", "profile", "roles"}
         });
         Applications.Add(new Application
@@ -173,7 +173,7 @@ internal static class ApplicationCollection
             ApplicationType = "web",
             RedirectUris = new List<string> { "http://application-ten/pauth/authentication/login-callback" },
             PostLogoutRedirectUris = new List<string> { "http://application-ten/pauth/authentication/logout-callback" },
-            Permissions = new List<string> { "authorization", "logout", "token", "authorization_code", "refresh_token" ,
+            Permissions = new List<string> { "authorization", "end_session", "token", "authorization_code", "refresh_token" ,
                     "email", "profile", "roles", "code", "pkce"}
         });
         Applications.Add(new Application

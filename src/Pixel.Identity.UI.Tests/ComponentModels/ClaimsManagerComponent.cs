@@ -1,4 +1,4 @@
-﻿using System.Linq;
+﻿using System;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
 
@@ -33,7 +33,7 @@ internal abstract class ClaimsManagerComponent
     protected abstract string GetApiBasePath();  
 
     /// <summary>
-    /// Add a new claim to role
+    /// Add a new claim to owner
     /// </summary>
     /// <param name="type">type of claim</param>
     /// <param name="value">value of claim</param>
@@ -47,17 +47,17 @@ internal abstract class ClaimsManagerComponent
         await _page.FillAsync("#txtClaimValue", value);
         await _page.SetCheckedAsync("#cbIncludeInAccessToken", includeInAccessToken);
         await _page.SetCheckedAsync("#cbIncludeInIdentityToken", includeInIdentityToken);
-        await _page.RunAndWaitForRequestAsync(async () =>
+        await _page.RunAndWaitForResponseAsync(async () =>
         {
             await _page.Locator("#btnAddNewClaim").ClickAsync();
-        }, request =>
+        }, response =>
         {
-            return request.Url.EndsWith($"{GetApiBasePath()}/add/claim") && request.Method == "POST";
+            return response.Url.EndsWith($"{GetApiBasePath()}/add/claim") && response.Request.Method == "POST";
         });
 
         var success = await _dialogComponent.EnsureSuccessAsync();
 
-        if(!success)
+        if (!success)
         {
             //close the claim dialog and return false indicating failure
             await _page.Locator("div[role='dialog'] .mud-dialog-title button").ClickAsync();
@@ -76,7 +76,7 @@ internal abstract class ClaimsManagerComponent
     }
 
     /// <summary>
-    /// Update 
+    /// Update all claims matching claimType and claimValue
     /// </summary>
     /// <param name="claimType">current type of claim</param>
     /// <param name="claimValue">current value of claim</param>
@@ -89,29 +89,39 @@ internal abstract class ClaimsManagerComponent
         bool newIncludeInAccessToken, bool newIncludeInIdentityToken)
     {
         await _claimsTable.SearchAsync(claimType);
-        var rows = await _claimsTable.GetMatchingRowsAsync(async row =>
+        var identityUnchanged = string.Equals(claimType, newClaimType, StringComparison.Ordinal)
+                                && string.Equals(claimValue, newClaimValue, StringComparison.Ordinal);
+        var startIndex = 0;
+        var editedCount = 0;
+        while (true)
         {
-            var isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
-            var isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
-            return isClaimTypeMatch && isClaimValueMatch;
-        });
-        foreach (var row in rows)
-        {
+            var (row, matchedIndex) = await FindFirstMatchingRowAsync(claimType, claimValue, startIndex);
+            if (row is null)
+            {
+                break;
+            }
+
             await row.Locator("#btnEdit").ClickAsync();
             await row.Locator("#txtClaimType").FillAsync(newClaimType);
             await row.Locator("#txtClaimValue").FillAsync(newClaimValue);
             await row.Locator("#cbIncludeInAccessToken").SetCheckedAsync(newIncludeInAccessToken);
             await row.Locator("#cbIncludeInIdentityToken").SetCheckedAsync(newIncludeInIdentityToken);
-            await _page.RunAndWaitForRequestAsync(async () =>
+            await _page.RunAndWaitForResponseAsync(async () =>
             {
                 await row.Locator("button").Nth(0).ClickAsync();
-            }, request =>
+            }, response =>
             {
-                return request.Url.EndsWith($"{GetApiBasePath()}/update/claim") && request.Method == "POST";
+                return response.Url.EndsWith($"{GetApiBasePath()}/update/claim") && response.Request.Method == "POST";
             });
-            await _dialogComponent.EnsureSuccessAsync();
+            if (!await _dialogComponent.EnsureSuccessAsync())
+            {
+                break;
+            }
+
+            editedCount++;
+            startIndex = identityUnchanged ? matchedIndex + 1 : 0;
         }
-        return rows.Count();
+        return editedCount;
     }
 
     /// <summary>
@@ -123,19 +133,45 @@ internal abstract class ClaimsManagerComponent
     public async Task<int> DeleteClaimsAsync(string claimType, string claimValue)
     {
         await _claimsTable.SearchAsync(claimType);
-        var rows = await _claimsTable.GetMatchingRowsAsync(async row =>
+        var deletedCount = 0;
+        while (true)
         {
-            var isClaimTypeMatch = (await row.Locator("#tdType").TextContentAsync())?.Equals(claimType) ?? false;
-            var isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Equals(claimValue) ?? false;
-            return isClaimTypeMatch && isClaimValueMatch;
-        });
-        foreach (var row in rows)
-        {
+            var (row, _) = await FindFirstMatchingRowAsync(claimType, claimValue);
+            if (row is null)
+            {
+                break;
+            }
+
             await row.Locator("#btnDelete").ClickAsync();
-            // EnsureSuccessAsync waits for the app's success message after the delete
-            await _dialogComponent.EnsureSuccessAsync();
+            if (!await _dialogComponent.EnsureSuccessAsync())
+            {
+                break;
+            }
+
+            deletedCount++;
         }
-        return rows.Count();
+        return deletedCount;
+    }
+
+    private async Task<(ILocator Row, int Index)> FindFirstMatchingRowAsync(string claimType, string claimValue, int startIndex = 0)
+    {
+        var rowCount = await _claimsTable.GetRowCountAsync();
+        for (var i = startIndex; i < rowCount; i++)
+        {
+            var row = _claimsTable.Rows.Nth(i);
+            var tdType = row.Locator("#tdType");
+            if (await tdType.CountAsync() == 0)
+            {
+                continue;
+            }
+            var isClaimTypeMatch = (await tdType.TextContentAsync())?.Trim().Equals(claimType) ?? false;
+            var isClaimValueMatch = (await row.Locator("#tdValue").TextContentAsync())?.Trim().Equals(claimValue) ?? false;
+            if (isClaimTypeMatch && isClaimValueMatch)
+            {
+                return (row, i);
+            }
+        }
+        return (null, -1);
     }
 }
 

@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
 
@@ -22,13 +23,14 @@ internal class EditUserPage
     }
 
     /// <summary>
-    /// Navigate to edit scope page for a given scopeName
+    /// Navigate to edit user page for a given userId
     /// </summary>
-    /// <param name="userId">Scope to edit</param>
+    /// <param name="baseUrl">Base URL of the identity application</param>
+    /// <param name="userId">Id of the user to edit</param>
     /// <returns></returns>
-    public async Task GoToAsync(string userId)
+    public async Task GoToAsync(string baseUrl, string userId)
     {
-        await _page.GotoAsync($"/users/edit/{userId}");
+        await _page.GotoAsync($"{baseUrl.TrimEnd('/')}/users/edit/{Uri.EscapeDataString(userId)}");
     }
 
 
@@ -61,14 +63,20 @@ internal class EditUserPage
     /// <returns></returns>
     public async Task<bool> TryRemoveRole(string roleToRemove)
     {
-        var count = await _page.Locator("div#rolesCollection div.mud-grid-item").CountAsync();
+        var items = _page.Locator("div#rolesCollection div.mud-grid-item");
+        await items.First.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 5000
+        });
+        var count = await items.CountAsync();
         for (var i = 0; i < count; i++)
         {
-            var text = await _page.Locator("div#rolesCollection div.mud-grid-item").Nth(i).InnerTextAsync();
+            var item = items.Nth(i);
+            var text = await item.InnerTextAsync();
             if (text.Trim().Equals(roleToRemove))
             {
-                var deleteButton = _page.Locator("div#rolesCollection div.mud-grid-item button").Nth(i);
-                await deleteButton.ClickAsync();               
+                await item.Locator("button").ClickAsync();
                 return await _dialogComponent.EnsureSuccessAsync();
             }
         }

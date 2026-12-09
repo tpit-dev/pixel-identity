@@ -1,12 +1,14 @@
 ﻿using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
+using Pixel.Identity.UI.Tests.ComponentModels;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Roles;
 
 internal class AddRolePage
 {
     private readonly IPage _page;
+    private readonly DialogComponent _dialogComponent;
 
     /// <summary>
     /// constructor
@@ -15,6 +17,7 @@ internal class AddRolePage
     public AddRolePage(IPage page)
     {
         _page = page;
+        _dialogComponent = new DialogComponent(page);
     }
 
     /// <summary>
@@ -26,12 +29,12 @@ internal class AddRolePage
     {
         if (!_page.Url.EndsWith("roles/list"))
         {
-            await _page.RunAndWaitForRequestAsync(async () =>
+            await _page.RunAndWaitForResponseAsync(async () =>
             {
                 await _page.ClickAsync("a[href='./roles/list']");
-            }, request =>
+            }, response =>
             {
-                return request.Url.EndsWith("api/roles") && request.Method == "GET";
+                return response.Url.Contains("api/roles?") && response.Request.Method == "GET";
             });
         }
         await _page.ClickAsync("#btnNew");
@@ -47,20 +50,10 @@ internal class AddRolePage
     {
         await _page.FillAsync("#inputRoleName", roleName);
         await _page.ClickAsync("#btnCreate");
-        await _page.WaitForURLAsync(new Regex(".*/roles/list"), new PageWaitForURLOptions
+        await Assertions.Expect(_page).ToHaveURLAsync(new Regex(".*/roles/list"), new PageAssertionsToHaveURLOptions
         {
-            WaitUntil = WaitUntilState.NetworkIdle
+            Timeout = 15000
         });
-        //wait for the snackbar to show up
-        await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-        {
-            Timeout = 5000
-        });
-        await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await _page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
-        {
-            State = WaitForSelectorState.Detached,
-            Timeout = 5000
-        });
+        await _dialogComponent.ExpectSuccessAsync();
     }
 }

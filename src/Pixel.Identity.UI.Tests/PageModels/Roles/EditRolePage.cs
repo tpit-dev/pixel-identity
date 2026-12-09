@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
 
@@ -24,13 +25,14 @@ internal class EditRolePage
     }
 
     /// <summary>
-    /// Navigate to edit role page for a given roleName
+    /// Navigate to edit role page for a given roleId
     /// </summary>
-    /// <param name="roleName">Role to edit</param>
+    /// <param name="baseUrl">Base URL of the identity application</param>
+    /// <param name="roleId">Id of the role to edit</param>
     /// <returns></returns>
-    public async Task GoToAsync(string roleName)
+    public async Task GoToAsync(string baseUrl, string roleId)
     {
-        await _page.GotoAsync($"/roles/edit/{roleName}");
+        await _page.GotoAsync($"{baseUrl.TrimEnd('/')}/roles/edit/{Uri.EscapeDataString(roleId)}");
     }
 
     /// <summary>
@@ -42,34 +44,14 @@ internal class EditRolePage
     {
         await _page.ClickAsync("#toggleRoleNameEdit");
         await _page.FillAsync("#txtRoleName", newRoleName);
-        await _page.RunAndWaitForRequestAsync(async () =>
+        await _page.RunAndWaitForResponseAsync(async () =>
         {
             await _page.Locator("#btnUpdateRoleName").ClickAsync();
-        }, request =>
+        }, response =>
         {
-            return request.Url.EndsWith("/api/roles") && request.Method == "PUT";
+            return response.Url.EndsWith("/api/roles") && response.Request.Method == "PUT";
         });
-        //wait for the snackbar to show up
-        await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-        {
-            Timeout = 5000
-        });
-        var successSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-success");
-        if (await successSnackbar.Locator("button").IsVisibleAsync())
-        {
-            await successSnackbar.Locator("button").ClickAsync();
-            await successSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
-            return true;
-        }
-
-        var errorSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-error");
-        if (await errorSnackbar.Locator("button").IsVisibleAsync())
-        {
-            await errorSnackbar.Locator("button").ClickAsync();
-            await errorSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
-            return false;
-        }
-        return false;
+        return await _dialogComponent.EnsureSuccessAsync();
     }
 
     /// <summary>

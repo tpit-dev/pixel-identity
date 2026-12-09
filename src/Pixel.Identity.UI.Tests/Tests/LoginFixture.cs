@@ -1,15 +1,15 @@
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
+using Pixel.Identity.UI.Tests.NUnit;
 using Pixel.Identity.UI.Tests.PageModels;
 
 namespace Pixel.Identity.UI.Tests;
 
 
 [TestFixture, Order(30)]
-public class LoginFixture : PageTest
+internal class LoginFixture : PageIsolationTest
 {
     private IConfiguration _configuration;
     private string _baseUrl;

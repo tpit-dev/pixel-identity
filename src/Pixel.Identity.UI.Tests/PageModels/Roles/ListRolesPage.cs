@@ -28,12 +28,16 @@ internal class ListRolesPage : ListPage
     {
         if (!Page.Url.EndsWith("roles/list"))
         {
-            await Page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await Page.ClickAsync("a[href='./roles/list']");
-            }, request =>
+            }, response =>
             {
-                return request.Url.Contains("api/roles?") && request.Method == "GET";
+                return response.Url.Contains("api/roles?") && response.Request.Method == "GET";
+            });
+            await Table.Rows.First.WaitForAsync(new LocatorWaitForOptions
+            {
+                Timeout = 5000
             });
         }
         else

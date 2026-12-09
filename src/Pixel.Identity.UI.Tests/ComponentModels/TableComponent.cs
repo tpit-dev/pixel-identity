@@ -10,8 +10,9 @@ namespace Pixel.Identity.UI.Tests.ComponentModels;
 internal class TableComponent
 {
     protected readonly IPage Page;
-    protected readonly ILocator Table;   
-   
+    protected readonly ILocator Table;
+    private readonly DialogComponent _dialogComponent;
+
     /// <summary>
     /// constructor
     /// </summary>
@@ -20,7 +21,8 @@ internal class TableComponent
     public TableComponent(IPage page, ILocator table)
     {
         Page = page;
-        Table = table;        
+        Table = table;
+        _dialogComponent = new DialogComponent(page);
     }
 
     /// <summary>
@@ -36,30 +38,23 @@ internal class TableComponent
     }
 
     /// <summary>
-    /// Search roles matching specified filter and wait for requet to finish
+    /// Search rows matching specified filter and wait for response to finish
     /// </summary>
     /// <param name="filter">search text</param>
-    /// <param name="requestUrl">Used with RequestFinished predicate</param>
+    /// <param name="requestUrl">Used with response URL predicate</param>
     /// <returns></returns>
     public async Task SearchAndWaitForRequestAsync(string filter, string requestUrl)
     {
-        await Page.RunAndWaitForRequestFinishedAsync(async () =>
+        await Page.RunAndWaitForResponseAsync(async () =>
         {
-           await SearchAsync(filter);
-        },
-        new PageRunAndWaitForRequestFinishedOptions
-        {
-           Predicate = request =>
-           {
-               return request.Url.Contains($"{requestUrl}?") && request.Method == "GET";
-           }
-        });
+            await SearchAsync(filter);
+        }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
     }
 
     /// <summary>
-    /// Clear any active search filter and return to page 1 without leaving the list page
+    /// Clear any active search filter, reset page size to default (10), and return to page 1 without leaving the list page
     /// </summary>
-    public async Task ResetStateAsync(string requestUrl)
+    public async Task ResetStateAsync(string requestUrl, string defaultPageSize = "10")
     {
         var searchBox = Table.Locator("#txtSearchBox");
         if (!string.IsNullOrEmpty(await searchBox.InputValueAsync()))
@@ -67,16 +62,14 @@ internal class TableComponent
             await SearchAndWaitForRequestAsync(string.Empty, requestUrl);
         }
 
+        await SetPageSizeAndWaitForRequestAsync(defaultPageSize, requestUrl);
+
         if (await CanNavigateToPrevious())
         {
-            await Page.RunAndWaitForRequestFinishedAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(0).ClickAsync();
-            },
-            new PageRunAndWaitForRequestFinishedOptions
-            {
-                Predicate = request => request.Url.Contains($"{requestUrl}?") && request.Method == "GET"
-            });
+            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
         }
     }
 
@@ -86,7 +79,17 @@ internal class TableComponent
     public ILocator Rows => Table.Locator("table.mud-table-root>tbody tr");
 
     /// <summary>
-    /// Get the number of roles avaialbe on roles table
+    /// Locator for the Next page pagination button
+    /// </summary>
+    public ILocator NextPageButton => Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2);
+
+    /// <summary>
+    /// Locator for the Previous page pagination button
+    /// </summary>
+    public ILocator PreviousPageButton => Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1);
+
+    /// <summary>
+    /// Get the number of rows available in the table
     /// </summary>
     /// <returns></returns>
     public async Task<int> GetRowCountAsync()
@@ -95,7 +98,7 @@ internal class TableComponent
     }
 
     /// <summary>
-    /// Get all the matching rows filterd by predicate
+    /// Get all the matching rows filtered by predicate
     /// </summary>
     /// <param name="predicate">Predicate to filter rows</param>
     /// <returns></returns>
@@ -105,37 +108,33 @@ internal class TableComponent
         var rowCount = await GetRowCountAsync();
         for (var i = 0; i < rowCount; i++)
         {
-            var row = Table.Locator("table.mud-table-root>tbody tr").Nth(i);
+            var row = Rows.Nth(i);
             if (await predicate(row))
             {
-                matchingRows.Add(row);  
+                matchingRows.Add(row);
             }
         }
         return matchingRows;
     }
 
     /// <summary>
-    /// Search for specified role and click the edit button and wait for request to finish
+    /// Click the edit button on the first matching row and wait for response to finish
     /// </summary>
     /// <param name="predicate">Predicate to select target row</param>
-    /// <param name="requestUrl">Used with RequestFinished predicate</param>
+    /// <param name="requestUrl">Used with response URL predicate</param>
     /// <returns></returns>
     public async Task<bool> EditFirstMatchingRowAsync(Func<ILocator, Task<bool>> predicate, string requestUrl)
     {
         var rowCount = await GetRowCountAsync();
         for (var i = 0; i < rowCount; i++)
         {
-            var row = Table.Locator("table.mud-table-root>tbody tr").Nth(i);
+            var row = Rows.Nth(i);
             if (await predicate(row))
             {
-                await Page.RunAndWaitForRequestFinishedAsync(async () =>
+                await Page.RunAndWaitForResponseAsync(async () =>
                 {
                     await row.Locator("#btnEdit").ClickAsync();
-                },
-                new PageRunAndWaitForRequestFinishedOptions
-                {
-                    Predicate = request => request.Url.Contains($"{requestUrl}") && request.Method == "GET"
-                });                        
+                }, response => response.Url.Contains($"{requestUrl}") && response.Request.Method == "GET");
                 return true;
             }
         }
@@ -143,30 +142,22 @@ internal class TableComponent
     }
 
     /// <summary>
-    /// Search for specifed role and click on delete button
+    /// Click the delete button on the first matching row and confirm deletion
     /// </summary>
     /// <param name="predicate">Predicate to select target row</param>
-    /// <param name="requestUrl">Used with RequestFinished predicate</param>
+    /// <param name="requestUrl">Unused; retained for signature compatibility</param>
     /// <returns></returns>
     public async Task<bool> DeleteFirstMatchingRowAsync(Func<ILocator, Task<bool>> predicate, string requestUrl)
     {
         var rowCount = await GetRowCountAsync();
         for (var i = 0; i < rowCount; i++)
         {
-            var row = Table.Locator("table.mud-table-root>tbody tr").Nth(i);          
+            var row = Rows.Nth(i);
             if (await predicate(row))
             {
                 await row.Locator("#btnDelete").ClickAsync();
                 await Page.Locator("div[role='dialog'] button.mud-button-text-primary").ClickAsync();
-                // Wait for the app's success message instead of the request event, which timed out even though the delete was processed
-                var snackbar = Page.Locator("div.mud-snackbar.mud-alert-filled-success");
-                await snackbar.WaitForAsync();
-                await snackbar.Locator("button").ClickAsync();
-                await snackbar.WaitForAsync(new LocatorWaitForOptions
-                {
-                    State = WaitForSelectorState.Detached,
-                    Timeout = 5000
-                });
+                await _dialogComponent.ExpectSuccessAsync();
                 return true;
             }
         }
@@ -174,34 +165,36 @@ internal class TableComponent
     }
 
     /// <summary>
-    /// Change page size on table and wait for get request to finish.
+    /// Change page size on table and wait for get response to finish.
     /// </summary>
     /// <param name="pageSize">Page size to be set</param>
-    /// <param name="requestUrl">Used with RequestFinished predicate</param>
+    /// <param name="requestUrl">Used with response URL predicate</param>
     /// <returns></returns>
     public async Task<bool> SetPageSizeAndWaitForRequestAsync(string pageSize, string requestUrl)
     {
-        if ((await Table.Locator("div.mud-table-pagination-select").InnerTextAsync()).Equals(pageSize))
+        if ((await Table.Locator("div.mud-table-pagination-select").InnerTextAsync()).Trim().Equals(pageSize))
         {
             return true;
         }
         await Table.Locator("div.mud-table-pagination div.mud-select[id*='select']").ClickAsync();
         //popup node is not within table
-        var itemsCount = await Page.Locator("div.mud-popover-provider div.mud-list-item-text>p").CountAsync();
+        var items = Page.Locator("div.mud-popover-provider div.mud-list-item-text>p");
+        await items.First.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 5000
+        });
+        var itemsCount = await items.CountAsync();
         for (var i = 0; i < itemsCount; i++)
         {
-            var item = Page.Locator("div.mud-popover-provider div.mud-list-item-text>p").Nth(i);
+            var item = items.Nth(i);
             var itemText = await item.TextContentAsync();
-            if (itemText?.Equals(pageSize) ?? false)
+            if (itemText?.Trim().Equals(pageSize) ?? false)
             {
-                await Page.RunAndWaitForRequestFinishedAsync(async () =>
+                await Page.RunAndWaitForResponseAsync(async () =>
                 {
                     await item.ClickAsync();
-                },
-                new PageRunAndWaitForRequestFinishedOptions
-                {
-                    Predicate = request => request.Url.Contains($"{requestUrl}?") && request.Method == "GET"
-                });
+                }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
                 return true;
             }
         }
@@ -214,26 +207,22 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> CanNavigateToNext()
     {
-        return await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2).IsEnabledAsync();
+        return await NextPageButton.IsEnabledAsync();
     }
 
     /// <summary>
-    /// Navigate to next page and wait for request to finish
+    /// Navigate to next page and wait for response to finish
     /// </summary>
-    /// <param name="requestUrl">Used with RequestFinished predicate</param>
+    /// <param name="requestUrl">Used with response URL predicate</param>
     /// <returns></returns>
     public async Task<bool> NavigateToNextAndWaitForRequestAsync(string requestUrl)
     {
         if (await CanNavigateToNext())
         {
-            await Page.RunAndWaitForRequestFinishedAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
-                await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(2).ClickAsync();
-            },
-            new PageRunAndWaitForRequestFinishedOptions
-            {
-                Predicate = request => request.Url.Contains($"{requestUrl}?") && request.Method == "GET"
-            });
+                await NextPageButton.ClickAsync();
+            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
             return true;
         }
         return false;
@@ -245,27 +234,22 @@ internal class TableComponent
     /// <returns></returns>
     public async Task<bool> CanNavigateToPrevious()
     {
-        return await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1).IsEnabledAsync();
-
+        return await PreviousPageButton.IsEnabledAsync();
     }
 
     /// <summary>
-    /// Navigate to previous page and wait for request to finish
+    /// Navigate to previous page and wait for response to finish
     /// </summary>
-    /// <param name="requestUrl">Used with RequestFinished predicate</param>
+    /// <param name="requestUrl">Used with response URL predicate</param>
     /// <returns></returns>
     public async Task<bool> NavigateToPreviousAndWaitForRequestAsync(string requestUrl)
     {
         if (await CanNavigateToPrevious())
         {
-            await Page.RunAndWaitForRequestFinishedAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
-                await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(1).ClickAsync();
-            },
-            new PageRunAndWaitForRequestFinishedOptions
-            {
-                Predicate = request => request.Url.Contains($"{requestUrl}?") && request.Method == "GET"
-            });
+                await PreviousPageButton.ClickAsync();
+            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
             return true;
         }
         return false;

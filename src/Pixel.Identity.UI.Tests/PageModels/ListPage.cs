@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.ComponentModels;
 
@@ -49,7 +50,17 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public ILocator Rows => Table.Rows;
 
         /// <summary>
-        /// Get the number of rows avaialbe in table
+        /// Locator for the Next page pagination button
+        /// </summary>
+        public ILocator NextPageButton => Table.NextPageButton;
+
+        /// <summary>
+        /// Locator for the Previous page pagination button
+        /// </summary>
+        public ILocator PreviousPageButton => Table.PreviousPageButton;
+
+        /// <summary>
+        /// Get the number of rows available in table
         /// </summary>
         /// <returns></returns>
         public async Task<int> GetCountAsync()
@@ -65,20 +76,50 @@ namespace Pixel.Identity.UI.Tests.PageModels
         public async Task<bool> EditAsync(string key)
         {
             await SearchAsync(key);
-            return await Table.EditFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
-                                                                                   ?? false, GetRequestUrl());
+            if (!await WaitForRowWithKeyAsync(key))
+            {
+                return false;
+            }
+            return await Table.EditFirstMatchingRowAsync(
+                async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Trim().Equals(key) ?? false,
+                GetRequestUrl());
         }
 
         /// <summary>
-        /// Search for specifed key and click delete button on first matching row
+        /// Search for specified key and click delete button on first matching row
         /// </summary>
         /// <param name="key"></param>
         /// <returns></returns>
         public async Task<bool> DeleteAsync(string key)
         {
             await SearchAsync(key);
-            return await Table.DeleteFirstMatchingRowAsync(async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Equals(key)
-                                                                                    ?? false, GetRequestUrl());
+            if (!await WaitForRowWithKeyAsync(key))
+            {
+                return false;
+            }
+            return await Table.DeleteFirstMatchingRowAsync(
+                async row => (await row.Locator("td[data-label='#']").TextContentAsync())?.Trim().Equals(key) ?? false,
+                GetRequestUrl());
+        }
+
+        private async Task<bool> WaitForRowWithKeyAsync(string key)
+        {
+            try
+            {
+                await Table.Rows.Locator("td[data-label='#']")
+                    .GetByText(key, new LocatorGetByTextOptions { Exact = true })
+                    .First
+                    .WaitForAsync(new LocatorWaitForOptions
+                    {
+                        State = WaitForSelectorState.Visible,
+                        Timeout = 5000
+                    });
+                return true;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

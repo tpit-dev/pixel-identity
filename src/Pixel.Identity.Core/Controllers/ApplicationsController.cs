@@ -61,7 +61,7 @@ namespace Pixel.Identity.Core.Controllers
         }
 
         /// <summary>
-        /// Map the view model to an OpenIddict descriptor. Permissions, requirements and URIs are copied by hand because
+        /// Map the view model to an OpenIddict descriptor. Permissions, requirements, URIs and settings are copied by hand because
         /// the descriptor only exposes them as read-only collections, so mapping alone drops them.
         /// </summary>
         /// <param name="application"></param>
@@ -77,6 +77,8 @@ namespace Pixel.Identity.Core.Controllers
                 descriptor.RedirectUris.Add(redirectUri);
             foreach (var postLogoutRedirectUri in application.PostLogoutRedirectUris)
                 descriptor.PostLogoutRedirectUris.Add(postLogoutRedirectUri);
+            foreach (var (key, value) in application.Settings)
+                descriptor.Settings[key] = value;
             return descriptor;
         }
 

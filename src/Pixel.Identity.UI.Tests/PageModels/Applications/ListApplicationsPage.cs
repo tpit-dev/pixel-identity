@@ -28,12 +28,16 @@ internal class ListApplicationsPage : ListPage
     {
         if (!Page.Url.EndsWith("applications/list"))
         {
-            await Page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await Page.ClickAsync("a[href='./applications/list']");
-            }, request =>
+            }, response =>
             {
-                return request.Url.Contains("api/applications?") && request.Method == "GET";
+                return response.Url.Contains("api/applications?") && response.Request.Method == "GET";
+            });
+            await Table.Rows.First.WaitForAsync(new LocatorWaitForOptions
+            {
+                Timeout = 5000
             });
         }
         else

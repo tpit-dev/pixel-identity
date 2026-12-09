@@ -1,14 +1,14 @@
 ﻿using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
+using Pixel.Identity.UI.Tests.NUnit;
 using Pixel.Identity.UI.Tests.PageModels;
 
 namespace Pixel.Identity.UI.Tests;
 
 [TestFixture, Order(20)]
-internal class LogoutFixture : PageTest
+internal class LogoutFixture : PageIsolationTest
 {
     private IConfiguration _configuration;
     private string _baseUrl;
@@ -26,7 +26,7 @@ internal class LogoutFixture : PageTest
     /// Validate that it should be possible to sign out
     /// </summary>
     /// <returns></returns>
-    [Ignore("Logout doesn't properly navigate to authentication/logged-out but gets stuck at authentication/logout-callback on docker builds")]
+    //[Ignore("Logout doesn't properly navigate to authentication/logged-out but gets stuck at authentication/logout-callback on docker builds")]
     [Test, Order(1)]
     public async Task Validate_That_Can_Sign_Out()
     {

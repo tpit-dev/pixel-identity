@@ -1,12 +1,14 @@
 ﻿using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
+using Pixel.Identity.UI.Tests.ComponentModels;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 {
     internal class AddScopePage
     {
         private readonly IPage _page;
+        private readonly DialogComponent _dialogComponent;
 
         /// <summary>
         /// constructor
@@ -15,6 +17,7 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         public AddScopePage(IPage page)
         {
             _page = page;
+            _dialogComponent = new DialogComponent(page);
         }
 
         /// <summary>
@@ -26,12 +29,12 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         {
             if (!_page.Url.EndsWith("scopes/list"))
             {
-                await _page.RunAndWaitForRequestAsync(async () =>
+                await _page.RunAndWaitForResponseAsync(async () =>
                 {
                     await _page.ClickAsync("a[href='./scopes/list']");
-                }, request =>
+                }, response =>
                 {
-                    return request.Url.EndsWith("api/scopes") && request.Method == "GET";
+                    return response.Url.Contains("api/scopes?") && response.Request.Method == "GET";
                 });
             }
             await _page.ClickAsync("#btnNew");
@@ -58,21 +61,11 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             }
             await _page.ClickAsync("#btnAddScope");
 
-            await _page.WaitForURLAsync(new Regex(".*/scopes/list"), new PageWaitForURLOptions
+            await Assertions.Expect(_page).ToHaveURLAsync(new Regex(".*/scopes/list"), new PageAssertionsToHaveURLOptions
             {
-                WaitUntil = WaitUntilState.NetworkIdle
+                Timeout = 15000
             });
-            //wait for the snackbar to show up
-            await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000
-            });
-            await _page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await _page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
-            {
-                State = WaitForSelectorState.Detached,
-                Timeout = 5000
-            });
+            await _dialogComponent.ExpectSuccessAsync();
         }
     }
 }

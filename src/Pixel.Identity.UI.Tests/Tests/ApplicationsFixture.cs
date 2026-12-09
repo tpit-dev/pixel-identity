@@ -1,12 +1,10 @@
 ﻿using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Playwright;
 using NUnit.Framework;
+using Pixel.Identity.UI.Tests.ComponentModels;
 using Pixel.Identity.UI.Tests.Helpers;
 using Pixel.Identity.UI.Tests.NUnit;
-using Pixel.Identity.UI.Tests.PageModels;
 using Pixel.Identity.UI.Tests.PageModels.Applications;
 
 namespace Pixel.Identity.UI.Tests;
@@ -31,6 +29,29 @@ internal class ApplicationsFixture : PageSessionTest
         // Session cookies come from the shared storage state, so no login is needed here
         await Page.GotoAsync(_baseUrl);
         await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+        await CleanupTestApplicationsAsync();
+    }
+
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
+    {
+        await CleanupTestApplicationsAsync();
+    }
+
+    private async Task CleanupTestApplicationsAsync()
+    {
+        var api = await CreateAdminApiContextAsync(Page);
+        try
+        {
+            await TestDataManager.DeleteApplicationsAsync(
+                api,
+                _baseUrl,
+                ApplicationCollection.GetAllApplications().Select(a => a.ClientId));
+        }
+        finally
+        {
+            await api.DisposeAsync();
+        }
     }
 
     /// <summary>
@@ -56,10 +77,8 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var rolesCount = await listApplicationsPage.GetCountAsync();
-        Assert.That(rolesCount, Is.EqualTo(1));
-        var canNavigateToNext = await listApplicationsPage.CanNavigateToNext();
-        Assert.That(canNavigateToNext, Is.False);
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(1);
+        await Expect(listApplicationsPage.NextPageButton).ToBeDisabledAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 
@@ -72,8 +91,7 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var canNavigateToPrevious = await listApplicationsPage.CanNavigateToPrevious();
-        Assert.That(canNavigateToPrevious, Is.False);
+        await Expect(listApplicationsPage.PreviousPageButton).ToBeDisabledAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 
@@ -98,9 +116,8 @@ internal class ApplicationsFixture : PageSessionTest
         // Match the message text directly; it is rendered in a container that has no stable selector
         await Expect(Page.GetByText("'Client Id' must not be empty.", new() { Exact = true })).ToBeVisibleAsync();
         await Expect(Page.GetByText("'Display Name' must not be empty.", new() { Exact = true })).ToBeVisibleAsync();
-        await Assert.ThatAsync(async () => await Page.Locator("div.validation-message").Nth(0).InnerTextAsync(), Is.EqualTo("RedirectUris is required for Authorization Code Flow"));
-        await Assert.ThatAsync(async () => await Page.Locator("div.validation-message").Nth(1).InnerTextAsync(), Is.EqualTo("PostLogoutRedirectUris is required for Authorization Code Flow"));
-
+        await Expect(Page.Locator("div.validation-message").Nth(0)).ToHaveTextAsync("RedirectUris is required for Authorization Code Flow");
+        await Expect(Page.Locator("div.validation-message").Nth(1)).ToHaveTextAsync("PostLogoutRedirectUris is required for Authorization Code Flow");
     }
 
     /// <summary>
@@ -137,17 +154,7 @@ internal class ApplicationsFixture : PageSessionTest
         await addApplicationPage.AddRedirectUri(application.RedirectUris);
         await addApplicationPage.AddPostLogoutRedirectUri(application.PostLogoutRedirectUris);
         await Page.Locator("button[type='submit']").ClickAsync();
-        //wait for the snackbar to show up
-        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-        {
-            Timeout = 5000
-        });
-        await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
-        await Page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-error", new PageWaitForSelectorOptions
-        {
-            State = WaitForSelectorState.Detached,
-            Timeout = 5000
-        });      
+        Assert.That(await new DialogComponent(Page).EnsureErrorAsync(), Is.True);
     }
 
     /// <summary>
@@ -159,13 +166,10 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var applicationCount = await listApplicationsPage.GetCountAsync();
-        Assert.That(applicationCount, Is.EqualTo(10));
-        var canNavigateToNext = await listApplicationsPage.CanNavigateToNext();
-        Assert.That(canNavigateToNext, Is.True);
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(10);
+        await Expect(listApplicationsPage.NextPageButton).ToBeEnabledAsync();
         await listApplicationsPage.NavigateToNextAsync();
-        applicationCount = await listApplicationsPage.GetCountAsync();
-        Assert.That(applicationCount, Is.EqualTo(2));
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(2);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 
@@ -178,13 +182,12 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();     
-        await Assert.ThatAsync(async () => await listApplicationsPage.GetCountAsync(), Is.EqualTo(10));
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(10);
         await listApplicationsPage.NavigateToNextAsync();       
-        await Assert.ThatAsync(async () => await listApplicationsPage.GetCountAsync(), Is.EqualTo(2));
-        var canNavigateToPrevious = await listApplicationsPage.CanNavigateToPrevious();
-        Assert.That(canNavigateToPrevious, Is.True);
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(2);
+        await Expect(listApplicationsPage.PreviousPageButton).ToBeEnabledAsync();
         await listApplicationsPage.NavigateToPreviousAsync();      
-        await Assert.ThatAsync(async () => await listApplicationsPage.GetCountAsync(), Is.EqualTo(10));
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(10);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 
@@ -202,8 +205,7 @@ internal class ApplicationsFixture : PageSessionTest
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
         await listApplicationsPage.SetPageSizeAsync(pageSize);
-        var scopesCount = await listApplicationsPage.GetCountAsync();
-        Assert.That(scopesCount, Is.EqualTo(expectedCount));
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(expectedCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 
@@ -226,8 +228,7 @@ internal class ApplicationsFixture : PageSessionTest
         await listApplicationsPage.GoToAsync();
         await listApplicationsPage.SetPageSizeAsync(pageSize);
         await listApplicationsPage.SearchAsync(searchFilter);
-        var count = await listApplicationsPage.GetCountAsync();
-        Assert.That(count, Is.EqualTo(expectedRowCount));
+        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(expectedRowCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }
 
@@ -236,16 +237,17 @@ internal class ApplicationsFixture : PageSessionTest
     {        
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
+        var canEdit = await listApplicationsPage.EditAsync("application-10");
+        Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
-        await editApplicationPage.GoToAsync(_baseUrl, "application-10");
         await editApplicationPage.SetDisplayName("application-one-zero");
         await editApplicationPage.RemoveRedirectUri(new[] { "http://application-ten/pauth/authentication/login-callback" });
-        await editApplicationPage.RemovePostLogoutRedirectUri(new[] { "http://application-zero-ten/pauth/authentication/logout-callback" });
+        await editApplicationPage.RemovePostLogoutRedirectUri(new[] { "http://application-ten/pauth/authentication/logout-callback" });
         await editApplicationPage.AddRedirectUri(new[] { "http://application-one-zero/pauth/authentication/login-callback" });
         await editApplicationPage.AddPostLogoutRedirectUri(new[] { "http://application-one-zero/pauth/authentication/logout-callback" });
         await editApplicationPage.AddPermission("address");
         await editApplicationPage.RemovePermission("profile");
-        await editApplicationPage.Submit(false);
+        await editApplicationPage.Submit();
     }
 
     [Test, Order(80)]
@@ -253,8 +255,9 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
+        var canEdit = await listApplicationsPage.EditAsync("application-11");
+        Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
-        await editApplicationPage.GoToAsync(_baseUrl, "application-11");
         await editApplicationPage.SetJsonWebKey("""
                                                 -----BEGIN EC PRIVATE KEY-----
                                                 MHcCAQEEIMGxf/eMzKuW2F8KKWPJo3bwlrO68rK5+xCeO1atwja2oAoGCCqGSM49
@@ -262,7 +265,7 @@ internal class ApplicationsFixture : PageSessionTest
                                                 nBsExNsl7SOYOiIhgTaX6+PTS7yxTnmvSw==
                                                 -----END EC PRIVATE KEY-----
                                                 """);
-        await editApplicationPage.Submit(false);
+        await editApplicationPage.Submit();
     }
 
     [Test, Order(90)]
@@ -270,10 +273,11 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
+        var canEdit = await listApplicationsPage.EditAsync("application-01");
+        Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
-        await editApplicationPage.GoToAsync(_baseUrl, "application-01");
         await editApplicationPage.AddSetting("IdentityToken", "00:05:00");       
-        await editApplicationPage.Submit(false);
+        await editApplicationPage.Submit();
     }
 
     [Test, Order(100)]
@@ -281,10 +285,11 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
+        var canEdit = await listApplicationsPage.EditAsync("application-01");
+        Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
-        await editApplicationPage.GoToAsync(_baseUrl, "application-01");   
         await editApplicationPage.RemoveSetting("AccessToken");
-        await editApplicationPage.Submit(false);
+        await editApplicationPage.Submit();
     }
 
     [Test, Order(110)]
@@ -292,10 +297,11 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
+        var canEdit = await listApplicationsPage.EditAsync("application-10");
+        Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
-        await editApplicationPage.GoToAsync(_baseUrl, "application-10");
-        await Assert.ThatAsync(async () => await editApplicationPage.TryAddScope("Offline Access"), Is.True);
-        await editApplicationPage.Submit(false);
+        Assert.That(await editApplicationPage.TryAddScope("Offline Access"), Is.True);
+        await editApplicationPage.Submit();
     }
 
     /// <summary>

@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.Playwright;
+using NUnit.Framework;
+
+namespace Pixel.Identity.UI.Tests.Helpers;
+
+/// <summary>
+/// Deterministic API helpers for seeding and cleaning test entities so fixtures can run independently and repeatedly.
+/// </summary>
+internal static class TestDataManager
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    public static async Task DeleteUsersAsync(IAPIRequestContext api, string baseUrl, IEnumerable<string> userEmails)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        foreach (var email in userEmails)
+        {
+            var response = await api.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString(email)}").ConfigureAwait(false);
+            AssertDeletedOrNotFound(response, $"user '{email}'");
+        }
+    }
+
+    public static async Task SeedUsersAsync(IAPIRequestContext api, string baseUrl, IEnumerable<User> users)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        foreach (var user in users)
+        {
+            var response = await api.PostAsync($"{apiBase}/api/users", new APIRequestContextOptions
+            {
+                DataObject = new
+                {
+                    email = user.Email,
+                    password = user.Password,
+                    confirmPassword = user.Password
+                }
+            }).ConfigureAwait(false);
+
+            if (!response.Ok)
+            {
+                var body = await response.TextAsync().ConfigureAwait(false);
+                Assert.Fail($"Failed to seed user '{user.Email}'. HTTP {response.Status}: {body}");
+            }
+        }
+    }
+
+    public static async Task DeleteRolesAsync(IAPIRequestContext api, string baseUrl, IEnumerable<string> roleNames)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        foreach (var roleName in roleNames)
+        {
+            var response = await api.DeleteAsync($"{apiBase}/api/roles/{Uri.EscapeDataString(roleName)}").ConfigureAwait(false);
+            AssertDeletedOrNotFound(response, $"role '{roleName}'");
+        }
+    }
+
+    public static async Task DeleteScopesAsync(IAPIRequestContext api, string baseUrl, ISet<string> scopeNames)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        var listResponse = await api.GetAsync($"{apiBase}/api/scopes?currentPage=1&pageSize=100").ConfigureAwait(false);
+        if (!listResponse.Ok)
+        {
+            var body = await listResponse.TextAsync().ConfigureAwait(false);
+            Assert.Fail($"Failed to query scopes for cleanup. HTTP {listResponse.Status}: {body}");
+        }
+
+        var json = await listResponse.TextAsync().ConfigureAwait(false);
+        var pagedScopes = JsonSerializer.Deserialize<PagedScopesDto>(json, JsonOptions);
+        if (pagedScopes?.Items is null)
+        {
+            return;
+        }
+
+        foreach (var scope in pagedScopes.Items)
+        {
+            if (!string.IsNullOrEmpty(scope.Name) && scopeNames.Contains(scope.Name) && !string.IsNullOrEmpty(scope.Id))
+            {
+                var deleteResponse = await api.DeleteAsync($"{apiBase}/api/scopes/{Uri.EscapeDataString(scope.Id)}").ConfigureAwait(false);
+                AssertDeletedOrNotFound(deleteResponse, $"scope '{scope.Name}'");
+            }
+        }
+    }
+
+    public static async Task DeleteApplicationsAsync(IAPIRequestContext api, string baseUrl, IEnumerable<string> clientIds)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        foreach (var clientId in clientIds)
+        {
+            var response = await api.DeleteAsync($"{apiBase}/api/applications/{Uri.EscapeDataString(clientId)}").ConfigureAwait(false);
+            AssertDeletedOrNotFound(response, $"application '{clientId}'");
+        }
+    }
+
+    private static void AssertDeletedOrNotFound(IAPIResponse response, string entityDescription)
+    {
+        Assert.That(
+            response.Ok || response.Status == 404,
+            Is.True,
+            $"Unexpected HTTP {response.Status} ({response.StatusText}) while cleaning up {entityDescription}.");
+    }
+
+    private sealed class PagedScopesDto
+    {
+        public List<ScopeItemDto> Items { get; set; }
+    }
+
+    private sealed class ScopeItemDto
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+}

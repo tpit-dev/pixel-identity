@@ -1,10 +1,9 @@
 ﻿using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using Pixel.Identity.UI.Tests.ComponentModels;
 using Pixel.Identity.UI.Tests.Helpers;
 using Pixel.Identity.UI.Tests.NUnit;
-using Pixel.Identity.UI.Tests.PageModels;
 using Pixel.Identity.UI.Tests.PageModels.Roles;
 
 namespace Pixel.Identity.UI.Tests
@@ -12,6 +11,13 @@ namespace Pixel.Identity.UI.Tests
     [TestFixture, Order(40)]
     internal class RolesFixture : PageSessionTest
     {
+        private static readonly string[] TestRoleNames =
+        [
+            "IdentityUser",
+            "role-1", "role-2", "role-3", "role-4", "role-5",
+            "role-6", "role-7", "role-8", "role-9", "role-10", "role-11"
+        ];
+
         private readonly string _baseUrl;      
 
         public RolesFixture()
@@ -26,7 +32,26 @@ namespace Pixel.Identity.UI.Tests
             // Session cookies come from the shared storage state, so no login is needed here
             await Page.GotoAsync(_baseUrl);
             await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
-           
+            await CleanupTestRolesAsync();
+        }
+
+        [OneTimeTearDown]
+        public async Task OneTimeTearDown()
+        {
+            await CleanupTestRolesAsync();
+        }
+
+        private async Task CleanupTestRolesAsync()
+        {
+            var api = await CreateAdminApiContextAsync(Page);
+            try
+            {
+                await TestDataManager.DeleteRolesAsync(api, _baseUrl, TestRoleNames);
+            }
+            finally
+            {
+                await api.DisposeAsync();
+            }
         }
       
         /// <summary>
@@ -52,10 +77,8 @@ namespace Pixel.Identity.UI.Tests
         {          
             var listRolesPage = new ListRolesPage(Page);
             await listRolesPage.GoToAsync();
-            var rolesCount = await listRolesPage.GetCountAsync();
-            Assert.That(rolesCount, Is.EqualTo(1));
-            var canNavigateToNext = await listRolesPage.CanNavigateToNext();
-            Assert.That(canNavigateToNext, Is.False);
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(1);
+            await Expect(listRolesPage.NextPageButton).ToBeDisabledAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 
@@ -68,8 +91,7 @@ namespace Pixel.Identity.UI.Tests
         {
             var listRolesPage = new ListRolesPage(Page);
             await listRolesPage.GoToAsync();
-            var canNavigateToPrevious = await listRolesPage.CanNavigateToPrevious();
-            Assert.That(canNavigateToPrevious, Is.False);
+            await Expect(listRolesPage.PreviousPageButton).ToBeDisabledAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 
@@ -115,7 +137,7 @@ namespace Pixel.Identity.UI.Tests
             await addRolesPage.GoToAsync();
             await Page.FillAsync("#inputRoleName", roleName);
             await Page.ClickAsync("#btnCreate");
-            await Page.ClickAsync("div.mud-snackbar.mud-alert-filled-error button");
+            Assert.That(await new DialogComponent(Page).EnsureErrorAsync(), Is.True);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/new"));
         }
 
@@ -128,13 +150,10 @@ namespace Pixel.Identity.UI.Tests
         {
             var listRolesPage = new ListRolesPage(Page);
             await listRolesPage.GoToAsync();
-            var rolesCount = await listRolesPage.GetCountAsync();
-            Assert.That(rolesCount, Is.EqualTo(10)); 
-            var canNavigateToNext = await listRolesPage.CanNavigateToNext();
-            Assert.That(canNavigateToNext, Is.True);
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(10);
+            await Expect(listRolesPage.NextPageButton).ToBeEnabledAsync();
             await listRolesPage.NavigateToNextAsync();
-            rolesCount = await listRolesPage.GetCountAsync();
-            Assert.That(rolesCount, Is.EqualTo(2));
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(2);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 
@@ -148,11 +167,10 @@ namespace Pixel.Identity.UI.Tests
             var listRolesPage = new ListRolesPage(Page);
             await listRolesPage.GoToAsync();
             await listRolesPage.NavigateToNextAsync();
-            var canNavigateToPrevious = await listRolesPage.CanNavigateToPrevious();
-            Assert.That(canNavigateToPrevious, Is.True);
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listRolesPage.PreviousPageButton).ToBeEnabledAsync();
             await listRolesPage.NavigateToPreviousAsync();
-            var rolesCount = await listRolesPage.GetCountAsync();
-            Assert.That(rolesCount, Is.EqualTo(10));
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(10);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 
@@ -170,8 +188,7 @@ namespace Pixel.Identity.UI.Tests
             var listRolesPage = new ListRolesPage(Page);
             await listRolesPage.GoToAsync();        
             await listRolesPage.SetPageSizeAsync(pageSize);
-            var rolesCount = await listRolesPage.GetCountAsync();
-            Assert.That(rolesCount, Is.EqualTo(expectedCount));
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(expectedCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 
@@ -195,10 +212,8 @@ namespace Pixel.Identity.UI.Tests
             await listRolesPage.GoToAsync();          
             await listRolesPage.SetPageSizeAsync(pageSize);
             await listRolesPage.SearchAsync(searchFilter);
-            var count = await listRolesPage.GetCountAsync();
-            Assert.That(count, Is.EqualTo(expectedRowCount));
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(expectedRowCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
-
         }
       
         /// <summary>
@@ -219,8 +234,7 @@ namespace Pixel.Identity.UI.Tests
             Assert.That(result, Is.True);
             await listRolesPage.GoToAsync();
             await listRolesPage.SearchAsync(newName);
-            var count = await listRolesPage.GetCountAsync();
-            Assert.That(count, Is.EqualTo(1));
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(1);
         }
 
         /// <summary>
@@ -315,6 +329,7 @@ namespace Pixel.Identity.UI.Tests
         /// <param name="roleName"></param>
         /// <returns></returns>
         [Order(120)]
+        [TestCase("IdentityUser")]
         [TestCase("role-2")]
         [TestCase("role-3")]
         [TestCase("role-4")]

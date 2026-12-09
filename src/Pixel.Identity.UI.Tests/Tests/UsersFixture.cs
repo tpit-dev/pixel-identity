@@ -1,14 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.ComponentModels;
 using Pixel.Identity.UI.Tests.Helpers;
 using Pixel.Identity.UI.Tests.NUnit;
-using Pixel.Identity.UI.Tests.PageModels;
 using Pixel.Identity.UI.Tests.PageModels.Users;
 
 namespace Pixel.Identity.UI.Tests;
@@ -16,6 +13,7 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(35)]
 internal class UsersFixture : PageSessionTest
 {
+    private const string ExtraTestUserEmail = "test_user_12@pixel.com";
     private readonly string _baseUrl;
 
     public UsersFixture()
@@ -30,7 +28,7 @@ internal class UsersFixture : PageSessionTest
         await Page.GotoAsync(_baseUrl);
         await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
 
-        // Ensure fixture test users exist so UsersFixture can run independently of RegisterFixture
+        // Ensure a clean baseline and seed fixture test users so UsersFixture can run independently and repeatedly
         await SeedTestUsersAsync();
     }
 
@@ -42,53 +40,31 @@ internal class UsersFixture : PageSessionTest
 
     private async Task SeedTestUsersAsync()
     {
-        var token = await GetAccessTokenAsync();
-        if (string.IsNullOrEmpty(token))
+        var api = await CreateAdminApiContextAsync(Page);
+        try
         {
-            return;
+            var allTestEmails = UserCollection.GetAllUsers().Select(u => u.Email).Append(ExtraTestUserEmail);
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, allTestEmails);
+            await TestDataManager.SeedUsersAsync(api, _baseUrl, UserCollection.GetAllUsers());
         }
-
-        var headers = new Dictionary<string, string> { ["Authorization"] = $"Bearer {token}" };
-        var apiBase = _baseUrl.TrimEnd('/');
-
-        // Remove leftover user from any previous interrupted run
-        await Page.APIRequest.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString("test_user_12@pixel.com")}",
-            new APIRequestContextOptions { Headers = headers });
-
-        foreach (var user in UserCollection.GetAllUsers())
+        finally
         {
-            await Page.APIRequest.PostAsync($"{apiBase}/api/users", new APIRequestContextOptions
-            {
-                Headers = headers,
-                DataObject = new
-                {
-                    email = user.Email,
-                    password = user.Password,
-                    confirmPassword = user.Password
-                }
-            });
+            await api.DisposeAsync();
         }
     }
 
     private async Task CleanupTestUsersAsync()
     {
-        var token = await GetAccessTokenAsync();
-        if (string.IsNullOrEmpty(token))
+        var api = await CreateAdminApiContextAsync(Page);
+        try
         {
-            return;
+            var allTestEmails = UserCollection.GetAllUsers().Select(u => u.Email).Append(ExtraTestUserEmail);
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, allTestEmails);
         }
-
-        var headers = new Dictionary<string, string> { ["Authorization"] = $"Bearer {token}" };
-        var apiBase = _baseUrl.TrimEnd('/');
-
-        foreach (var user in UserCollection.GetAllUsers())
+        finally
         {
-            await Page.APIRequest.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString(user.Email)}",
-                new APIRequestContextOptions { Headers = headers });
+            await api.DisposeAsync();
         }
-
-        await Page.APIRequest.DeleteAsync($"{apiBase}/api/users/{Uri.EscapeDataString("test_user_12@pixel.com")}",
-            new APIRequestContextOptions { Headers = headers });
     }
 
     /// <summary>
@@ -107,8 +83,7 @@ internal class UsersFixture : PageSessionTest
             return response.Url.EndsWith("api/users?currentPage=1&pageSize=10") && response.Request.Method == "GET";
         });
         await Expect(listUsersPage.Rows).ToHaveCountAsync(10);
-        var canNavigateToNext = await listUsersPage.CanNavigateToNext();
-        Assert.That(canNavigateToNext, Is.True);
+        await Expect(listUsersPage.NextPageButton).ToBeEnabledAsync();
         await Page.RunAndWaitForResponseAsync(async () =>
         {
             await listUsersPage.NavigateToNextAsync();
@@ -130,11 +105,10 @@ internal class UsersFixture : PageSessionTest
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
         await listUsersPage.NavigateToNextAsync();
-        var canNavigateToPrevious = await listUsersPage.CanNavigateToPrevious();
-        Assert.That(canNavigateToPrevious, Is.True);
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(2);
+        await Expect(listUsersPage.PreviousPageButton).ToBeEnabledAsync();
         await listUsersPage.NavigateToPreviousAsync();
-        var usersCount = await listUsersPage.GetCountAsync();
-        Assert.That(usersCount, Is.EqualTo(10));
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(10);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }
 
@@ -152,8 +126,7 @@ internal class UsersFixture : PageSessionTest
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
         await listUsersPage.SetPageSizeAsync(pageSize);
-        var usersCount = await listUsersPage.GetCountAsync();
-        Assert.That(usersCount, Is.EqualTo(expectedCount));
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }
 
@@ -178,10 +151,8 @@ internal class UsersFixture : PageSessionTest
         await listUsersPage.GoToAsync();
         await listUsersPage.SetPageSizeAsync(pageSize);
         await listUsersPage.SearchAsync(searchFilter);
-        var count = await listUsersPage.GetCountAsync();
-        Assert.That(count, Is.EqualTo(expectedRowCount));
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedRowCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
-
     }
 
     /// <summary>
@@ -198,7 +169,7 @@ internal class UsersFixture : PageSessionTest
         await listUsersPage.GoToAsync();
         await listUsersPage.EditAsync(userName);
         var editUserPage = new EditUserPage(Page);
-        await Assert.ThatAsync(async () => await editUserPage.TryAddRole(roleToAdd), Is.True);
+        Assert.That(await editUserPage.TryAddRole(roleToAdd), Is.True);
     }
 
     [Order(55)]
@@ -221,7 +192,7 @@ internal class UsersFixture : PageSessionTest
         {
             await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
             await dialog.Locator("button#btnAddRole").ClickAsync();
-            await Assert.ThatAsync(async () => await dialog.Locator("div#errorMessage").InnerTextAsync(), Is.EqualTo("IdentityAdmin role is already assigned to user."));
+            await Expect(dialog.Locator("div#errorMessage")).ToHaveTextAsync("IdentityAdmin role is already assigned to user.");
             await dialog.Locator(".mud-dialog-title button").ClickAsync();
         }
     }
@@ -240,7 +211,7 @@ internal class UsersFixture : PageSessionTest
         await listUsersPage.GoToAsync();
         await listUsersPage.EditAsync(userName);
         var editUserPage = new EditUserPage(Page);
-        await Assert.ThatAsync(async () => await editUserPage.TryRemoveRole(roleToDelete), Is.True);
+        Assert.That(await editUserPage.TryRemoveRole(roleToDelete), Is.True);
     }
 
 
@@ -260,7 +231,7 @@ internal class UsersFixture : PageSessionTest
         await listUsersPage.GoToAsync();
         await listUsersPage.EditAsync(userName);
         var editUserPage = new EditUserPage(Page);
-        await Assert.ThatAsync(async () => await editUserPage.AddClaimAsync(claimType, claimValue, includeInAccessToken, includeInIdentityToken), Is.True);
+        Assert.That(await editUserPage.AddClaimAsync(claimType, claimValue, includeInAccessToken, includeInIdentityToken), Is.True);
     }
 
     /// <summary>
@@ -320,7 +291,7 @@ internal class UsersFixture : PageSessionTest
         var addUserComponent = new AddUserComponent(Page);
         await addUserComponent.FillNewUserDetails(new User(userEmail, userPassword));
         await addUserComponent.SumbitFormAsync();
-        await Assert.ThatAsync(async () => await addUserComponent.HasErrorMessage(errorMessage), Is.True);
+        Assert.That(await addUserComponent.HasErrorMessage(errorMessage), Is.True);
         await addUserComponent.CloseDialogAsync();
     }
 

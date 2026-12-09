@@ -26,9 +26,9 @@ internal class LogoutPage
         await _page.ClickAsync("#signedInMenu");
         await _page.ClickAsync("#signOutMenuItem");
         await _page.ClickAsync("#confirmLogoutButton");
-        await _page.WaitForURLAsync(new Regex(".*/authentication/logged-out"), new PageWaitForURLOptions
-        { 
-            WaitUntil = WaitUntilState.NetworkIdle 
+        await Assertions.Expect(_page).ToHaveURLAsync(new Regex(".*/authentication/logged-out"), new PageAssertionsToHaveURLOptions
+        {
+            Timeout = 15000
         });       
     }
 }

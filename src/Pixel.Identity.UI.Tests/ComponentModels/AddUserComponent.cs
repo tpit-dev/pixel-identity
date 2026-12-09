@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.Playwright;
 using Pixel.Identity.UI.Tests.Helpers;
 
@@ -60,16 +61,22 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         public async Task<bool> HasErrorMessage(string errorMessage)
         {
             var dialog = _page.Locator("div[role='dialog']");
-            var errors = await dialog.Locator("div.me-auto").AllAsync();
-            foreach (var error in errors)
+            try
             {
-               var errorDisplay = await error.TextContentAsync();
-               if(errorDisplay.Equals(errorMessage)) 
-               { 
-                    return true;
-               }
+                await dialog.Locator("div.me-auto")
+                    .GetByText(errorMessage, new LocatorGetByTextOptions { Exact = true })
+                    .First
+                    .WaitForAsync(new LocatorWaitForOptions
+                    {
+                        State = WaitForSelectorState.Visible,
+                        Timeout = 5000
+                    });
+                return true;
             }
-            return false;
+            catch (TimeoutException)
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -78,13 +85,13 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
         /// <returns>true if user was created successfully else false</returns>
         public async Task<bool> SubmitAndCloseNotificationAsync()
         {             
-            await _page.RunAndWaitForRequestAsync(async () =>
+            await _page.RunAndWaitForResponseAsync(async () =>
             {
                 var dialog = _page.Locator("div[role='dialog']");
                 await dialog.Locator("#btnAddUser").ClickAsync();
-            }, request =>
+            }, response =>
             {
-                return request.Url.EndsWith("api/users") && request.Method == "POST";
+                return response.Url.EndsWith("api/users") && response.Request.Method == "POST";
             });
 
             return await _dialogComponent.EnsureSuccessAsync();           

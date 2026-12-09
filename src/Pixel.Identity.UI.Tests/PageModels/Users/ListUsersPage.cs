@@ -28,14 +28,14 @@ internal class ListUsersPage : ListPage
     {
         if (!Page.Url.EndsWith("users/list"))
         {
-            await Page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await Page.ClickAsync("a[href='./users/list']");
-            }, request =>
+            }, response =>
             {
-                return request.Url.Contains("api/users?") && request.Method == "GET";
+                return response.Url.Contains("api/users?") && response.Request.Method == "GET";
             });
-            await Page.Locator("div#tblUsers table tbody tr").Nth(0).WaitForAsync(new LocatorWaitForOptions
+            await Table.Rows.First.WaitForAsync(new LocatorWaitForOptions
             {
                 Timeout = 5000
             });

@@ -1,20 +1,45 @@
 ﻿using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
+using Pixel.Identity.UI.Tests.NUnit;
 using Pixel.Identity.UI.Tests.PageModels;
 
 namespace Pixel.Identity.UI.Tests;
 
 [TestFixture, Order(10)]
-internal class RegisterFixture : PageTest
+internal class RegisterFixture : PageIsolationTest
 {
     private readonly string _baseUrl;
 
     public RegisterFixture()
     {
         _baseUrl = ConfigurationFactory.Create()["BaseUrl"];
+    }
+
+    [OneTimeSetUp]
+    public async Task OneTimeSetup()
+    {
+        await CleanupRegisteredUsersAsync();
+    }
+
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
+    {
+        await CleanupRegisteredUsersAsync();
+    }
+
+    private async Task CleanupRegisteredUsersAsync()
+    {
+        var api = await CreateAdminApiContextAsync();
+        try
+        {
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, UserCollection.GetAllUsers().Select(u => u.Email));
+        }
+        finally
+        {
+            await api.DisposeAsync();
+        }
     }
     /// <summary>
     /// Validate that email shows a validation error when the entered value is not a valid email.

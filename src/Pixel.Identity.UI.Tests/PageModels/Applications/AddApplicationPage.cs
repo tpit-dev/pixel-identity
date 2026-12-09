@@ -2,19 +2,22 @@
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
+using Pixel.Identity.UI.Tests.ComponentModels;
 using Pixel.Identity.UI.Tests.Helpers;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Applications;
 
 internal class AddApplicationPage : ApplicationPage
 {
+    private readonly DialogComponent _dialogComponent;
+
     /// <summary>
     /// constructor
     /// </summary>
     /// <param name="page"></param>
     public AddApplicationPage(IPage page) : base(page)
     {
-
+        _dialogComponent = new DialogComponent(page);
     }
 
     /// <summary>
@@ -26,12 +29,12 @@ internal class AddApplicationPage : ApplicationPage
     {
         if (!Page.Url.EndsWith("applications/list"))
         {
-            await Page.RunAndWaitForRequestAsync(async () =>
+            await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await Page.ClickAsync("a[href='./applications/list']");
-            }, request =>
+            }, response =>
             {
-                return request.Url.EndsWith("api/applications") && request.Method == "GET";
+                return response.Url.Contains("api/applications?") && response.Request.Method == "GET";
             });
         }
         await Page.ClickAsync("#btnNew");
@@ -45,12 +48,19 @@ internal class AddApplicationPage : ApplicationPage
     public async Task ApplyPreset(string preset)
     {
         await Page.Locator("input#cbPresets+div.mud-select-input").ClickAsync();
-        var count = await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync();
+        var options = Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text");
+        await options.First.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 5000
+        });
+        var count = await options.CountAsync();
         for (var i = 0; i < count; i++)
         {
-            if ((await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).InnerTextAsync()).Equals(preset))
+            var option = options.Nth(i);
+            if ((await option.InnerTextAsync()).Trim().Equals(preset))
             {
-                await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").Nth(i).ClickAsync();
+                await option.ClickAsync();
                 break;
             }
         }
@@ -97,10 +107,13 @@ internal class AddApplicationPage : ApplicationPage
                 {
                     await AddPermission(permission);
                 }
-                if (application.RedirectUris.Any() && application.PostLogoutRedirectUris.Any())
+                if (application.RedirectUris.Any())
                 {
                     await AddRedirectUri(application.RedirectUris);
-                    await AddPostLogoutRedirectUri(application.RedirectUris);
+                }
+                if (application.PostLogoutRedirectUris.Any())
+                {
+                    await AddPostLogoutRedirectUri(application.PostLogoutRedirectUris);
                 }
                 break;
         }
@@ -111,7 +124,10 @@ internal class AddApplicationPage : ApplicationPage
                 await AddSetting(setting.Key, setting.Value);
             }
         }
-        await Submit(!string.IsNullOrEmpty(application.ClientSecret));
+        var isConfidentialClient = application.ClientType == "confidential"
+            || application.FromTemplate is "Client Credentials Flow" or "Introspection"
+            || !string.IsNullOrEmpty(application.ClientSecret);
+        await Submit(isConfidentialClient);
 
     }
 
@@ -133,17 +149,7 @@ internal class AddApplicationPage : ApplicationPage
         {
             Timeout = 15000
         });
-        //wait for the snackbar to show up
-        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-        {
-            Timeout = 5000
-        });
-        await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-        await Page.WaitForSelectorAsync("div.mud-snackbar.mud-alert-filled-success", new PageWaitForSelectorOptions
-        {
-            State = WaitForSelectorState.Detached,
-            Timeout = 5000
-        });
+        await _dialogComponent.ExpectSuccessAsync();
     }
 }
 

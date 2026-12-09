@@ -26,6 +26,7 @@ namespace Pixel.Identity.Shared.ViewModels
                     applicationViewModel.Requirements.Add(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Authorization);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Token);
+                    applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.EndSession);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.Endpoints.Revocation);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode);
                     applicationViewModel.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.RefreshToken);

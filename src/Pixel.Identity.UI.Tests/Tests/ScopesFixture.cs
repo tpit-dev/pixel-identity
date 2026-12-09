@@ -1,11 +1,11 @@
-﻿using System.Text.RegularExpressions;
-using System.Threading;
+﻿using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.Playwright;
 using NUnit.Framework;
+using Pixel.Identity.UI.Tests.ComponentModels;
 using Pixel.Identity.UI.Tests.Helpers;
 using Pixel.Identity.UI.Tests.NUnit;
-using Pixel.Identity.UI.Tests.PageModels;
 using Pixel.Identity.UI.Tests.PageModels.Scopes;
 
 namespace Pixel.Identity.UI.Tests
@@ -13,6 +13,12 @@ namespace Pixel.Identity.UI.Tests
     [TestFixture, Order(50)]
     internal class ScopesFixture : PageSessionTest
     {
+        private static readonly HashSet<string> TestScopeNames = new(StringComparer.Ordinal)
+        {
+            "scope-01", "scope-02", "scope-03", "scope-04", "scope-05",
+            "scope-06", "scope-07", "scope-08", "scope-09", "scope-10"
+        };
+
         private readonly string _baseUrl;
 
         public ScopesFixture()
@@ -27,7 +33,26 @@ namespace Pixel.Identity.UI.Tests
             // Session cookies come from the shared storage state, so no login is needed here
             await Page.GotoAsync(_baseUrl);
             await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+            await CleanupTestScopesAsync();
+        }
 
+        [OneTimeTearDown]
+        public async Task OneTimeTearDown()
+        {
+            await CleanupTestScopesAsync();
+        }
+
+        private async Task CleanupTestScopesAsync()
+        {
+            var api = await CreateAdminApiContextAsync(Page);
+            try
+            {
+                await TestDataManager.DeleteScopesAsync(api, _baseUrl, TestScopeNames);
+            }
+            finally
+            {
+                await api.DisposeAsync();
+            }
         }
 
         /// <summary>
@@ -53,10 +78,8 @@ namespace Pixel.Identity.UI.Tests
         {
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
-            var scopesCount = await listScopesPage.GetCountAsync();
-            Assert.That(scopesCount, Is.EqualTo(2));
-            var canNavigateToNext = await listScopesPage.CanNavigateToNext();
-            Assert.That(canNavigateToNext, Is.False);
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listScopesPage.NextPageButton).ToBeDisabledAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -69,8 +92,7 @@ namespace Pixel.Identity.UI.Tests
         {
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
-            var canNavigateToPrevious = await listScopesPage.CanNavigateToPrevious();
-            Assert.That(canNavigateToPrevious, Is.False);
+            await Expect(listScopesPage.PreviousPageButton).ToBeDisabledAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -116,7 +138,7 @@ namespace Pixel.Identity.UI.Tests
             await Page.FillAsync("#inputScopeName", scopeName);
             await Page.FillAsync("#inputDisplayName", scopeName);
             await Page.ClickAsync("#btnAddScope");
-            await Page.ClickAsync("div.mud-snackbar.mud-alert-filled-error button");
+            Assert.That(await new DialogComponent(Page).EnsureErrorAsync(), Is.True);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/new"));
         }
 
@@ -129,13 +151,10 @@ namespace Pixel.Identity.UI.Tests
         {
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
-            var scopesCount = await listScopesPage.GetCountAsync();
-            Assert.That(scopesCount, Is.EqualTo(10));
-            var canNavigateToNext = await listScopesPage.CanNavigateToNext();
-            Assert.That(canNavigateToNext, Is.True);
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(10);
+            await Expect(listScopesPage.NextPageButton).ToBeEnabledAsync();
             await listScopesPage.NavigateToNextAsync();
-            scopesCount = await listScopesPage.GetCountAsync();
-            Assert.That(scopesCount, Is.EqualTo(2));
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(2);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -149,11 +168,10 @@ namespace Pixel.Identity.UI.Tests
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
             await listScopesPage.NavigateToNextAsync();
-            var canNavigateToPrevious = await listScopesPage.CanNavigateToPrevious();
-            Assert.That(canNavigateToPrevious, Is.True);
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listScopesPage.PreviousPageButton).ToBeEnabledAsync();
             await listScopesPage.NavigateToPreviousAsync();
-            var scopesCount = await listScopesPage.GetCountAsync();
-            Assert.That(scopesCount, Is.EqualTo(10));
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(10);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -171,8 +189,7 @@ namespace Pixel.Identity.UI.Tests
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
             await listScopesPage.SetPageSizeAsync(pageSize);
-            var scopesCount = await listScopesPage.GetCountAsync();
-            Assert.That(scopesCount, Is.EqualTo(expectedCount));
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(expectedCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -195,8 +212,7 @@ namespace Pixel.Identity.UI.Tests
             await listScopesPage.GoToAsync();
             await listScopesPage.SetPageSizeAsync(pageSize);
             await listScopesPage.SearchAsync(searchFilter);
-            var count = await listScopesPage.GetCountAsync();
-            Assert.That(count, Is.EqualTo(expectedRowCount));
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(expectedRowCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -218,8 +234,7 @@ namespace Pixel.Identity.UI.Tests
             Assert.That(result, Is.True);
             await listScopesPage.GoToAsync();
             await listScopesPage.SearchAsync(newDisplayName);
-            var count = await listScopesPage.GetCountAsync();
-            Assert.That(count, Is.EqualTo(1));
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(1);
         }
 
         /// <summary>
@@ -241,10 +256,10 @@ namespace Pixel.Identity.UI.Tests
         }
 
         /// <summary>
-        /// Verify that it is possible to remove existing resource from scope
+        /// Verify that it is not possible to add a duplicate resource to a scope
         /// </summary>
-        /// <param name="existingName"></param>
-        /// <param name="newName"></param>
+        /// <param name="scopeName"></param>
+        /// <param name="resourceToAdd"></param>
         /// <returns></returns>
         [Order(90)]
         [TestCase("scope-01", "resource-01")]
@@ -256,11 +271,7 @@ namespace Pixel.Identity.UI.Tests
             await Page.ClickAsync("#btnAddResources");
             await Page.FillAsync("#inputResourceName", resourceToAdd);
             await Page.ClickAsync("#btnAddResource");
-            await Page.Locator("div#errorAlert").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000
-            });
-            await Page.Locator("div#errorAlert").IsVisibleAsync();
+            await Expect(Page.Locator("div#errorAlert")).ToBeVisibleAsync();
             await Page.Locator("div[role='dialog'] .mud-dialog-title button").ClickAsync();
         }
 
@@ -271,16 +282,20 @@ namespace Pixel.Identity.UI.Tests
         /// <param name="scopeName"></param>
         /// <param name="resourceToDelete"></param>       
         /// <returns></returns>
-        [Order(90)]
+        [Order(100)]
         [TestCase("scope-01", "resource-02")]
         public async Task Test_That_Can_Delete_Resource_From_Scope(string scopeName, string resourceToDelete)
         {
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
-            await listScopesPage.EditAsync(scopeName);
+            var canEdit = await listScopesPage.EditAsync(scopeName);
+            Assert.That(canEdit, Is.True);
             var editScopePage = new EditScopePage(Page);
             var deleted = await editScopePage.DeleteResourceAsync(resourceToDelete);
             Assert.That(deleted, Is.True);
+            await listScopesPage.GoToAsync();
+            canEdit = await listScopesPage.EditAsync(scopeName);
+            Assert.That(canEdit, Is.True);
             var exists = await editScopePage.CheckIfResourceExists(resourceToDelete);
             Assert.That(exists, Is.False);
         }

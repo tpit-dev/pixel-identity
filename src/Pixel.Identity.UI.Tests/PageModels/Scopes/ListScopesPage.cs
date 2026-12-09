@@ -28,14 +28,14 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         {
             if (!Page.Url.EndsWith("scopes/list"))
             {
-                await Page.RunAndWaitForRequestAsync(async () =>
+                await Page.RunAndWaitForResponseAsync(async () =>
                 {
                     await Page.ClickAsync("a[href='./scopes/list']");
-                }, request =>
+                }, response =>
                 {
-                    return request.Url.Contains("api/scopes?") && request.Method == "GET";
+                    return response.Url.Contains("api/scopes?") && response.Request.Method == "GET";
                 });
-                await Page.Locator("div#tblScopes table tbody tr").Nth(0).WaitForAsync(new LocatorWaitForOptions
+                await Table.Rows.First.WaitForAsync(new LocatorWaitForOptions
                 {
                     Timeout = 5000
                 });

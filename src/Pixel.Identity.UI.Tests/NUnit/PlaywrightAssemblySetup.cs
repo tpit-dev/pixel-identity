@@ -10,6 +10,6 @@ public class PlaywrightAssemblySetup
     [OneTimeTearDown]
     public async Task TearDown()
     {
-        await PageSessionTest.DisposeSharedResourcesAsync().ConfigureAwait(false);
+        await PlaywrightBrowserBase.DisposeSharedResourcesAsync().ConfigureAwait(false);
     }
 }

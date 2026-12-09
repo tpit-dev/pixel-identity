@@ -1,89 +1,89 @@
 ﻿using System.Threading.Tasks;
 using Microsoft.Playwright;
+using NUnit.Framework;
 
 namespace Pixel.Identity.UI.Tests.ComponentModels;
 
 internal class DialogComponent
 {
     protected readonly IPage Page;
-    
+
     /// <summary>
     /// constructor
     /// </summary>
     /// <param name="page"></param>
-    /// <param name="table"></param>
     public DialogComponent(IPage page)
     {
-        Page = page;       
+        Page = page;
     }
 
     /// <summary>
-    /// Return true if success dialog is found else false after closing the success or error dialog.
+    /// Return true if success snackbar is found else false after closing the success or error snackbar.
     /// </summary>
     /// <returns></returns>
     public async Task<bool> EnsureSuccessAsync()
     {
-        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-        {
-            Timeout = 5000
-        });
-
-        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
-        {            
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000,
-                State = WaitForSelectorState.Detached
-            });
-            return true;
-        }
-
-        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
-        {
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000,
-                State = WaitForSelectorState.Detached
-            });
-            return false;
-        }
-        return false;
+        return await WaitForAndDismissSnackbarAsync(expectSuccess: true);
     }
 
     /// <summary>
-    /// Return true if error dialog is found else false after closing the error or success dialog.
+    /// Return true if error snackbar is found else false after closing the error or success snackbar.
     /// </summary>
     /// <returns></returns>
     public async Task<bool> EnsureErrorAsync()
     {
-        await Page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
+        return await WaitForAndDismissSnackbarAsync(expectSuccess: false);
+    }
+
+    /// <summary>
+    /// Assert that a success snackbar is displayed and dismiss it.
+    /// </summary>
+    public async Task ExpectSuccessAsync()
+    {
+        Assert.That(await EnsureSuccessAsync(), Is.True, "Expected a success notification snackbar.");
+    }
+
+    private async Task<bool> WaitForAndDismissSnackbarAsync(bool expectSuccess)
+    {
+        var snackbar = Page.Locator("div.mud-snackbar.mud-alert-filled-success, div.mud-snackbar.mud-alert-filled-error").First;
+        await snackbar.WaitForAsync(new LocatorWaitForOptions
         {
+            State = WaitForSelectorState.Visible,
             Timeout = 5000
         });
 
-        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").IsVisibleAsync())
+        var classes = string.Empty;
+        try
         {
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").ClickAsync();
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-error button").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000,
-                State = WaitForSelectorState.Detached
-            });
-            return true;
+            classes = await snackbar.GetAttributeAsync("class") ?? string.Empty;
+        }
+        catch (PlaywrightException)
+        {
+            // Snackbar detached right after becoming visible
         }
 
-        if (await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").IsVisibleAsync())
+        var isSuccess = classes.Contains("mud-alert-filled-success");
+        var isError = classes.Contains("mud-alert-filled-error");
+
+        try
         {
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").ClickAsync();
-            await Page.Locator("div.mud-snackbar.mud-alert-filled-success button").WaitForAsync(new LocatorWaitForOptions
+            var closeButton = snackbar.Locator("button");
+            if (await closeButton.IsVisibleAsync())
             {
-                Timeout = 5000,
-                State = WaitForSelectorState.Detached
-            });
-            return false;
+                await closeButton.ClickAsync(new LocatorClickOptions { Timeout = 1000 });
+            }
         }
-        return false;
+        catch (PlaywrightException)
+        {
+            // Snackbar already auto-dismissed while attempting to click close
+        }
+
+        await snackbar.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+            Timeout = 5000
+        });
+
+        return expectSuccess ? isSuccess : isError;
     }
 }

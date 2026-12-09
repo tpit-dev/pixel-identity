@@ -1,11 +1,14 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Microsoft.Playwright;
+using Pixel.Identity.UI.Tests.ComponentModels;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Scopes
 {
     internal class EditScopePage
     {
         private readonly IPage _page;
+        private readonly DialogComponent _dialogComponent;
        
         /// <summary>
         /// constructor
@@ -13,17 +16,19 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
         /// <param name="page"></param>
         public EditScopePage(IPage page)
         {
-            _page = page;           
+            _page = page;
+            _dialogComponent = new DialogComponent(page);
         }
 
         /// <summary>
-        /// Navigate to edit scope page for a given scopeName
+        /// Navigate to edit scope page for a given scopeId
         /// </summary>
-        /// <param name="scopeName">Scope to edit</param>
+        /// <param name="baseUrl">Base URL of the identity application</param>
+        /// <param name="scopeId">Id of the scope to edit</param>
         /// <returns></returns>
-        public async Task GoToAsync(string scopeName)
+        public async Task GoToAsync(string baseUrl, string scopeId)
         {
-            await _page.GotoAsync($"/scopes/edit/{scopeName}");
+            await _page.GotoAsync($"{baseUrl.TrimEnd('/')}/scopes/edit/{Uri.EscapeDataString(scopeId)}");
         }
 
         public async Task<bool> UpdateAsync(string newDisplayName, string newDescription)
@@ -31,37 +36,23 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             await _page.FillAsync("#inputDisplayName", newDisplayName);
             await _page.FillAsync("#inputDescription", newDescription);
             await _page.ClickAsync("#btnUpdateScope");
-          
-            await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000
-            });
-            var successSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-success");
-            if (await successSnackbar.Locator("button").IsVisibleAsync())
-            {
-                await successSnackbar.Locator("button").ClickAsync();
-                await successSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
-                return true;
-            }
-
-            var errorSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-error");
-            if (await errorSnackbar.Locator("button").IsVisibleAsync())
-            {
-                await errorSnackbar.Locator("button").ClickAsync();
-                await errorSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
-                return false;
-            }
-            return false;
+            return await _dialogComponent.EnsureSuccessAsync();
         }
 
 
         public async Task<bool> CheckIfResourceExists(string resource)
         {
-            var resourceCount = await _page.Locator("div.mud-grid > div.mud-grid-item").CountAsync();
+            await _page.Locator("#btnUpdateScope").WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 5000
+            });
+            var resourceItems = _page.Locator("div.mud-grid > div.mud-grid-item");
+            var resourceCount = await resourceItems.CountAsync();
             for (var i = 0; i < resourceCount; i++)
             {
-                var resourceItem = _page.Locator("div.mud-grid > div.mud-grid-item").Nth(i);
-                if ((await resourceItem.TextContentAsync())?.Equals(resource) ?? false)
+                var resourceItem = resourceItems.Nth(i);
+                if ((await resourceItem.TextContentAsync())?.Trim().Equals(resource) ?? false)
                 {                   
                     return true;
                 }
@@ -75,38 +66,26 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             await _page.FillAsync("#inputResourceName", resource);
             await _page.ClickAsync("#btnAddResource");
             await _page.ClickAsync("#btnUpdateScope");
-            await _page.Locator("div.mud-snackbar").WaitForAsync(new LocatorWaitForOptions
-            {
-                Timeout = 5000
-            });
-            var successSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-success");
-            if (await successSnackbar.Locator("button").IsVisibleAsync())
-            {
-                await successSnackbar.Locator("button").ClickAsync();
-                await successSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
-                return true;
-            }
-
-            var errorSnackbar = _page.Locator("div.mud-snackbar.mud-alert-filled-error");
-            if (await errorSnackbar.Locator("button").IsVisibleAsync())
-            {
-                await errorSnackbar.Locator("button").ClickAsync();
-                await errorSnackbar.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 5000 });
-                return false;
-            }
-            return false;
+            return await _dialogComponent.EnsureSuccessAsync();
         }
 
         public async Task<bool> DeleteResourceAsync(string resource)
-        { 
-            var resourceCount =  await _page.Locator("div.mud-grid > div.mud-grid-item").CountAsync();
-            for(var i=0; i<resourceCount; i++)
+        {
+            await _page.Locator("#btnUpdateScope").WaitForAsync(new LocatorWaitForOptions
             {
-                var resourceItem = _page.Locator("div.mud-grid > div.mud-grid-item").Nth(i);
-                if((await resourceItem.TextContentAsync())?.Equals(resource) ?? false)
+                State = WaitForSelectorState.Visible,
+                Timeout = 5000
+            });
+            var resourceItems = _page.Locator("div.mud-grid > div.mud-grid-item");
+            var resourceCount = await resourceItems.CountAsync();
+            for (var i = 0; i < resourceCount; i++)
+            {
+                var resourceItem = resourceItems.Nth(i);
+                if ((await resourceItem.TextContentAsync())?.Trim().Equals(resource) ?? false)
                 {
                     await resourceItem.Locator("button").ClickAsync();
-                    return true;
+                    await _page.ClickAsync("#btnUpdateScope");
+                    return await _dialogComponent.EnsureSuccessAsync();
                 }
             }
             return false;
