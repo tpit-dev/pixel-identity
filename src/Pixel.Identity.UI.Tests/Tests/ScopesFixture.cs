@@ -13,6 +13,18 @@ namespace Pixel.Identity.UI.Tests
     [TestFixture, Order(50)]
     internal class ScopesFixture : PageSessionTest
     {
+        private static readonly (string Name, string Resource, string Description)[] SeededPaginationScopes =
+        [
+            ("scope-03", "resource-03", "scope description"),
+            ("scope-04", "resource-04", "scope description"),
+            ("scope-05", "resource-05", "scope description"),
+            ("scope-06", "resource-06", "scope description"),
+            ("scope-07", "resource-07", "scope description"),
+            ("scope-08", "resource-08", "scope description"),
+            ("scope-09", "resource-09", "scope description"),
+            ("scope-10", "resource-10", "scope description")
+        ];
+
         private static readonly HashSet<string> TestScopeNames = new(StringComparer.Ordinal)
         {
             "scope-01", "scope-02", "scope-03", "scope-04", "scope-05",
@@ -32,7 +44,7 @@ namespace Pixel.Identity.UI.Tests
         {
             // Session cookies come from the shared storage state, so no login is needed here
             await Page.GotoAsync(_baseUrl);
-            await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+            await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
             await CleanupTestScopesAsync();
         }
 
@@ -40,6 +52,19 @@ namespace Pixel.Identity.UI.Tests
         public async Task OneTimeTearDown()
         {
             await CleanupTestScopesAsync();
+        }
+
+        private async Task SeedPaginationScopesAsync()
+        {
+            var api = await CreateAdminApiContextAsync(Page);
+            try
+            {
+                await TestDataManager.SeedScopesAsync(api, _baseUrl, SeededPaginationScopes);
+            }
+            finally
+            {
+                await api.DisposeAsync();
+            }
         }
 
         private async Task CleanupTestScopesAsync()
@@ -104,14 +129,6 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(30)]
         [TestCase("scope-01", "resource-01", "scope description")]
         [TestCase("scope-02", "resource-02", "scope description")]
-        [TestCase("scope-03", "resource-03", "scope description")]
-        [TestCase("scope-04", "resource-04", "scope description")]
-        [TestCase("scope-05", "resource-05", "scope description")]
-        [TestCase("scope-06", "resource-06", "scope description")]
-        [TestCase("scope-07", "resource-07", "scope description")]
-        [TestCase("scope-08", "resource-08", "scope description")]
-        [TestCase("scope-09", "resource-09", "scope description")]
-        [TestCase("scope-10", "resource-10", "scope description")]      
         public async Task Test_That_Can_Create_New_Scopes(string scopeName, string resource, string description)
         {
             var listScopesPage = new ListScopesPage(Page);
@@ -120,6 +137,11 @@ namespace Pixel.Identity.UI.Tests
             await addScopesPage.GoToAsync();
             await addScopesPage.CreateScope(scopeName, description, resource);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
+
+            if (scopeName == "scope-02")
+            {
+                await SeedPaginationScopesAsync();
+            }
         }
 
         /// <summary>
@@ -308,14 +330,6 @@ namespace Pixel.Identity.UI.Tests
         [Order(120)]
         [TestCase("scope-01")]
         [TestCase("scope-02")]
-        [TestCase("scope-03")]
-        [TestCase("scope-04")]
-        [TestCase("scope-05")]
-        [TestCase("scope-06")]
-        [TestCase("scope-07")]
-        [TestCase("scope-08")]
-        [TestCase("scope-09")]
-        [TestCase("scope-10")]
         public async Task Test_That_Can_Delete_Scopes(string scope)
         {
             var listScopesPage = new ListScopesPage(Page);

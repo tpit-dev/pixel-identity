@@ -35,7 +35,7 @@ internal class LogoutFixture : PageIsolationTest
         await loginPage.LoginAsync(_configuration["UserEmail"], _configuration["UserSecret"], false);
         var logoutPage = new LogoutPage(Page);
         await logoutPage.LogoutAsync();
-        await Expect(Page.Locator("#loginPageLink")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#loginPageLink")).ToBeVisibleAsync(new() { Timeout = 15_000 });
     }
 
 }

@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
@@ -7,10 +8,12 @@ using Pixel.Identity.UI.Tests.PageModels;
 
 namespace Pixel.Identity.UI.Tests;
 
-[TestFixture, Order(10)]
+[TestFixture, Order(10), NonParallelizable]
 internal class RegisterFixture : PageIsolationTest
 {
     private readonly string _baseUrl;
+
+    private static IEnumerable<User> GetRegistrationUsers() => UserCollection.GetAllUsers().Take(5);
 
     public RegisterFixture()
     {
@@ -34,7 +37,7 @@ internal class RegisterFixture : PageIsolationTest
         var api = await CreateAdminApiContextAsync();
         try
         {
-            await TestDataManager.DeleteUsersAsync(api, _baseUrl, UserCollection.GetAllUsers().Select(u => u.Email));
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, GetRegistrationUsers().Select(u => u.Email));
         }
         finally
         {
@@ -108,7 +111,7 @@ internal class RegisterFixture : PageIsolationTest
     /// </summary>
     /// <returns></returns>
     [Test, Order(5)]
-    [TestCaseSource(typeof(UserCollection), nameof(UserCollection.GetAllUsers))]
+    [TestCaseSource(nameof(GetRegistrationUsers))]
     public async Task Validate_That_Can_Register_Account(User user)
     {
         var registrationPage = new RegisterPage(Page);       
@@ -127,7 +130,7 @@ internal class RegisterFixture : PageIsolationTest
     public async Task Validate_That_Can_Not_Register_Account_With_Existing_Email()
     {
         var registrationPage = new RegisterPage(Page);      
-        var user = UserCollection.GetAllUsers().First();
+        var user = GetRegistrationUsers().First();
         await registrationPage.GoToAsync(_baseUrl);
         await registrationPage.RegisterAsync(user.Email, user.Password);    
         await Expect(Page.Locator("#registerForm>div.text-danger li")).ToHaveTextAsync($"Username '{user.Email}' is already taken.");

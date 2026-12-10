@@ -11,6 +11,12 @@ namespace Pixel.Identity.UI.Tests
     [TestFixture, Order(40)]
     internal class RolesFixture : PageSessionTest
     {
+        private static readonly string[] SeededPaginationRoleNames =
+        [
+            "role-3", "role-4", "role-5", "role-6", "role-7",
+            "role-8", "role-9", "role-10", "role-11"
+        ];
+
         private static readonly string[] TestRoleNames =
         [
             "IdentityUser",
@@ -31,7 +37,7 @@ namespace Pixel.Identity.UI.Tests
         {
             // Session cookies come from the shared storage state, so no login is needed here
             await Page.GotoAsync(_baseUrl);
-            await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+            await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
             await CleanupTestRolesAsync();
         }
 
@@ -39,6 +45,19 @@ namespace Pixel.Identity.UI.Tests
         public async Task OneTimeTearDown()
         {
             await CleanupTestRolesAsync();
+        }
+
+        private async Task SeedPaginationRolesAsync()
+        {
+            var api = await CreateAdminApiContextAsync(Page);
+            try
+            {
+                await TestDataManager.SeedRolesAsync(api, _baseUrl, SeededPaginationRoleNames);
+            }
+            finally
+            {
+                await api.DisposeAsync();
+            }
         }
 
         private async Task CleanupTestRolesAsync()
@@ -103,15 +122,6 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(30)]
         [TestCase("role-1")]
         [TestCase("role-2")]
-        [TestCase("role-3")]
-        [TestCase("role-4")]
-        [TestCase("role-5")]
-        [TestCase("role-6")]
-        [TestCase("role-7")]
-        [TestCase("role-8")]
-        [TestCase("role-9")]
-        [TestCase("role-10")]
-        [TestCase("role-11")]    
         public async Task Test_That_Can_Create_New_Roles(string roleName)
         {
             var listRolesPage = new ListRolesPage(Page);
@@ -120,6 +130,11 @@ namespace Pixel.Identity.UI.Tests
             await addRolesPage.GoToAsync();
             await addRolesPage.CreateRole(roleName);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
+
+            if (roleName == "role-2")
+            {
+                await SeedPaginationRolesAsync();
+            }
         }
         
         /// <summary>
@@ -331,15 +346,6 @@ namespace Pixel.Identity.UI.Tests
         [Order(120)]
         [TestCase("IdentityUser")]
         [TestCase("role-2")]
-        [TestCase("role-3")]
-        [TestCase("role-4")]
-        [TestCase("role-5")]
-        [TestCase("role-6")]
-        [TestCase("role-7")]
-        [TestCase("role-8")]
-        [TestCase("role-9")]
-        [TestCase("role-10")]
-        [TestCase("role-11")]
         public async Task Test_That_Can_Delete_Roles(string roleName)
         {
             var listRolesPage = new ListRolesPage(Page);

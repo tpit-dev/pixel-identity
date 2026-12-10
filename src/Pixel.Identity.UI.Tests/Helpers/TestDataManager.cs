@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
@@ -50,6 +51,29 @@ internal static class TestDataManager
         }
     }
 
+    public static async Task SeedRolesAsync(IAPIRequestContext api, string baseUrl, IEnumerable<string> roleNames)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        await Task.WhenAll(roleNames.Select(async roleName =>
+        {
+            var response = await api.PostAsync($"{apiBase}/api/roles", new APIRequestContextOptions
+            {
+                DataObject = new
+                {
+                    roleId = string.Empty,
+                    roleName,
+                    claims = Array.Empty<object>()
+                }
+            }).ConfigureAwait(false);
+
+            if (!response.Ok)
+            {
+                var body = await response.TextAsync().ConfigureAwait(false);
+                Assert.Fail($"Failed to seed role '{roleName}'. HTTP {response.Status}: {body}");
+            }
+        })).ConfigureAwait(false);
+    }
+
     public static async Task DeleteRolesAsync(IAPIRequestContext api, string baseUrl, IEnumerable<string> roleNames)
     {
         var apiBase = baseUrl.TrimEnd('/');
@@ -58,6 +82,34 @@ internal static class TestDataManager
             var response = await api.DeleteAsync($"{apiBase}/api/roles/{Uri.EscapeDataString(roleName)}").ConfigureAwait(false);
             AssertDeletedOrNotFound(response, $"role '{roleName}'");
         }
+    }
+
+    public static async Task SeedScopesAsync(
+        IAPIRequestContext api,
+        string baseUrl,
+        IEnumerable<(string Name, string Resource, string Description)> scopes)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        await Task.WhenAll(scopes.Select(async scope =>
+        {
+            var response = await api.PostAsync($"{apiBase}/api/scopes", new APIRequestContextOptions
+            {
+                DataObject = new
+                {
+                    id = string.Empty,
+                    name = scope.Name,
+                    displayName = scope.Name,
+                    description = scope.Description,
+                    resources = new[] { scope.Resource }
+                }
+            }).ConfigureAwait(false);
+
+            if (!response.Ok)
+            {
+                var body = await response.TextAsync().ConfigureAwait(false);
+                Assert.Fail($"Failed to seed scope '{scope.Name}'. HTTP {response.Status}: {body}");
+            }
+        })).ConfigureAwait(false);
     }
 
     public static async Task DeleteScopesAsync(IAPIRequestContext api, string baseUrl, ISet<string> scopeNames)

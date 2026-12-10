@@ -28,7 +28,7 @@ internal class ApplicationsFixture : PageSessionTest
     {
         // Session cookies come from the shared storage state, so no login is needed here
         await Page.GotoAsync(_baseUrl);
-        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
         await CleanupTestApplicationsAsync();
     }
 

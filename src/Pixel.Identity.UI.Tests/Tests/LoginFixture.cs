@@ -60,6 +60,6 @@ internal class LoginFixture : PageIsolationTest
         var loginPage = new LoginPage(Page);      
         await loginPage.GoToAsync(_baseUrl);
         await loginPage.LoginAsync(_configuration["UserEmail"], _configuration["UserSecret"], false);       
-        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
     }
 }

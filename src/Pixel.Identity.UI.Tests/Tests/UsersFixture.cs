@@ -26,7 +26,7 @@ internal class UsersFixture : PageSessionTest
     {
         // Session cookies come from the shared storage state, so no login is needed here
         await Page.GotoAsync(_baseUrl);
-        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
 
         // Ensure a clean baseline and seed fixture test users so UsersFixture can run independently and repeatedly
         await SeedTestUsersAsync();

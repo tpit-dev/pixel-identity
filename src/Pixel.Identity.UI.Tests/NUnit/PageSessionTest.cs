@@ -19,8 +19,11 @@ internal class PageSessionTest : PlaywrightBrowserBase
     {
         await EnsureSignedInStateAsync().ConfigureAwait(false);
         Context = await NewContext(ContextOptions()).ConfigureAwait(false);
-        // Lower the default action timeout (Playwright default is 30 s) so stuck tests fail faster
+        await InjectOidcSessionStorageAsync(Context).ConfigureAwait(false);
+        // Lower the default action timeout (Playwright default is 30 s) so stuck tests fail faster,
+        // while giving initial Blazor WASM navigations enough headroom under parallel execution
         Context.SetDefaultTimeout(5_000);
+        Context.SetDefaultNavigationTimeout(15_000);
         Page = await Context.NewPageAsync().ConfigureAwait(false);
     }
 
@@ -37,8 +40,12 @@ internal class PageSessionTest : PlaywrightBrowserBase
 
     public virtual BrowserNewContextOptions ContextOptions()
     {
-        // Start every fixture already signed in
-        return new BrowserNewContextOptions { StorageStatePath = SignedInStatePath };
+        // Start every fixture already signed in with animations disabled
+        return new BrowserNewContextOptions
+        {
+            StorageStatePath = SignedInStatePath,
+            ReducedMotion = ReducedMotion.Reduce
+        };
     }
 
     public async Task<IBrowserContext> NewContext(BrowserNewContextOptions options)

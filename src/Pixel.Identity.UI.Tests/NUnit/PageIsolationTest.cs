@@ -35,6 +35,9 @@ internal abstract class PageIsolationTest : PlaywrightBrowserBase
 
     public virtual BrowserNewContextOptions ContextOptions()
     {
-        return new BrowserNewContextOptions();
+        return new BrowserNewContextOptions
+        {
+            ReducedMotion = ReducedMotion.Reduce
+        };
     }
 }
