@@ -72,7 +72,18 @@ namespace Pixel.Identity.Core.Controllers
             //  - If max_age=0 was specified by the client application (max_age=0 is equivalent to prompt=login).
             //  - If a max_age parameter was provided and the authentication cookie is not considered "fresh" enough.
             var result = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-            if (result is not { Succeeded: true } ||
+            TUser user = result is { Succeeded: true }
+                ? await _userManager.GetUserAsync(result.Principal)
+                : null;
+
+            // If the authentication cookie is valid but the user no longer exists (e.g. deleted user or reset database),
+            // sign out the stale cookie so the user is challenged to log in again.
+            if (result is { Succeeded: true } && user is null)
+            {
+                await _signInManager.SignOutAsync();
+            }
+
+            if (user is null ||
                ((request.HasPromptValue(PromptValues.Login) || request.MaxAge is 0 ||
                 (request.MaxAge != null && result.Properties?.IssuedUtc != null &&
                  DateTimeOffset.UtcNow - result.Properties.IssuedUtc > TimeSpan.FromSeconds(request.MaxAge.Value))) &&
@@ -108,10 +119,6 @@ namespace Pixel.Identity.Core.Controllers
                             Request.HasFormContentType ? Request.Form : Request.Query)
                     });
             }
-
-            // Retrieve the profile of the logged in user.
-            var user = await _userManager.GetUserAsync(result.Principal) ??
-                throw new InvalidOperationException("The user details cannot be retrieved.");
 
             // Retrieve the application details from the database.
             var application = await _applicationManager.FindByClientIdAsync(request.ClientId) ??
