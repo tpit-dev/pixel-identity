@@ -14,12 +14,8 @@
                 </MudAlert>
                 <MudTextField Label="Code" @bind-Value="_model.Code" For="@(() => _model.Code)" InputType="InputType.Text" />
             </MudCardContent>
-            <MudCardActions>
-                <MudGrid Justify="Justify.FlexEnd">
-                    <MudItem xs="2" Class="auto-flex-basis">
-                        <MudButton Variant="Variant.Filled" Color="Color.Error" @onclick="ResetAuthenticatorAsync">Reset Authenticator</MudButton>
-                    </MudItem>
-                </MudGrid>
+            <MudCardActions Class="justify-end pa-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Error" @onclick="ResetAuthenticatorAsync">Reset Authenticator</MudButton>
             </MudCardActions>
         </MudCard>
     </EditForm>

@@ -3,15 +3,11 @@
             <DataAnnotationsValidator />
             <MudCard>
                 <MudCardContent>
-                    <MudAlert Severity="Severity.Error">Permantently delete you account. This operation can't be undone. </MudAlert>
-                    <MudTextField Label="Password" @bind-Value="_model.Password" For="@(() => _model.Password)" InputType="InputType.Password"/>                  
+                    <MudAlert Severity="Severity.Error">Permanently delete your account. This operation can't be undone.</MudAlert>
+                    <MudTextField Label="Password" Class="mt-3" @bind-Value="_model.Password" For="@(() => _model.Password)" InputType="InputType.Password"/>
                 </MudCardContent>
-                <MudCardActions>
-                    <MudGrid Justify="Justify.FlexEnd">
-                        <MudItem xs="2" Class="auto-flex-basis">
-                                <MudButton Variant="Variant.Filled" Color="Color.Error" @onclick="DeleteAccountAsync">Delete Account</MudButton>
-                        </MudItem>
-                    </MudGrid>
+                <MudCardActions Class="justify-end pa-4">
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" @onclick="DeleteAccountAsync">Delete Account</MudButton>
                 </MudCardActions>
             </MudCard>
         </EditForm>

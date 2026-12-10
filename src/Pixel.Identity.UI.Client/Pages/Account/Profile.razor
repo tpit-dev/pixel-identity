@@ -7,15 +7,11 @@
             <MudTextField Label="User Name" @bind-Value="_user.UserName" For="@(() => _user.UserName)" Disabled="true" />
                 @if(!_isEditingEmail)
                 {
-                   <MudGrid Spacing="8" Justify="Justify.FlexStart">
-                        <MudItem xs="11">
-                             <MudTextField Label="Email" Class="mt-3" @bind-Value="_user.Email" For="@(() => _user.Email)" Disabled="true" />
-                        </MudItem>
-                        <MudItem xs="1">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
-                                @onclick="ToggleEditEmail"  Size="Size.Medium" Class="mt-3 ml-4"></MudIconButton>
-                        </MudItem>
-                   </MudGrid>   
+                   <div class="d-flex align-end gap-2 mt-3">
+                        <MudTextField Label="Email" Class="flex-grow-1" @bind-Value="_user.Email" For="@(() => _user.Email)" Disabled="true" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
+                            @onclick="ToggleEditEmail" Size="Size.Medium" />
+                   </div>
                 }
                 else
                 {
@@ -25,20 +21,14 @@
                                 <MudCardContent>
                                     <MudTextField Label="New Email" Class="mt-3" @bind-Value="_changeEmailModel.NewEmail" For="@(() => _changeEmailModel.NewEmail)"/>
                                 </MudCardContent>
-                                <MudCardActions>
-                                     <MudGrid Justify="Justify.FlexEnd">
-                                     </MudGrid>
-                                     <MudItem xs="1">
-                                         <MudButton Variant="Variant.Filled" Color="Color.Warning"
-                                             @onclick="ChangeEmailAsync">Update</MudButton>
-                                     </MudItem>
-                                    <MudItem xs="1">
-                                         <MudButton Variant="Variant.Filled" Color="Color.Warning"
-                                            @onclick="ToggleEditEmail">Cancel</MudButton>
-                                     </MudItem>                                    
+                                <MudCardActions Class="justify-end gap-2 pa-4">
+                                     <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                                        @onclick="ToggleEditEmail">Cancel</MudButton>
+                                     <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                         @onclick="ChangeEmailAsync">Update</MudButton>
                                 </MudCardActions>
                           </MudCard>
-                    </EditForm>  
+                    </EditForm>
                 }                                   
                
             <MudTextField Label="Phone Number" Class="mt-3" @bind-Value="_user.PhoneNumber" For="@(() => _user.PhoneNumber)" Disabled="true"/>

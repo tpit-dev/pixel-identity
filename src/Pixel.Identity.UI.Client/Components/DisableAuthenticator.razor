@@ -6,12 +6,8 @@
                 <MudAlert Severity="Severity.Warning">Disable two-factor authentication (2FA) with Authenticator app </MudAlert>
                 <MudTextField Label="Code" @bind-Value="_model.Code" For="@(() => _model.Code)" InputType="InputType.Text" />
             </MudCardContent>
-            <MudCardActions>
-                <MudGrid Justify="Justify.FlexEnd">
-                    <MudItem xs="2" Class="auto-flex-basis">
-                        <MudButton Variant="Variant.Filled" Color="Color.Error" @onclick="DisableAuthenticatorAsync">Disable 2FA</MudButton>
-                    </MudItem>
-                </MudGrid>
+            <MudCardActions Class="justify-end pa-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Error" @onclick="DisableAuthenticatorAsync">Disable 2FA</MudButton>
             </MudCardActions>
         </MudCard>
     </EditForm>

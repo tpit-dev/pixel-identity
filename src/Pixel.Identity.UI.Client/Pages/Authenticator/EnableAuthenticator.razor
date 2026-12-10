@@ -42,11 +42,7 @@
             </li>
         </ol>
     </MudCardContent>
-    <MudCardActions>
-        <MudGrid Justify="Justify.FlexEnd">
-            <MudItem xs="2" Class="auto-flex-basis">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="EnableAuthenticatorAsync">Enable Authenticator</MudButton>
-            </MudItem>
-        </MudGrid>
+    <MudCardActions Class="justify-end pa-4">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="EnableAuthenticatorAsync">Enable Authenticator</MudButton>
     </MudCardActions>
 </MudCard>
