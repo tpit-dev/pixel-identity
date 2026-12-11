@@ -32,6 +32,9 @@ namespace Pixel.Identity.UI.Tests
         };
 
         private readonly string _baseUrl;
+        private bool _paginationScopesSeeded;
+        private int _baselineScopeCount;
+        private const int CreatedAndSeededScopeCount = 10;
 
         public ScopesFixture()
         {
@@ -46,12 +49,38 @@ namespace Pixel.Identity.UI.Tests
             await Page.GotoAsync(_baseUrl);
             await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
             await CleanupTestScopesAsync();
+            _baselineScopeCount = await GetScopeTotalCountAsync();
+        }
+
+        private async Task<int> GetScopeTotalCountAsync()
+        {
+            var api = await CreateAdminApiContextAsync(Page);
+            try
+            {
+                return await TestDataManager.GetTotalCountAsync(api, _baseUrl, "api/scopes");
+            }
+            finally
+            {
+                await api.DisposeAsync();
+            }
         }
 
         [OneTimeTearDown]
         public async Task OneTimeTearDown()
         {
             await CleanupTestScopesAsync();
+        }
+
+        private async Task<bool> EnsurePaginationScopesSeededAsync()
+        {
+            if (_paginationScopesSeeded)
+            {
+                return false;
+            }
+
+            await SeedPaginationScopesAsync();
+            _paginationScopesSeeded = true;
+            return true;
         }
 
         private async Task SeedPaginationScopesAsync()
@@ -101,9 +130,10 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(15)]
         public async Task Test_That_Can_Not_NavigateToNext_When_Only_Single_Page_Available()
         {
+            Assume.That(_baselineScopeCount, Is.LessThanOrEqualTo(10), "Store already has more than one page of scopes.");
             var listScopesPage = new ListScopesPage(Page);
             await listScopesPage.GoToAsync();
-            await Expect(listScopesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(_baselineScopeCount);
             await Expect(listScopesPage.NextPageButton).ToBeDisabledAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
@@ -137,11 +167,6 @@ namespace Pixel.Identity.UI.Tests
             await addScopesPage.GoToAsync();
             await addScopesPage.CreateScope(scopeName, description, resource);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
-
-            if (scopeName == "scope-02")
-            {
-                await SeedPaginationScopesAsync();
-            }
         }
 
         /// <summary>
@@ -160,7 +185,7 @@ namespace Pixel.Identity.UI.Tests
             await Page.FillAsync("#inputScopeName", scopeName);
             await Page.FillAsync("#inputDisplayName", scopeName);
             await Page.ClickAsync("#btnAddScope");
-            Assert.That(await new DialogComponent(Page).EnsureErrorAsync(), Is.True);
+            await new DialogComponent(Page).ExpectErrorContainingAsync($"A scope already exists with name {scopeName}");
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/new"));
         }
 
@@ -171,12 +196,14 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(40)]
         public async Task Test_That_Can_NavigateToNext_When_Multiple_Pages_Are_Available()
         {
+            var seeded = await EnsurePaginationScopesSeededAsync();
+            var expectedSecondPageCount = Math.Min(_baselineScopeCount + CreatedAndSeededScopeCount - 10, 10);
             var listScopesPage = new ListScopesPage(Page);
-            await listScopesPage.GoToAsync();
+            await listScopesPage.GoToAsync(forceReload: seeded);
             await Expect(listScopesPage.Rows).ToHaveCountAsync(10);
             await Expect(listScopesPage.NextPageButton).ToBeEnabledAsync();
             await listScopesPage.NavigateToNextAsync();
-            await Expect(listScopesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
         }
 
@@ -187,10 +214,12 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(45)]
         public async Task Test_That_Can_NavigateToPrevious_If_Not_On_First_Page()
         {
+            var seeded = await EnsurePaginationScopesSeededAsync();
+            var expectedSecondPageCount = Math.Min(_baselineScopeCount + CreatedAndSeededScopeCount - 10, 10);
             var listScopesPage = new ListScopesPage(Page);
-            await listScopesPage.GoToAsync();
+            await listScopesPage.GoToAsync(forceReload: seeded);
             await listScopesPage.NavigateToNextAsync();
-            await Expect(listScopesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listScopesPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
             await Expect(listScopesPage.PreviousPageButton).ToBeEnabledAsync();
             await listScopesPage.NavigateToPreviousAsync();
             await Expect(listScopesPage.Rows).ToHaveCountAsync(10);
@@ -201,15 +230,16 @@ namespace Pixel.Identity.UI.Tests
         /// Verify that it is possible to change page size
         /// </summary>
         /// <param name="pageSize"></param>
-        /// <param name="expectedCount"></param>
         /// <returns></returns>
         [Order(50)]
-        [TestCase("20", 12)]
-        [TestCase("10", 10)]
-        public async Task Test_That_Can_ChangePageSize(string pageSize, int expectedCount)
+        [TestCase("20")]
+        [TestCase("10")]
+        public async Task Test_That_Can_ChangePageSize(string pageSize)
         {
+            var seeded = await EnsurePaginationScopesSeededAsync();
+            var expectedCount = Math.Min(_baselineScopeCount + CreatedAndSeededScopeCount, int.Parse(pageSize));
             var listScopesPage = new ListScopesPage(Page);
-            await listScopesPage.GoToAsync();
+            await listScopesPage.GoToAsync(forceReload: seeded);
             await listScopesPage.SetPageSizeAsync(pageSize);
             await Expect(listScopesPage.Rows).ToHaveCountAsync(expectedCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/scopes/list"));
@@ -230,8 +260,9 @@ namespace Pixel.Identity.UI.Tests
         [TestCase("scope", "10", 10)]       
         public async Task Test_That_Can_Search_Scopes(string searchFilter, string pageSize, int expectedRowCount)
         {
+            var seeded = await EnsurePaginationScopesSeededAsync();
             var listScopesPage = new ListScopesPage(Page);
-            await listScopesPage.GoToAsync();
+            await listScopesPage.GoToAsync(forceReload: seeded);
             await listScopesPage.SetPageSizeAsync(pageSize);
             await listScopesPage.SearchAsync(searchFilter);
             await Expect(listScopesPage.Rows).ToHaveCountAsync(expectedRowCount);

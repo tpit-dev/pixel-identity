@@ -23,7 +23,22 @@ namespace Pixel.Identity.UI.Tests.PageModels
 
         protected abstract string GetRequestUrl();
 
-        protected Task ResetTableStateAsync() => Table.ResetStateAsync(GetRequestUrl());
+        protected virtual string GetFilterParameterName() => null;
+
+        protected Task ResetTableStateAsync() => Table.ResetStateAsync(GetRequestUrl(), GetFilterParameterName());
+
+        protected async Task ReloadAsync()
+        {
+            var requestUrl = GetRequestUrl();
+            await Page.RunAndWaitForResponseAsync(async () =>
+            {
+                await Page.ReloadAsync();
+            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
+            await Table.Rows.First.WaitForAsync(new LocatorWaitForOptions
+            {
+                Timeout = 5000
+            });
+        }
        
         /// <summary>
         /// Click on add new button on list page to navigate to add new page
@@ -41,7 +56,7 @@ namespace Pixel.Identity.UI.Tests.PageModels
         /// <returns></returns>
         public async Task SearchAsync(string filter)
         {
-            await Table.SearchAndWaitForRequestAsync(filter, GetRequestUrl());
+            await Table.SearchAndWaitForRequestAsync(filter, GetRequestUrl(), GetFilterParameterName());
         }
 
         /// <summary>

@@ -20,6 +20,11 @@ internal class ListUsersPage : ListPage
         return "api/users";
     }
 
+    protected override string GetFilterParameterName()
+    {
+        return "UsersFilter";
+    }
+
     /// <summary>
     /// Click on roles link to navigate to roles/list page if required   
     /// </summary>  

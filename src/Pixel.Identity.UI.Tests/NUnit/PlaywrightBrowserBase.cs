@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,13 +24,16 @@ internal abstract class PlaywrightBrowserBase
     private static readonly ConcurrentBag<PlaywrightWorker> WorkerPool = new();
     private static readonly ConcurrentBag<PlaywrightWorker> AllWorkers = new();
 
-    protected static readonly string SignedInStatePath = Path.Combine(AppContext.BaseDirectory, "signed-in-state.json");
+    private static readonly TimeSpan SessionRefreshMargin = TimeSpan.FromSeconds(60);
     private static readonly SemaphoreSlim SignedInStateLock = new(1, 1);
-    private static bool _signedInStateCreated;
+    private static string _signedInStorageStateJson;
     private static string _adminAccessToken;
+    private static DateTimeOffset _adminSessionExpiresAtUtc = DateTimeOffset.MinValue;
     private static string _oidcOrigin;
     private static string _oidcSessionStorageKey;
     private static string _oidcSessionStorageValue;
+
+    protected static string SignedInStorageStateJson => _signedInStorageStateJson;
 
     private PlaywrightWorker _worker;
 
@@ -78,16 +80,24 @@ internal abstract class PlaywrightBrowserBase
         }
 
         var playwright = await Microsoft.Playwright.Playwright.CreateAsync().ConfigureAwait(false);
-        var browserType = playwright[BrowserName];
-        Assert.That(browserType, Is.Not.Null, $"The requested browser ({BrowserName}) could not be found - make sure your BROWSER env variable is set correctly.");
-        var browser = await browserType.LaunchAsync(new()
+        try
         {
-            Headless = Environment.GetEnvironmentVariable("HEADED") != "1"
-        }).ConfigureAwait(false);
+            var browserType = playwright[BrowserName];
+            Assert.That(browserType, Is.Not.Null, $"The requested browser ({BrowserName}) could not be found - make sure your BROWSER env variable is set correctly.");
+            var browser = await browserType.LaunchAsync(new()
+            {
+                Headless = Environment.GetEnvironmentVariable("HEADED") != "1"
+            }).ConfigureAwait(false);
 
-        var worker = new PlaywrightWorker(playwright, browserType, browser);
-        AllWorkers.Add(worker);
-        return worker;
+            var worker = new PlaywrightWorker(playwright, browserType, browser);
+            AllWorkers.Add(worker);
+            return worker;
+        }
+        catch
+        {
+            playwright.Dispose();
+            throw;
+        }
     }
 
     internal static async Task DisposeSharedResourcesAsync()
@@ -102,24 +112,61 @@ internal abstract class PlaywrightBrowserBase
             {
                 await worker.Browser.CloseAsync().ConfigureAwait(false);
             }
-            catch (PlaywrightException)
+            catch
             {
-                // Ignore close errors during assembly teardown
+                // Ignore close errors during assembly teardown so all remaining workers are cleaned up
             }
 
-            worker.Playwright.Dispose();
+            try
+            {
+                worker.Playwright.Dispose();
+            }
+            catch
+            {
+                // Ignore dispose errors during assembly teardown
+            }
         }
+
+        _signedInStorageStateJson = null;
+        _adminAccessToken = null;
+        _adminSessionExpiresAtUtc = DateTimeOffset.MinValue;
+        _oidcOrigin = null;
+        _oidcSessionStorageKey = null;
+        _oidcSessionStorageValue = null;
+    }
+
+    private static bool IsSessionValid(DateTimeOffset expiresAtUtc)
+    {
+        return expiresAtUtc == DateTimeOffset.MaxValue
+            || DateTimeOffset.UtcNow + SessionRefreshMargin < expiresAtUtc;
+    }
+
+    private static bool IsCachedSessionValid()
+    {
+        return !string.IsNullOrEmpty(_signedInStorageStateJson)
+            && !string.IsNullOrEmpty(_adminAccessToken)
+            && !string.IsNullOrEmpty(_oidcOrigin)
+            && !string.IsNullOrEmpty(_oidcSessionStorageKey)
+            && !string.IsNullOrEmpty(_oidcSessionStorageValue)
+            && IsSessionValid(_adminSessionExpiresAtUtc);
+    }
+
+    private static DateTimeOffset ResolveExpiryUtc(OidcSessionEntry oidcEntry)
+    {
+        return oidcEntry?.ExpiresAt is long expiresAt && expiresAt > 0
+            ? DateTimeOffset.FromUnixTimeSeconds(expiresAt)
+            : DateTimeOffset.MaxValue;
     }
 
     /// <summary>
-    /// Log in once as admin for the whole test run, persist cookies/storage state, and cache the OIDC access token.
+    /// Log in as admin, keep cookies/storage state in memory, and cache the OIDC session until it nears expiry.
     /// </summary>
     protected async Task EnsureSignedInStateAsync()
     {
         await SignedInStateLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_signedInStateCreated && File.Exists(SignedInStatePath) && !string.IsNullOrEmpty(_adminAccessToken))
+            if (IsCachedSessionValid())
             {
                 return;
             }
@@ -138,12 +185,13 @@ internal abstract class PlaywrightBrowserBase
                 await Assertions.Expect(loginPage.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 }).ConfigureAwait(false);
                 var oidcEntry = await ExtractOidcSessionEntryFromPageAsync(loginPage).ConfigureAwait(false);
                 Assert.That(oidcEntry?.AccessToken, Is.Not.Null.And.Not.Empty, "Failed to acquire OIDC access token from sessionStorage during admin sign-in.");
+                var storageStateJson = await loginContext.StorageStateAsync().ConfigureAwait(false);
+                _signedInStorageStateJson = storageStateJson;
                 _adminAccessToken = oidcEntry.AccessToken;
+                _adminSessionExpiresAtUtc = ResolveExpiryUtc(oidcEntry);
                 _oidcOrigin = oidcEntry.Origin;
                 _oidcSessionStorageKey = oidcEntry.Key;
                 _oidcSessionStorageValue = oidcEntry.Value;
-                await loginContext.StorageStateAsync(new() { Path = SignedInStatePath }).ConfigureAwait(false);
-                _signedInStateCreated = true;
             }
             finally
             {
@@ -158,14 +206,29 @@ internal abstract class PlaywrightBrowserBase
 
     protected static async Task InjectOidcSessionStorageAsync(IBrowserContext context)
     {
-        if (string.IsNullOrEmpty(_oidcOrigin) || string.IsNullOrEmpty(_oidcSessionStorageKey) || string.IsNullOrEmpty(_oidcSessionStorageValue))
+        string origin;
+        string key;
+        string value;
+        await SignedInStateLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            origin = _oidcOrigin;
+            key = _oidcSessionStorageKey;
+            value = _oidcSessionStorageValue;
+        }
+        finally
+        {
+            SignedInStateLock.Release();
+        }
+
+        if (string.IsNullOrEmpty(origin) || string.IsNullOrEmpty(key) || string.IsNullOrEmpty(value))
         {
             return;
         }
 
-        var originJson = JsonSerializer.Serialize(_oidcOrigin);
-        var keyJson = JsonSerializer.Serialize(_oidcSessionStorageKey);
-        var valueJson = JsonSerializer.Serialize(_oidcSessionStorageValue);
+        var originJson = JsonSerializer.Serialize(origin);
+        var keyJson = JsonSerializer.Serialize(key);
+        var valueJson = JsonSerializer.Serialize(value);
 
         await context.AddInitScriptAsync($@"(() => {{
             if (window.location.origin === {originJson} && !sessionStorage.getItem({keyJson})) {{
@@ -180,6 +243,7 @@ internal abstract class PlaywrightBrowserBase
         public string Key { get; set; }
         public string Value { get; set; }
         public string AccessToken { get; set; }
+        public long? ExpiresAt { get; set; }
     }
 
     private static async Task<OidcSessionEntry> ExtractOidcSessionEntryFromPageAsync(IPage page)
@@ -194,7 +258,8 @@ internal abstract class PlaywrightBrowserBase
                 origin: window.location.origin,
                 key: key,
                 value: value,
-                accessToken: data?.access_token ?? null
+                accessToken: data?.access_token ?? null,
+                expiresAt: typeof data?.expires_at === 'number' ? data.expires_at : null
             };
         }").ConfigureAwait(false);
     }
@@ -210,11 +275,32 @@ internal abstract class PlaywrightBrowserBase
         {
             try
             {
-                var pageToken = await ExtractAccessTokenFromPageAsync(activePage).ConfigureAwait(false);
-                if (!string.IsNullOrEmpty(pageToken))
+                var oidcEntry = await ExtractOidcSessionEntryFromPageAsync(activePage).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(oidcEntry?.AccessToken))
                 {
-                    _adminAccessToken = pageToken;
-                    return pageToken;
+                    var expiresAtUtc = ResolveExpiryUtc(oidcEntry);
+                    if (IsSessionValid(expiresAtUtc))
+                    {
+                        await SignedInStateLock.WaitAsync().ConfigureAwait(false);
+                        try
+                        {
+                            if (!string.Equals(_adminAccessToken, oidcEntry.AccessToken, StringComparison.Ordinal))
+                            {
+                                _signedInStorageStateJson = await activePage.Context.StorageStateAsync().ConfigureAwait(false);
+                                _adminAccessToken = oidcEntry.AccessToken;
+                                _adminSessionExpiresAtUtc = expiresAtUtc;
+                                _oidcOrigin = oidcEntry.Origin;
+                                _oidcSessionStorageKey = oidcEntry.Key;
+                                _oidcSessionStorageValue = oidcEntry.Value;
+                            }
+                        }
+                        finally
+                        {
+                            SignedInStateLock.Release();
+                        }
+
+                        return oidcEntry.AccessToken;
+                    }
                 }
             }
             catch (PlaywrightException)

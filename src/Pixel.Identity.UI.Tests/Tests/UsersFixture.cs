@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
@@ -15,6 +16,7 @@ internal class UsersFixture : PageSessionTest
 {
     private const string ExtraTestUserEmail = "test_user_12@pixel.com";
     private readonly string _baseUrl;
+    private int _baselineUserCount;
 
     public UsersFixture()
     {
@@ -45,6 +47,7 @@ internal class UsersFixture : PageSessionTest
         {
             var allTestEmails = UserCollection.GetAllUsers().Select(u => u.Email).Append(ExtraTestUserEmail);
             await TestDataManager.DeleteUsersAsync(api, _baseUrl, allTestEmails);
+            _baselineUserCount = await TestDataManager.GetTotalCountAsync(api, _baseUrl, "api/users");
             await TestDataManager.SeedUsersAsync(api, _baseUrl, UserCollection.GetAllUsers());
         }
         finally
@@ -74,6 +77,7 @@ internal class UsersFixture : PageSessionTest
     [Test, Order(10)]
     public async Task Test_That_Can_NavigateToNext_When_Multiple_Pages_Are_Available()
     {
+        var expectedSecondPageCount = Math.Min(_baselineUserCount + UserCollection.GetAllUsers().Count() - 10, 10);
         var listUsersPage = new ListUsersPage(Page);
         await Page.RunAndWaitForResponseAsync(async () =>
         {
@@ -91,7 +95,7 @@ internal class UsersFixture : PageSessionTest
         {
             return response.Url.EndsWith("api/users?currentPage=2&pageSize=10") && response.Request.Method == "GET";
         });
-        await Expect(listUsersPage.Rows).ToHaveCountAsync(2);
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }
 
@@ -102,10 +106,11 @@ internal class UsersFixture : PageSessionTest
     [Test, Order(20)]
     public async Task Test_That_Can_NavigateToPrevious_If_Not_On_First_Page()
     {
+        var expectedSecondPageCount = Math.Min(_baselineUserCount + UserCollection.GetAllUsers().Count() - 10, 10);
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
         await listUsersPage.NavigateToNextAsync();
-        await Expect(listUsersPage.Rows).ToHaveCountAsync(2);
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
         await Expect(listUsersPage.PreviousPageButton).ToBeEnabledAsync();
         await listUsersPage.NavigateToPreviousAsync();
         await Expect(listUsersPage.Rows).ToHaveCountAsync(10);
@@ -116,13 +121,13 @@ internal class UsersFixture : PageSessionTest
     /// Verify that it is possible to change page size
     /// </summary>
     /// <param name="pageSize"></param>
-    /// <param name="expectedCount"></param>
     /// <returns></returns>
     [Order(30)]
-    [TestCase("20", 12)]
-    [TestCase("10", 10)]
-    public async Task Test_That_Can_ChangePageSize(string pageSize, int expectedCount)
+    [TestCase("20")]
+    [TestCase("10")]
+    public async Task Test_That_Can_ChangePageSize(string pageSize)
     {
+        var expectedCount = Math.Min(_baselineUserCount + UserCollection.GetAllUsers().Count(), int.Parse(pageSize));
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
         await listUsersPage.SetPageSizeAsync(pageSize);
@@ -312,6 +317,10 @@ internal class UsersFixture : PageSessionTest
         await addUserComponent.FillNewUserDetails(new User(userEmail, userPassword));
         var userCreated = await addUserComponent.SubmitAndCloseNotificationAsync();
         Assert.That(userCreated, Is.True);
+        await listUsersPage.GoToAsync();
+        await listUsersPage.SearchAsync(userEmail);
+        await Expect(listUsersPage.Rows).ToHaveCountAsync(1);
+        await Expect(listUsersPage.Rows.First).ToContainTextAsync(userEmail);
     }
 
     /// <summary>
@@ -329,7 +338,6 @@ internal class UsersFixture : PageSessionTest
         await listUsersPage.ShowNewUserDialogAsync();
         var addUserComponent = new AddUserComponent(Page);
         await addUserComponent.FillNewUserDetails(new User(userEmail, userPassword));
-        var userCreated = await addUserComponent.SubmitAndCloseNotificationAsync();
-        Assert.That(userCreated, Is.False);
+        await addUserComponent.SubmitAndExpectErrorContainingAsync($"Username '{userEmail}' is already taken.");
     }
 }

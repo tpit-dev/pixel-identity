@@ -20,11 +20,16 @@ internal class ListRolesPage : ListPage
         return "api/roles";
     }
 
+    protected override string GetFilterParameterName()
+    {
+        return "roleFilter";
+    }
+
     /// <summary>
     /// Click on roles link to navigate to roles/list page if required   
     /// </summary>  
     /// <returns></returns>
-    public async Task GoToAsync()
+    public async Task GoToAsync(bool forceReload = false)
     {
         if (!Page.Url.EndsWith("roles/list"))
         {
@@ -39,6 +44,10 @@ internal class ListRolesPage : ListPage
             {
                 Timeout = 5000
             });
+        }
+        else if (forceReload)
+        {
+            await ReloadAsync();
         }
         else
         {

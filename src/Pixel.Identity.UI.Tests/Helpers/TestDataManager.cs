@@ -114,29 +114,68 @@ internal static class TestDataManager
 
     public static async Task DeleteScopesAsync(IAPIRequestContext api, string baseUrl, ISet<string> scopeNames)
     {
-        var apiBase = baseUrl.TrimEnd('/');
-        var listResponse = await api.GetAsync($"{apiBase}/api/scopes?currentPage=1&pageSize=100").ConfigureAwait(false);
-        if (!listResponse.Ok)
-        {
-            var body = await listResponse.TextAsync().ConfigureAwait(false);
-            Assert.Fail($"Failed to query scopes for cleanup. HTTP {listResponse.Status}: {body}");
-        }
-
-        var json = await listResponse.TextAsync().ConfigureAwait(false);
-        var pagedScopes = JsonSerializer.Deserialize<PagedScopesDto>(json, JsonOptions);
-        if (pagedScopes?.Items is null)
+        if (scopeNames.Count == 0)
         {
             return;
         }
 
-        foreach (var scope in pagedScopes.Items)
+        const int pageSize = 50;
+        var apiBase = baseUrl.TrimEnd('/');
+        var scopesToDelete = new List<(string Id, string Name)>();
+        var currentPage = 1;
+
+        while (true)
         {
-            if (!string.IsNullOrEmpty(scope.Name) && scopeNames.Contains(scope.Name) && !string.IsNullOrEmpty(scope.Id))
+            var listResponse = await api.GetAsync($"{apiBase}/api/scopes?currentPage={currentPage}&pageSize={pageSize}").ConfigureAwait(false);
+            if (!listResponse.Ok)
             {
-                var deleteResponse = await api.DeleteAsync($"{apiBase}/api/scopes/{Uri.EscapeDataString(scope.Id)}").ConfigureAwait(false);
-                AssertDeletedOrNotFound(deleteResponse, $"scope '{scope.Name}'");
+                var body = await listResponse.TextAsync().ConfigureAwait(false);
+                Assert.Fail($"Failed to query scopes for cleanup (page {currentPage}). HTTP {listResponse.Status}: {body}");
             }
+
+            var json = await listResponse.TextAsync().ConfigureAwait(false);
+            var pagedScopes = JsonSerializer.Deserialize<PagedScopesDto>(json, JsonOptions);
+            if (pagedScopes?.Items is null || pagedScopes.Items.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var scope in pagedScopes.Items)
+            {
+                if (!string.IsNullOrEmpty(scope.Name) && scopeNames.Contains(scope.Name) && !string.IsNullOrEmpty(scope.Id))
+                {
+                    scopesToDelete.Add((scope.Id, scope.Name));
+                }
+            }
+
+            if ((pagedScopes.PageCount > 0 && currentPage >= pagedScopes.PageCount) || pagedScopes.Items.Count < pageSize)
+            {
+                break;
+            }
+
+            currentPage++;
         }
+
+        foreach (var (id, name) in scopesToDelete)
+        {
+            var deleteResponse = await api.DeleteAsync($"{apiBase}/api/scopes/{Uri.EscapeDataString(id)}").ConfigureAwait(false);
+            AssertDeletedOrNotFound(deleteResponse, $"scope '{name}'");
+        }
+    }
+
+    public static async Task<int> GetTotalCountAsync(IAPIRequestContext api, string baseUrl, string resourcePath)
+    {
+        var apiBase = baseUrl.TrimEnd('/');
+        var response = await api.GetAsync($"{apiBase}/{resourcePath.TrimStart('/')}?currentPage=1&pageSize=1").ConfigureAwait(false);
+        if (!response.Ok)
+        {
+            var body = await response.TextAsync().ConfigureAwait(false);
+            Assert.Fail($"Failed to query total count for '{resourcePath}'. HTTP {response.Status}: {body}");
+        }
+
+        var json = await response.TextAsync().ConfigureAwait(false);
+        var paged = JsonSerializer.Deserialize<PagedCountDto>(json, JsonOptions);
+        return paged?.ItemsCount ?? 0;
     }
 
     public static async Task DeleteApplicationsAsync(IAPIRequestContext api, string baseUrl, IEnumerable<string> clientIds)
@@ -157,9 +196,15 @@ internal static class TestDataManager
             $"Unexpected HTTP {response.Status} ({response.StatusText}) while cleaning up {entityDescription}.");
     }
 
+    private sealed class PagedCountDto
+    {
+        public int ItemsCount { get; set; }
+    }
+
     private sealed class PagedScopesDto
     {
         public List<ScopeItemDto> Items { get; set; }
+        public int PageCount { get; set; }
     }
 
     private sealed class ScopeItemDto

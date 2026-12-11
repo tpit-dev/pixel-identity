@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using Pixel.Identity.UI.Tests.ComponentModels;
 using Pixel.Identity.UI.Tests.Helpers;
 
@@ -54,6 +55,7 @@ internal class AddApplicationPage : ApplicationPage
             State = WaitForSelectorState.Visible,
             Timeout = 5000
         });
+        var selected = false;
         var count = await options.CountAsync();
         for (var i = 0; i < count; i++)
         {
@@ -61,9 +63,11 @@ internal class AddApplicationPage : ApplicationPage
             if ((await option.InnerTextAsync()).Trim().Equals(preset))
             {
                 await option.ClickAsync();
+                selected = true;
                 break;
             }
         }
+        Assert.That(selected, Is.True, $"Preset option '{preset}' was not found.");
     }
 
     /// <summary>

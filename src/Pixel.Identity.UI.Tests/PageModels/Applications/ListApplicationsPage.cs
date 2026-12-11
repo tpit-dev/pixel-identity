@@ -20,6 +20,11 @@ internal class ListApplicationsPage : ListPage
         return "api/applications";
     }
 
+    protected override string GetFilterParameterName()
+    {
+        return "applicationFilter";
+    }
+
     /// <summary>
     /// Click on roles link to navigate to roles/list page if required   
     /// </summary>  

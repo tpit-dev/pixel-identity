@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
@@ -11,6 +12,7 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(10), NonParallelizable]
 internal class RegisterFixture : PageIsolationTest
 {
+    private static readonly User DuplicateRegistrationUser = new("duplicate_register_user@pixel.com", "tesT-useR-secreT-99");
     private readonly string _baseUrl;
 
     private static IEnumerable<User> GetRegistrationUsers() => UserCollection.GetAllUsers().Take(5);
@@ -37,7 +39,8 @@ internal class RegisterFixture : PageIsolationTest
         var api = await CreateAdminApiContextAsync();
         try
         {
-            await TestDataManager.DeleteUsersAsync(api, _baseUrl, GetRegistrationUsers().Select(u => u.Email));
+            var emails = GetRegistrationUsers().Select(u => u.Email).Append(DuplicateRegistrationUser.Email);
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, emails);
         }
         finally
         {
@@ -119,6 +122,8 @@ internal class RegisterFixture : PageIsolationTest
         await registrationPage.RegisterAsync(user.Email, user.Password);     
         //After login, user should be able to see home, profile, logins and authenticator link without
         //any additional claims
+        await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        await Expect(Page).ToHaveURLAsync(new Regex($"^{Regex.Escape(_baseUrl.TrimEnd('/'))}/?$"));
         await Expect(Page.Locator("nav a")).ToHaveCountAsync(4);
     }
 
@@ -129,10 +134,20 @@ internal class RegisterFixture : PageIsolationTest
     [Test, Order(6)]
     public async Task Validate_That_Can_Not_Register_Account_With_Existing_Email()
     {
-        var registrationPage = new RegisterPage(Page);      
-        var user = GetRegistrationUsers().First();
+        var api = await CreateAdminApiContextAsync();
+        try
+        {
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, [DuplicateRegistrationUser.Email]);
+            await TestDataManager.SeedUsersAsync(api, _baseUrl, [DuplicateRegistrationUser]);
+        }
+        finally
+        {
+            await api.DisposeAsync();
+        }
+
+        var registrationPage = new RegisterPage(Page);
         await registrationPage.GoToAsync(_baseUrl);
-        await registrationPage.RegisterAsync(user.Email, user.Password);    
-        await Expect(Page.Locator("#registerForm>div.text-danger li")).ToHaveTextAsync($"Username '{user.Email}' is already taken.");
+        await registrationPage.RegisterAsync(DuplicateRegistrationUser.Email, DuplicateRegistrationUser.Password);
+        await Expect(Page.Locator("#registerForm>div.text-danger li")).ToHaveTextAsync($"Username '{DuplicateRegistrationUser.Email}' is already taken.");
     }
 }

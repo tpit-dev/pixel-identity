@@ -43,7 +43,7 @@ internal class PageSessionTest : PlaywrightBrowserBase
         // Start every fixture already signed in with animations disabled
         return new BrowserNewContextOptions
         {
-            StorageStatePath = SignedInStatePath,
+            StorageState = SignedInStorageStateJson,
             ReducedMotion = ReducedMotion.Reduce
         };
     }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Web;
 using Microsoft.Playwright;
 
 namespace Pixel.Identity.UI.Tests.ComponentModels;
@@ -42,24 +43,32 @@ internal class TableComponent
     /// </summary>
     /// <param name="filter">search text</param>
     /// <param name="requestUrl">Used with response URL predicate</param>
+    /// <param name="filterParamName">Query parameter name carrying the search filter</param>
     /// <returns></returns>
-    public async Task SearchAndWaitForRequestAsync(string filter, string requestUrl)
+    public async Task SearchAndWaitForRequestAsync(string filter, string requestUrl, string filterParamName = null)
     {
+        var expectedFilter = filter ?? string.Empty;
         await Page.RunAndWaitForResponseAsync(async () =>
         {
-            await SearchAsync(filter);
-        }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
+            await SearchAsync(expectedFilter);
+        }, response => MatchesTableQuery(
+            response,
+            requestUrl,
+            filterParamName: filterParamName,
+            expectedFilter: expectedFilter,
+            expectedCurrentPage: 1));
+        await WaitForTableLoadedAsync();
     }
 
     /// <summary>
     /// Clear any active search filter, reset page size to default (10), and return to page 1 without leaving the list page
     /// </summary>
-    public async Task ResetStateAsync(string requestUrl, string defaultPageSize = "10")
+    public async Task ResetStateAsync(string requestUrl, string filterParamName = null, string defaultPageSize = "10")
     {
         var searchBox = Table.Locator("#txtSearchBox");
         if (!string.IsNullOrEmpty(await searchBox.InputValueAsync()))
         {
-            await SearchAndWaitForRequestAsync(string.Empty, requestUrl);
+            await SearchAndWaitForRequestAsync(string.Empty, requestUrl, filterParamName);
         }
 
         await SetPageSizeAndWaitForRequestAsync(defaultPageSize, requestUrl);
@@ -69,7 +78,8 @@ internal class TableComponent
             await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await Table.Locator("div.mud-table-pagination div.mud-table-pagination-actions>button").Nth(0).ClickAsync();
-            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
+            }, response => MatchesTableQuery(response, requestUrl, expectedCurrentPage: 1));
+            await WaitForTableLoadedAsync();
         }
     }
 
@@ -194,7 +204,8 @@ internal class TableComponent
                 await Page.RunAndWaitForResponseAsync(async () =>
                 {
                     await item.ClickAsync();
-                }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
+                }, response => MatchesTableQuery(response, requestUrl, expectedPageSize: pageSize));
+                await WaitForTableLoadedAsync();
                 return true;
             }
         }
@@ -222,7 +233,8 @@ internal class TableComponent
             await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await NextPageButton.ClickAsync();
-            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
+            }, response => MatchesTableQuery(response, requestUrl, minCurrentPage: 2));
+            await WaitForTableLoadedAsync();
             return true;
         }
         return false;
@@ -249,9 +261,66 @@ internal class TableComponent
             await Page.RunAndWaitForResponseAsync(async () =>
             {
                 await PreviousPageButton.ClickAsync();
-            }, response => response.Url.Contains($"{requestUrl}?") && response.Request.Method == "GET");
+            }, response => MatchesTableQuery(response, requestUrl, minCurrentPage: 1));
+            await WaitForTableLoadedAsync();
             return true;
         }
         return false;
+    }
+
+    private async Task WaitForTableLoadedAsync()
+    {
+        await Table.Locator(".mud-table-loading").WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Hidden,
+            Timeout = 5000
+        });
+    }
+
+    private static bool MatchesTableQuery(
+        IResponse response,
+        string requestUrl,
+        string filterParamName = null,
+        string expectedFilter = null,
+        string expectedPageSize = null,
+        int? expectedCurrentPage = null,
+        int? minCurrentPage = null)
+    {
+        if (response.Request.Method != "GET" ||
+            !response.Url.Contains($"{requestUrl}?", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var query = HttpUtility.ParseQueryString(new Uri(response.Url).Query);
+
+        if (expectedCurrentPage.HasValue &&
+            !string.Equals(query["currentPage"], expectedCurrentPage.Value.ToString(), StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (minCurrentPage.HasValue &&
+            (!int.TryParse(query["currentPage"], out var actualPage) || actualPage < minCurrentPage.Value))
+        {
+            return false;
+        }
+
+        if (expectedPageSize is not null &&
+            !string.Equals(query["pageSize"], expectedPageSize, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (filterParamName is not null && expectedFilter is not null)
+        {
+            var actualFilter = query[filterParamName] ?? string.Empty;
+            if (!string.Equals(actualFilter, expectedFilter, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -43,7 +43,23 @@ internal class DialogComponent
         Assert.That(await EnsureSuccessAsync(), Is.True, "Expected a success notification snackbar.");
     }
 
+    /// <summary>
+    /// Assert that an error snackbar containing the expected message is displayed and dismiss it.
+    /// </summary>
+    public async Task ExpectErrorContainingAsync(string expectedMessage)
+    {
+        var (isError, text) = await WaitForAndDismissSnackbarWithTextAsync(expectSuccess: false);
+        Assert.That(isError, Is.True, $"Expected an error notification snackbar, but got: '{text}'.");
+        Assert.That(text, Does.Contain(expectedMessage));
+    }
+
     private async Task<bool> WaitForAndDismissSnackbarAsync(bool expectSuccess)
+    {
+        var (matched, _) = await WaitForAndDismissSnackbarWithTextAsync(expectSuccess);
+        return matched;
+    }
+
+    private async Task<(bool Matched, string Text)> WaitForAndDismissSnackbarWithTextAsync(bool expectSuccess)
     {
         var snackbar = Page.Locator("div.mud-snackbar.mud-alert-filled-success, div.mud-snackbar.mud-alert-filled-error").First;
         await snackbar.WaitForAsync(new LocatorWaitForOptions
@@ -53,9 +69,11 @@ internal class DialogComponent
         });
 
         var classes = string.Empty;
+        var text = string.Empty;
         try
         {
             classes = await snackbar.GetAttributeAsync("class") ?? string.Empty;
+            text = (await snackbar.InnerTextAsync()).Trim();
         }
         catch (PlaywrightException)
         {
@@ -84,6 +102,6 @@ internal class DialogComponent
             Timeout = 5000
         });
 
-        return expectSuccess ? isSuccess : isError;
+        return (expectSuccess ? isSuccess : isError, text);
     }
 }

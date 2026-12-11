@@ -96,5 +96,22 @@ namespace Pixel.Identity.UI.Tests.ComponentModels
 
             return await _dialogComponent.EnsureSuccessAsync();           
         }
+
+        /// <summary>
+        /// Click Create button to submit the form and assert that an error snackbar containing the expected message appears
+        /// </summary>
+        public async Task SubmitAndExpectErrorContainingAsync(string expectedMessage)
+        {
+            await _page.RunAndWaitForResponseAsync(async () =>
+            {
+                var dialog = _page.Locator("div[role='dialog']");
+                await dialog.Locator("#btnAddUser").ClickAsync();
+            }, response =>
+            {
+                return response.Url.EndsWith("api/users") && response.Request.Method == "POST";
+            });
+
+            await _dialogComponent.ExpectErrorContainingAsync(expectedMessage);
+        }
     }
 }

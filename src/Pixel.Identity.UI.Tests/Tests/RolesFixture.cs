@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.ComponentModels;
@@ -24,7 +25,10 @@ namespace Pixel.Identity.UI.Tests
             "role-6", "role-7", "role-8", "role-9", "role-10", "role-11"
         ];
 
-        private readonly string _baseUrl;      
+        private readonly string _baseUrl;
+        private bool _paginationRolesSeeded;
+        private int _baselineRoleCount;
+        private const int CreatedAndSeededRoleCount = 11;
 
         public RolesFixture()
         {
@@ -39,12 +43,38 @@ namespace Pixel.Identity.UI.Tests
             await Page.GotoAsync(_baseUrl);
             await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
             await CleanupTestRolesAsync();
+            _baselineRoleCount = await GetRoleTotalCountAsync();
+        }
+
+        private async Task<int> GetRoleTotalCountAsync()
+        {
+            var api = await CreateAdminApiContextAsync(Page);
+            try
+            {
+                return await TestDataManager.GetTotalCountAsync(api, _baseUrl, "api/roles");
+            }
+            finally
+            {
+                await api.DisposeAsync();
+            }
         }
 
         [OneTimeTearDown]
         public async Task OneTimeTearDown()
         {
             await CleanupTestRolesAsync();
+        }
+
+        private async Task<bool> EnsurePaginationRolesSeededAsync()
+        {
+            if (_paginationRolesSeeded)
+            {
+                return false;
+            }
+
+            await SeedPaginationRolesAsync();
+            _paginationRolesSeeded = true;
+            return true;
         }
 
         private async Task SeedPaginationRolesAsync()
@@ -93,10 +123,11 @@ namespace Pixel.Identity.UI.Tests
         /// <returns></returns>
         [Test, Order(15)]
         public async Task Test_That_Can_Not_NavigateToNext_When_Only_Single_Page_Available()
-        {          
+        {
+            Assume.That(_baselineRoleCount, Is.LessThanOrEqualTo(10), "Store already has more than one page of roles.");
             var listRolesPage = new ListRolesPage(Page);
             await listRolesPage.GoToAsync();
-            await Expect(listRolesPage.Rows).ToHaveCountAsync(1);
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(_baselineRoleCount);
             await Expect(listRolesPage.NextPageButton).ToBeDisabledAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
@@ -130,11 +161,6 @@ namespace Pixel.Identity.UI.Tests
             await addRolesPage.GoToAsync();
             await addRolesPage.CreateRole(roleName);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
-
-            if (roleName == "role-2")
-            {
-                await SeedPaginationRolesAsync();
-            }
         }
         
         /// <summary>
@@ -152,7 +178,7 @@ namespace Pixel.Identity.UI.Tests
             await addRolesPage.GoToAsync();
             await Page.FillAsync("#inputRoleName", roleName);
             await Page.ClickAsync("#btnCreate");
-            Assert.That(await new DialogComponent(Page).EnsureErrorAsync(), Is.True);
+            await new DialogComponent(Page).ExpectErrorContainingAsync($"Role name '{roleName}' is already taken.");
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/new"));
         }
 
@@ -163,12 +189,14 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(40)]
         public async Task Test_That_Can_NavigateToNext_When_Multiple_Pages_Are_Available()
         {
+            var seeded = await EnsurePaginationRolesSeededAsync();
+            var expectedSecondPageCount = Math.Min(_baselineRoleCount + CreatedAndSeededRoleCount - 10, 10);
             var listRolesPage = new ListRolesPage(Page);
-            await listRolesPage.GoToAsync();
+            await listRolesPage.GoToAsync(forceReload: seeded);
             await Expect(listRolesPage.Rows).ToHaveCountAsync(10);
             await Expect(listRolesPage.NextPageButton).ToBeEnabledAsync();
             await listRolesPage.NavigateToNextAsync();
-            await Expect(listRolesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
         }
 
@@ -179,10 +207,12 @@ namespace Pixel.Identity.UI.Tests
         [Test, Order(45)]
         public async Task Test_That_Can_NavigateToPrevious_If_Not_On_First_Page()
         {
+            var seeded = await EnsurePaginationRolesSeededAsync();
+            var expectedSecondPageCount = Math.Min(_baselineRoleCount + CreatedAndSeededRoleCount - 10, 10);
             var listRolesPage = new ListRolesPage(Page);
-            await listRolesPage.GoToAsync();
+            await listRolesPage.GoToAsync(forceReload: seeded);
             await listRolesPage.NavigateToNextAsync();
-            await Expect(listRolesPage.Rows).ToHaveCountAsync(2);
+            await Expect(listRolesPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
             await Expect(listRolesPage.PreviousPageButton).ToBeEnabledAsync();
             await listRolesPage.NavigateToPreviousAsync();
             await Expect(listRolesPage.Rows).ToHaveCountAsync(10);
@@ -193,15 +223,16 @@ namespace Pixel.Identity.UI.Tests
         /// Verify that it is possible to change page size
         /// </summary>
         /// <param name="pageSize"></param>
-        /// <param name="expectedCount"></param>
         /// <returns></returns>
         [Order(50)]
-        [TestCase("20", 12)]
-        [TestCase("10", 10)]
-        public async Task Test_That_Can_ChangePageSize(string pageSize, int expectedCount)
+        [TestCase("20")]
+        [TestCase("10")]
+        public async Task Test_That_Can_ChangePageSize(string pageSize)
         {
+            var seeded = await EnsurePaginationRolesSeededAsync();
+            var expectedCount = Math.Min(_baselineRoleCount + CreatedAndSeededRoleCount, int.Parse(pageSize));
             var listRolesPage = new ListRolesPage(Page);
-            await listRolesPage.GoToAsync();        
+            await listRolesPage.GoToAsync(forceReload: seeded);        
             await listRolesPage.SetPageSizeAsync(pageSize);
             await Expect(listRolesPage.Rows).ToHaveCountAsync(expectedCount);
             await Expect(Page).ToHaveURLAsync(new Regex(".*/roles/list"));
@@ -223,8 +254,9 @@ namespace Pixel.Identity.UI.Tests
         [TestCase("role", "10", 10)]       
         public async Task Test_That_Can_Search_Roles(string searchFilter, string pageSize, int expectedRowCount)
         {
+            var seeded = await EnsurePaginationRolesSeededAsync();
             var listRolesPage = new ListRolesPage(Page);
-            await listRolesPage.GoToAsync();          
+            await listRolesPage.GoToAsync(forceReload: seeded);          
             await listRolesPage.SetPageSizeAsync(pageSize);
             await listRolesPage.SearchAsync(searchFilter);
             await Expect(listRolesPage.Rows).ToHaveCountAsync(expectedRowCount);

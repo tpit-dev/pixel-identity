@@ -18,6 +18,10 @@ internal class ApplicationPage
         Page = page;
     }
 
+    public ILocator ClientIdInput => Page.Locator("input#txtClientId");
+
+    public ILocator DisplayNameInput => Page.Locator("input#txtDisplayName");
+
     /// <summary>
     /// Set client id
     /// </summary>
@@ -251,10 +255,15 @@ internal class ApplicationPage
             {
                 var toggleButton = item.Locator("button");
                 var isPressed = await toggleButton.GetAttributeAsync("aria-pressed");
-                if (isPressed?.Equals("false") ?? false)
+                Assert.That(
+                    isPressed,
+                    Is.EqualTo("true").Or.EqualTo("false"),
+                    $"Permission '{permission}' had unexpected aria-pressed value '{isPressed}'.");
+                if (isPressed == "false")
                 {
                     await toggleButton.ClickAsync();
                 }
+                await Assertions.Expect(toggleButton).ToHaveAttributeAsync("aria-pressed", "true");
                 return;
             }
         }
@@ -282,10 +291,15 @@ internal class ApplicationPage
             {
                 var toggleButton = item.Locator("button");
                 var isPressed = await toggleButton.GetAttributeAsync("aria-pressed");
-                if (isPressed?.Equals("true") ?? false)
+                Assert.That(
+                    isPressed,
+                    Is.EqualTo("true").Or.EqualTo("false"),
+                    $"Permission '{permission}' had unexpected aria-pressed value '{isPressed}'.");
+                if (isPressed == "true")
                 {
                     await toggleButton.ClickAsync();
                 }
+                await Assertions.Expect(toggleButton).ToHaveAttributeAsync("aria-pressed", "false");
                 return;
             }
         }
@@ -359,5 +373,64 @@ internal class ApplicationPage
             }
         }
         Assert.That(removed, Is.True, $"Setting '{setting}' was not found.");
+    }
+
+    public async Task<List<string>> GetRedirectUrisAsync()
+    {
+        return await GetCollectionItemTextsAsync("div#redirectUriCollection");
+    }
+
+    public async Task<List<string>> GetPostLogoutRedirectUrisAsync()
+    {
+        return await GetCollectionItemTextsAsync("div#postLogoutRedirectUriCollection");
+    }
+
+    public async Task<List<string>> GetSettingsAsync()
+    {
+        return await GetCollectionItemTextsAsync("div#settingsPanel");
+    }
+
+    public async Task<bool> IsPermissionSelectedAsync(string permission)
+    {
+        var items = Page.Locator("#toggleItem");
+        await items.First.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 5000
+        });
+        var count = await items.CountAsync();
+        for (var i = 0; i < count; i++)
+        {
+            var item = items.Nth(i);
+            var text = await item.InnerTextAsync();
+            if (text.Trim().Equals(permission))
+            {
+                var isPressed = await item.Locator("button").GetAttributeAsync("aria-pressed");
+                if (isPressed is "true" or "false")
+                {
+                    return isPressed == "true";
+                }
+                Assert.Fail($"Permission '{permission}' had unexpected aria-pressed value '{isPressed}'.");
+            }
+        }
+        Assert.Fail($"Permission '{permission}' was not found on the application form.");
+        return false;
+    }
+
+    private async Task<List<string>> GetCollectionItemTextsAsync(string containerSelector)
+    {
+        await Page.Locator(containerSelector).WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 5000
+        });
+        var items = Page.Locator($"{containerSelector} div.mud-grid-item");
+        var count = await items.CountAsync();
+        var results = new List<string>(count);
+        for (var i = 0; i < count; i++)
+        {
+            results.Add((await items.Nth(i).InnerTextAsync()).Trim());
+        }
+        return results;
     }
 }

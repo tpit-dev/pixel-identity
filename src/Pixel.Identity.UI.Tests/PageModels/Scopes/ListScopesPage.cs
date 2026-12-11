@@ -20,11 +20,16 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
             return "api/scopes";
         }
 
+        protected override string GetFilterParameterName()
+        {
+            return "scopesFilter";
+        }
+
         /// <summary>
         /// Click on roles link to navigate to roles/list page if required   
         /// </summary>  
         /// <returns></returns>
-        public async Task GoToAsync()
+        public async Task GoToAsync(bool forceReload = false)
         {
             if (!Page.Url.EndsWith("scopes/list"))
             {
@@ -39,6 +44,10 @@ namespace Pixel.Identity.UI.Tests.PageModels.Scopes
                 {
                     Timeout = 5000
                 });
+            }
+            else if (forceReload)
+            {
+                await ReloadAsync();
             }
             else
             {
