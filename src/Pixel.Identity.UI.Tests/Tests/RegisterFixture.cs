@@ -9,13 +9,22 @@ using Pixel.Identity.UI.Tests.PageModels;
 
 namespace Pixel.Identity.UI.Tests;
 
-[TestFixture, Order(10), NonParallelizable]
+[TestFixture, Order(10)]
 internal class RegisterFixture : PageIsolationTest
 {
-    private static readonly User DuplicateRegistrationUser = new("duplicate_register_user@pixel.com", "tesT-useR-secreT-99");
+    private static readonly User[] RegistrationUsers =
+    [
+        new("reg_acct_1@pixel.com", "tesT-reG-secreT-1"),
+        new("reg_acct_2@pixel.com", "tesT-reG-secreT-2"),
+        new("reg_acct_3@pixel.com", "tesT-reG-secreT-3"),
+        new("reg_acct_4@pixel.com", "tesT-reG-secreT-4"),
+        new("reg_acct_5@pixel.com", "tesT-reG-secreT-5")
+    ];
+
+    private static readonly User DuplicateRegistrationUser = new("dup_reg_acct@pixel.com", "tesT-reG-secreT-99");
     private readonly string _baseUrl;
 
-    private static IEnumerable<User> GetRegistrationUsers() => UserCollection.GetAllUsers().Take(5);
+    private static IEnumerable<User> GetRegistrationUsers() => RegistrationUsers;
 
     public RegisterFixture()
     {

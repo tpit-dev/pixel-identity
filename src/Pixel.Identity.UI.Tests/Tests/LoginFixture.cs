@@ -1,5 +1,4 @@
 using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
 using NUnit.Framework;
 using Pixel.Identity.UI.Tests.Helpers;
 using Pixel.Identity.UI.Tests.NUnit;
@@ -11,16 +10,44 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(30)]
 internal class LoginFixture : PageIsolationTest
 {
-    private IConfiguration _configuration;
-    private string _baseUrl;
+    private static readonly User LoginTestUser = new("login_acct@pixel.com", "tesT-logiN-secreT-1");
+    private readonly string _baseUrl;
 
     /// <summary>
     /// constructor
     /// </summary>
     public LoginFixture()
     {
-        _configuration = ConfigurationFactory.Create();
-        _baseUrl = _configuration["BaseUrl"];
+        _baseUrl = ConfigurationFactory.Create()["BaseUrl"];
+    }
+
+    [OneTimeSetUp]
+    public async Task OneTimeSetup()
+    {
+        var api = await CreateAdminApiContextAsync();
+        try
+        {
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, [LoginTestUser.Email]);
+            await TestDataManager.SeedUsersAsync(api, _baseUrl, [LoginTestUser]);
+        }
+        finally
+        {
+            await api.DisposeAsync();
+        }
+    }
+
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
+    {
+        var api = await CreateAdminApiContextAsync();
+        try
+        {
+            await TestDataManager.DeleteUsersAsync(api, _baseUrl, [LoginTestUser.Email]);
+        }
+        finally
+        {
+            await api.DisposeAsync();
+        }
     }
 
     /// <summary>
@@ -46,7 +73,7 @@ internal class LoginFixture : PageIsolationTest
     {
         var loginPage = new LoginPage(Page);
         await loginPage.GoToAsync(_baseUrl);
-        await loginPage.LoginAsync(_configuration["UserEmail"], "unknown-secret", false);
+        await loginPage.LoginAsync(LoginTestUser.Email, "unknown-secret", false);
         await Expect(Page.Locator("#account>div.text-danger")).ToHaveTextAsync("Invalid login attempt.");
     }
 
@@ -59,7 +86,7 @@ internal class LoginFixture : PageIsolationTest
     {        
         var loginPage = new LoginPage(Page);      
         await loginPage.GoToAsync(_baseUrl);
-        await loginPage.LoginAsync(_configuration["UserEmail"], _configuration["UserSecret"], false);       
+        await loginPage.LoginAsync(LoginTestUser.Email, LoginTestUser.Password, false);       
         await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
     }
 }

@@ -86,8 +86,8 @@ internal static class ApplicationCollection
         Applications.Add(new Application
         {
             FromTemplate = "Authorization Code Flow",
-            ClientId = "application-01",
-            DisplayName = "Application One",
+            ClientId = "ui-app-01",
+            DisplayName = "UI App One",
             ApplicationType = "web",
             RedirectUris = new List<string> { "http://application-one/pauth/authentication/login-callback" },
             PostLogoutRedirectUris = new List<string> { "http://application-one/pauth/authentication/logout-callback" },
@@ -95,79 +95,35 @@ internal static class ApplicationCollection
         });
         Applications.Add(new Application
         {
-            FromTemplate = "Authorization Code Flow",
-            ClientId = "application-02",
-            DisplayName = "Application Two",
-            ApplicationType = "web",
-            RedirectUris = new List<string> { "http://application-two/pauth/authentication/login-callback" },
-            PostLogoutRedirectUris = new List<string> { "http://application-two/pauth/authentication/logout-callback" },
-            Settings = new Dictionary<string, string> { { "UserCode", "00:20:00" } }
-        });
-        Applications.Add(new Application
-        {
             FromTemplate = "Client Credentials Flow",
-            ClientId = "application-03",
-            DisplayName = "Application Three",
+            ClientId = "ui-app-03",
+            DisplayName = "UI App Three",
             ClientSecret = "application-secret-three",
             ApplicationType = "native",
 
         });
         Applications.Add(new Application
         {
-            FromTemplate = "Client Credentials Flow",
-            ClientId = "application-04",
-            DisplayName = "Application Four",
-            ClientSecret = "application-secret-four",
-            ApplicationType = "web",
-        });
-        Applications.Add(new Application
-        {
             FromTemplate = "Device Authorization Flow",
-            ClientId = "application-05",
-            DisplayName = "Application Five",
+            ClientId = "ui-app-05",
+            DisplayName = "UI App Five",
             ApplicationType = "web"
 
         });
         Applications.Add(new Application
         {
-            FromTemplate = "Device Authorization Flow",
-            ClientId = "application-06",
-            DisplayName = "Application Six",
-            ApplicationType = "web"
-        });
-        Applications.Add(new Application
-        {
             FromTemplate = "Introspection",
-            ClientId = "application-07",
-            DisplayName = "Application Seven",
+            ClientId = "ui-app-07",
+            DisplayName = "UI App Seven",
             ClientSecret = "application-secret-seven",
             ApplicationType = "web"
 
         });
         Applications.Add(new Application
         {
-            FromTemplate = "Introspection",
-            ClientId = "application-08",
-            DisplayName = "Application Eight",
-            ClientSecret = "application-secret-eight",
-            ApplicationType = "web"
-        });
-        Applications.Add(new Application
-        {
             FromTemplate = "None",
-            ClientId = "application-09",
-            DisplayName = "Application Nine",
-            ClientType = "public",
-            ApplicationType = "native",
-            ConsentType = "explicit",
-            Permissions = new List<string> { "device_authorization", "token", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code",
-                    "email", "profile", "roles"}
-        });
-        Applications.Add(new Application
-        {
-            FromTemplate = "None",
-            ClientId = "application-10",
-            DisplayName = "Application Ten",
+            ClientId = "ui-app-10",
+            DisplayName = "UI App Ten",
             ClientType = "public",
             ConsentType = "explicit",
             ApplicationType = "web",
@@ -179,9 +135,9 @@ internal static class ApplicationCollection
         Applications.Add(new Application
         {
             FromTemplate = "None",
-            ClientId = "application-11",
+            ClientId = "ui-app-11",
             ApplicationType = "web",
-            DisplayName = "Application Eleven",
+            DisplayName = "UI App Eleven",
             ClientType = "confidential",
             ConsentType = "explicit",
             ClientSecret = "application-secret-eleven",

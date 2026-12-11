@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using Pixel.Identity.UI.Tests.ComponentModels;
 
 namespace Pixel.Identity.UI.Tests.PageModels.Users;
@@ -34,27 +36,63 @@ internal class EditUserPage
     }
 
 
+    /// <summary>
     /// Assign a new role to user
     /// </summary>
     /// <param name="roleToAdd"></param>
     /// <returns></returns>
     public async Task<bool> TryAddRole(string roleToAdd)
     {
+        if (!await SelectAndSubmitRoleInDialogAsync(roleToAdd))
+        {
+            return false;
+        }
+
+        return await _dialogComponent.EnsureSuccessAsync();
+    }
+
+    /// <summary>
+    /// Attempt to assign an already-assigned role and assert that the dialog displays the expected error
+    /// </summary>
+    public async Task AddDuplicateRoleAndExpectErrorAsync(string roleToAdd, string expectedError)
+    {
+        var submitted = await SelectAndSubmitRoleInDialogAsync(roleToAdd);
+        Assert.That(submitted, Is.True, $"Role option '{roleToAdd}' was not found in the autocomplete list.");
+
+        var dialog = _page.Locator("div[role='dialog']");
+        await Assertions.Expect(dialog.Locator("div#errorMessage")).ToHaveTextAsync(expectedError);
+        await dialog.Locator(".mud-dialog-title button").ClickAsync();
+    }
+
+    private async Task<bool> SelectAndSubmitRoleInDialogAsync(string roleToAdd)
+    {
         await _page.Locator("button#btnAddRole").ClickAsync();
         var dialog = _page.Locator("div[role='dialog']");
         await dialog.Locator("input.mud-select-input").FillAsync(roleToAdd);
-        await _page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions
+        var matchingOption = _page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text")
+            .Filter(new LocatorFilterOptions
+            {
+                HasTextRegex = new Regex($"^\\s*{Regex.Escape(roleToAdd)}\\s*$")
+            })
+            .First;
+
+        try
         {
-            Timeout = 5000
-        });       
-        var exists = (await _page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
-        if (exists)
-        {
-            await _page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
-            await dialog.Locator("button#btnAddRole").ClickAsync();           
-            return await _dialogComponent.EnsureSuccessAsync();           
+            await matchingOption.WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 5000
+            });
         }
-        return false;
+        catch (TimeoutException)
+        {
+            await dialog.Locator(".mud-dialog-title button").ClickAsync();
+            return false;
+        }
+
+        await matchingOption.ClickAsync();
+        await dialog.Locator("button#btnAddRole").ClickAsync();
+        return true;
     }
 
     /// Remove assigned role from user

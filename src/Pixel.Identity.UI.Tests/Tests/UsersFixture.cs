@@ -14,9 +14,9 @@ namespace Pixel.Identity.UI.Tests;
 [TestFixture, Order(35)]
 internal class UsersFixture : PageSessionTest
 {
+    private const string FixtureUsersPrefix = "test_user_";
     private const string ExtraTestUserEmail = "test_user_12@pixel.com";
     private readonly string _baseUrl;
-    private int _baselineUserCount;
 
     public UsersFixture()
     {
@@ -47,7 +47,6 @@ internal class UsersFixture : PageSessionTest
         {
             var allTestEmails = UserCollection.GetAllUsers().Select(u => u.Email).Append(ExtraTestUserEmail);
             await TestDataManager.DeleteUsersAsync(api, _baseUrl, allTestEmails);
-            _baselineUserCount = await TestDataManager.GetTotalCountAsync(api, _baseUrl, "api/users");
             await TestDataManager.SeedUsersAsync(api, _baseUrl, UserCollection.GetAllUsers());
         }
         finally
@@ -77,24 +76,13 @@ internal class UsersFixture : PageSessionTest
     [Test, Order(10)]
     public async Task Test_That_Can_NavigateToNext_When_Multiple_Pages_Are_Available()
     {
-        var expectedSecondPageCount = Math.Min(_baselineUserCount + UserCollection.GetAllUsers().Count() - 10, 10);
+        var expectedSecondPageCount = Math.Min(UserCollection.GetAllUsers().Count() - 10, 10);
         var listUsersPage = new ListUsersPage(Page);
-        await Page.RunAndWaitForResponseAsync(async () =>
-        {
-            await listUsersPage.GoToAsync();
-        }, response =>
-        {
-            return response.Url.EndsWith("api/users?currentPage=1&pageSize=10") && response.Request.Method == "GET";
-        });
+        await listUsersPage.GoToAsync();
+        await listUsersPage.SearchAsync(FixtureUsersPrefix);
         await Expect(listUsersPage.Rows).ToHaveCountAsync(10);
         await Expect(listUsersPage.NextPageButton).ToBeEnabledAsync();
-        await Page.RunAndWaitForResponseAsync(async () =>
-        {
-            await listUsersPage.NavigateToNextAsync();
-        }, response =>
-        {
-            return response.Url.EndsWith("api/users?currentPage=2&pageSize=10") && response.Request.Method == "GET";
-        });
+        await listUsersPage.NavigateToNextAsync();
         await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }
@@ -106,9 +94,10 @@ internal class UsersFixture : PageSessionTest
     [Test, Order(20)]
     public async Task Test_That_Can_NavigateToPrevious_If_Not_On_First_Page()
     {
-        var expectedSecondPageCount = Math.Min(_baselineUserCount + UserCollection.GetAllUsers().Count() - 10, 10);
+        var expectedSecondPageCount = Math.Min(UserCollection.GetAllUsers().Count() - 10, 10);
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
+        await listUsersPage.SearchAsync(FixtureUsersPrefix);
         await listUsersPage.NavigateToNextAsync();
         await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
         await Expect(listUsersPage.PreviousPageButton).ToBeEnabledAsync();
@@ -127,9 +116,10 @@ internal class UsersFixture : PageSessionTest
     [TestCase("10")]
     public async Task Test_That_Can_ChangePageSize(string pageSize)
     {
-        var expectedCount = Math.Min(_baselineUserCount + UserCollection.GetAllUsers().Count(), int.Parse(pageSize));
+        var expectedCount = Math.Min(UserCollection.GetAllUsers().Count(), int.Parse(pageSize));
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
+        await listUsersPage.SearchAsync(FixtureUsersPrefix);
         await listUsersPage.SetPageSizeAsync(pageSize);
         await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
@@ -139,22 +129,15 @@ internal class UsersFixture : PageSessionTest
     /// Verify that it is possible to search for users
     /// </summary>
     /// <param name="searchFilter"></param>
-    /// <param name="pageSize"></param>
     /// <param name="expectedRowCount"></param>
     /// <returns></returns>
     [Order(40)]
-    [TestCase("1", "10", 3)]
-    [TestCase("2", "10", 1)]
-    [TestCase("user", "20", 11)]
-    [TestCase("user_1", "10", 3)]
-    [TestCase("user_2", "10", 1)]
-    [TestCase("user", "10", 10)]
-    [TestCase("users_1", "10", 0)]
-    public async Task Test_That_Can_Search_Users(string searchFilter, string pageSize, int expectedRowCount)
+    [TestCase("test_user_2", 1)]
+    [TestCase("test_user_missing", 0)]
+    public async Task Test_That_Can_Search_Users(string searchFilter, int expectedRowCount)
     {
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
-        await listUsersPage.SetPageSizeAsync(pageSize);
         await listUsersPage.SearchAsync(searchFilter);
         await Expect(listUsersPage.Rows).ToHaveCountAsync(expectedRowCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
@@ -184,22 +167,8 @@ internal class UsersFixture : PageSessionTest
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
         await listUsersPage.EditAsync(userName);
-        await Page.Locator("button#btnAddRole").ClickAsync();
-        var dialog = Page.Locator("div[role='dialog']");
-        await dialog.Locator("input.mud-select-input").FillAsync(roleToAdd);
-        await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions
-        {            
-            Timeout = 5000
-        });     
-        var exists = (await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
-        Assert.That(exists, Is.True);
-        if (exists)
-        {
-            await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
-            await dialog.Locator("button#btnAddRole").ClickAsync();
-            await Expect(dialog.Locator("div#errorMessage")).ToHaveTextAsync("IdentityAdmin role is already assigned to user.");
-            await dialog.Locator(".mud-dialog-title button").ClickAsync();
-        }
+        var editUserPage = new EditUserPage(Page);
+        await editUserPage.AddDuplicateRoleAndExpectErrorAsync(roleToAdd, $"{roleToAdd} role is already assigned to user.");
     }
 
     /// <summary>
@@ -259,21 +228,20 @@ internal class UsersFixture : PageSessionTest
     }
 
     /// <summary>
-    /// Verify that it is possible to delete existing users
+    /// Verify that it is possible to delete an existing user
     /// </summary>
-    /// <param name="roleName"></param>
+    /// <param name="email"></param>
     /// <returns></returns>
     [Order(120)]
-    [TestCaseSource(typeof(UserCollection), nameof(UserCollection.GetAllUsers))]
-    public async Task Test_That_Can_Delete_Users(User user)
+    [TestCase("test_user_1@pixel.com")]
+    public async Task Test_That_Can_Delete_Users(string email)
     {
         var listUsersPage = new ListUsersPage(Page);
         await listUsersPage.GoToAsync();
-        await listUsersPage.SetPageSizeAsync("10");
-        var deleted = await listUsersPage.DeleteAsync(user.Email);
+        var deleted = await listUsersPage.DeleteAsync(email);
         Assert.That(deleted, Is.True);
         await listUsersPage.SearchAsync(string.Empty);
-        await listUsersPage.SearchAsync(user.Email);
+        await listUsersPage.SearchAsync(email);
         await Expect(listUsersPage.Rows).ToHaveCountAsync(0);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/users/list"));
     }

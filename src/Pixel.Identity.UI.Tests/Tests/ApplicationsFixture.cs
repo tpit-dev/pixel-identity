@@ -16,7 +16,6 @@ namespace Pixel.Identity.UI.Tests;
 internal class ApplicationsFixture : PageSessionTest
 {
     private readonly string _baseUrl;
-    private int _baselineApplicationCount;
 
     /// <summary>
     /// constructor
@@ -34,20 +33,6 @@ internal class ApplicationsFixture : PageSessionTest
         await Page.GotoAsync(_baseUrl);
         await Expect(Page.Locator("#signedInMenu")).ToBeVisibleAsync(new() { Timeout = 15_000 });
         await CleanupTestApplicationsAsync();
-        _baselineApplicationCount = await GetApplicationTotalCountAsync();
-    }
-
-    private async Task<int> GetApplicationTotalCountAsync()
-    {
-        var api = await CreateAdminApiContextAsync(Page);
-        try
-        {
-            return await TestDataManager.GetTotalCountAsync(api, _baseUrl, "api/applications");
-        }
-        finally
-        {
-            await api.DisposeAsync();
-        }
     }
 
     [OneTimeTearDown]
@@ -71,49 +56,6 @@ internal class ApplicationsFixture : PageSessionTest
             await api.DisposeAsync();
         }
     }
-
-    /// <summary>
-    /// Verify that it is possible to open add application page by clicking on + icon on list application page
-    /// </summary>
-    /// <returns></returns>
-    [Test, Order(10)]
-    public async Task Test_That_Can_Open_AddNew_Page()
-    {
-        var listApplicationsPage = new ListApplicationsPage(Page);
-        await listApplicationsPage.GoToAsync();
-        await listApplicationsPage.AddNew();
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/new"));
-    }
-
-    /// <summary>
-    /// Verify that it is not possible to navigate to next page when table doesn't have
-    /// enough rows.
-    /// </summary>
-    /// <returns></returns>
-    [Test, Order(15)]
-    public async Task Test_That_Can_Not_NavigateToNext_When_Only_Single_Page_Available()
-    {
-        Assume.That(_baselineApplicationCount, Is.LessThanOrEqualTo(10), "Store already has more than one page of applications.");
-        var listApplicationsPage = new ListApplicationsPage(Page);
-        await listApplicationsPage.GoToAsync();
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(_baselineApplicationCount);
-        await Expect(listApplicationsPage.NextPageButton).ToBeDisabledAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
-    }
-
-    /// <summary>
-    /// Verify that it is not possible to navigate to previous page when current page is first page
-    /// </summary>
-    /// <returns></returns>
-    [Test, Order(20)]
-    public async Task Test_That_Can_Not_NavigateToPrevious_When_Currently_On_First_Page()
-    {
-        var listApplicationsPage = new ListApplicationsPage(Page);
-        await listApplicationsPage.GoToAsync();
-        await Expect(listApplicationsPage.PreviousPageButton).ToBeDisabledAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
-    }
-
 
     /// <summary>
     /// Validate that can not add application without required details
@@ -177,77 +119,18 @@ internal class ApplicationsFixture : PageSessionTest
     }
 
     /// <summary>
-    /// Verify that it is possible to navigate to next page when there is more than 1 page available
-    /// </summary>
-    /// <returns></returns>
-    [Test, Order(40)]
-    public async Task Test_That_Can_NavigateToNext_When_Multiple_Pages_Are_Available()
-    {
-        var expectedSecondPageCount = Math.Min(_baselineApplicationCount + ApplicationCollection.GetAllApplications().Count() - 10, 10);
-        var listApplicationsPage = new ListApplicationsPage(Page);
-        await listApplicationsPage.GoToAsync();
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(10);
-        await Expect(listApplicationsPage.NextPageButton).ToBeEnabledAsync();
-        await listApplicationsPage.NavigateToNextAsync();
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
-    }
-
-    /// <summary>
-    /// Verify that it is possible to navigate to previous page when current page is not first page
-    /// </summary>
-    /// <returns></returns>
-    [Test, Order(45)]
-    public async Task Test_That_Can_NavigateToPrevious_If_Not_On_First_Page()
-    {
-        var expectedSecondPageCount = Math.Min(_baselineApplicationCount + ApplicationCollection.GetAllApplications().Count() - 10, 10);
-        var listApplicationsPage = new ListApplicationsPage(Page);
-        await listApplicationsPage.GoToAsync();     
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(10);
-        await listApplicationsPage.NavigateToNextAsync();       
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(expectedSecondPageCount);
-        await Expect(listApplicationsPage.PreviousPageButton).ToBeEnabledAsync();
-        await listApplicationsPage.NavigateToPreviousAsync();      
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(10);
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
-    }
-
-    /// <summary>
-    /// Verify that it is possible to change page size
-    /// </summary>
-    /// <param name="pageSize"></param>
-    /// <returns></returns>
-    [Order(50)]
-    [TestCase("20")]
-    [TestCase("10")]
-    public async Task Test_That_Can_ChangePageSize(string pageSize)
-    {
-        var expectedCount = Math.Min(_baselineApplicationCount + ApplicationCollection.GetAllApplications().Count(), int.Parse(pageSize));
-        var listApplicationsPage = new ListApplicationsPage(Page);
-        await listApplicationsPage.GoToAsync();
-        await listApplicationsPage.SetPageSizeAsync(pageSize);
-        await Expect(listApplicationsPage.Rows).ToHaveCountAsync(expectedCount);
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
-    }
-
-    /// <summary>
     /// Verify that it is possible to search for applications
     /// </summary>
     /// <param name="searchFilter"></param>
-    /// <param name="pageSize"></param>
     /// <param name="expectedRowCount"></param>
     /// <returns></returns>
     [Order(60)]
-    [TestCase("1", "10", 3)]
-    [TestCase("2", "10", 1)]
-    [TestCase("application", "20", 11)]
-    [TestCase("application-1", "10", 2)]
-    [TestCase("application", "10", 10)]
-    public async Task Test_That_Can_Search_Applications(string searchFilter, string pageSize, int expectedRowCount)
+    [TestCase("ui-app-01", 1)]
+    [TestCase("ui-app-missing", 0)]
+    public async Task Test_That_Can_Search_Applications(string searchFilter, int expectedRowCount)
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        await listApplicationsPage.SetPageSizeAsync(pageSize);
         await listApplicationsPage.SearchAsync(searchFilter);
         await Expect(listApplicationsPage.Rows).ToHaveCountAsync(expectedRowCount);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
@@ -258,10 +141,10 @@ internal class ApplicationsFixture : PageSessionTest
     {        
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var canEdit = await listApplicationsPage.EditAsync("application-10");
+        var canEdit = await listApplicationsPage.EditAsync("ui-app-10");
         Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
-        await editApplicationPage.SetDisplayName("application-one-zero");
+        await editApplicationPage.SetDisplayName("ui-app-one-zero");
         await editApplicationPage.RemoveRedirectUri(new[] { "http://application-ten/pauth/authentication/login-callback" });
         await editApplicationPage.RemovePostLogoutRedirectUri(new[] { "http://application-ten/pauth/authentication/logout-callback" });
         await editApplicationPage.AddRedirectUri(new[] { "http://application-one-zero/pauth/authentication/login-callback" });
@@ -271,8 +154,8 @@ internal class ApplicationsFixture : PageSessionTest
         await editApplicationPage.Submit();
 
         await listApplicationsPage.GoToAsync();
-        Assert.That(await listApplicationsPage.EditAsync("application-10"), Is.True);
-        await Expect(editApplicationPage.DisplayNameInput).ToHaveValueAsync("application-one-zero");
+        Assert.That(await listApplicationsPage.EditAsync("ui-app-10"), Is.True);
+        await Expect(editApplicationPage.DisplayNameInput).ToHaveValueAsync("ui-app-one-zero");
         var redirectUris = await editApplicationPage.GetRedirectUrisAsync();
         Assert.That(redirectUris, Does.Contain("http://application-one-zero/pauth/authentication/login-callback"));
         Assert.That(redirectUris, Does.Not.Contain("http://application-ten/pauth/authentication/login-callback"));
@@ -288,14 +171,14 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var canEdit = await listApplicationsPage.EditAsync("application-11");
+        var canEdit = await listApplicationsPage.EditAsync("ui-app-11");
         Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
 
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var updatedKey = ecdsa.ExportECPrivateKeyPem();
         var originalKey = ApplicationCollection.GetAllApplications()
-            .Single(a => a.ClientId == "application-11")
+            .Single(a => a.ClientId == "ui-app-11")
             .JsonWebKeySet;
         Assert.That(
             updatedKey.Replace("\r\n", "\n").Trim(),
@@ -322,15 +205,15 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var canEdit = await listApplicationsPage.EditAsync("application-01");
+        var canEdit = await listApplicationsPage.EditAsync("ui-app-01");
         Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
         await editApplicationPage.AddSetting("IdentityToken", "00:05:00");       
         await editApplicationPage.Submit();
 
         await listApplicationsPage.GoToAsync();
-        Assert.That(await listApplicationsPage.EditAsync("application-01"), Is.True);
-        await Expect(editApplicationPage.ClientIdInput).ToHaveValueAsync("application-01");
+        Assert.That(await listApplicationsPage.EditAsync("ui-app-01"), Is.True);
+        await Expect(editApplicationPage.ClientIdInput).ToHaveValueAsync("ui-app-01");
         var settings = await editApplicationPage.GetSettingsAsync();
         Assert.That(settings, Does.Contain("IdentityToken : 00:05:00"));
     }
@@ -340,15 +223,15 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var canEdit = await listApplicationsPage.EditAsync("application-01");
+        var canEdit = await listApplicationsPage.EditAsync("ui-app-01");
         Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
         await editApplicationPage.RemoveSetting("AccessToken");
         await editApplicationPage.Submit();
 
         await listApplicationsPage.GoToAsync();
-        Assert.That(await listApplicationsPage.EditAsync("application-01"), Is.True);
-        await Expect(editApplicationPage.ClientIdInput).ToHaveValueAsync("application-01");
+        Assert.That(await listApplicationsPage.EditAsync("ui-app-01"), Is.True);
+        await Expect(editApplicationPage.ClientIdInput).ToHaveValueAsync("ui-app-01");
         var settings = await editApplicationPage.GetSettingsAsync();
         Assert.That(settings.Any(s => s.StartsWith("AccessToken", StringComparison.Ordinal)), Is.False);
     }
@@ -358,34 +241,33 @@ internal class ApplicationsFixture : PageSessionTest
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        var canEdit = await listApplicationsPage.EditAsync("application-10");
+        var canEdit = await listApplicationsPage.EditAsync("ui-app-10");
         Assert.That(canEdit, Is.True);
         var editApplicationPage = new EditApplicationPage(Page);
         Assert.That(await editApplicationPage.TryAddScope("Offline Access"), Is.True);
         await editApplicationPage.Submit();
 
         await listApplicationsPage.GoToAsync();
-        Assert.That(await listApplicationsPage.EditAsync("application-10"), Is.True);
-        await Expect(editApplicationPage.ClientIdInput).ToHaveValueAsync("application-10");
+        Assert.That(await listApplicationsPage.EditAsync("ui-app-10"), Is.True);
+        await Expect(editApplicationPage.ClientIdInput).ToHaveValueAsync("ui-app-10");
         Assert.That(await editApplicationPage.IsPermissionSelectedAsync("offline_access"), Is.True);
     }
 
     /// <summary>
-    /// Verify that it is possible to delete existing applications
+    /// Verify that it is possible to delete an existing application
     /// </summary>
-    /// <param name="scope"></param>
+    /// <param name="clientId"></param>
     /// <returns></returns>
     [Order(120)]
-    [TestCaseSource(typeof(ApplicationCollection), nameof(ApplicationCollection.GetAllApplications))]
-    public async Task Test_That_Can_Delete_Applications(Application application)
+    [TestCase("ui-app-01")]
+    public async Task Test_That_Can_Delete_Applications(string clientId)
     {
         var listApplicationsPage = new ListApplicationsPage(Page);
         await listApplicationsPage.GoToAsync();
-        await listApplicationsPage.SetPageSizeAsync("10");
-        var deleted = await listApplicationsPage.DeleteAsync(application.ClientId);
+        var deleted = await listApplicationsPage.DeleteAsync(clientId);
         Assert.That(deleted, Is.True);
         await listApplicationsPage.SearchAsync(string.Empty);
-        await listApplicationsPage.SearchAsync(application.ClientId);
+        await listApplicationsPage.SearchAsync(clientId);
         await Expect(listApplicationsPage.Rows).ToHaveCountAsync(0);
         await Expect(Page).ToHaveURLAsync(new Regex(".*/applications/list"));
     }

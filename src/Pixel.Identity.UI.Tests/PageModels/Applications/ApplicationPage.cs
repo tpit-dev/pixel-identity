@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
 using NUnit.Framework;
@@ -210,6 +212,7 @@ internal class ApplicationPage
         }
     }
 
+    /// <summary>
     /// Add specified scope to list of scope permissions
     /// </summary>
     /// <param name="scope"></param>
@@ -219,19 +222,30 @@ internal class ApplicationPage
         await Page.Locator("button#btnAddScope").ClickAsync();
         var dialog = Page.Locator("div[role='dialog']");
         await dialog.Locator("input.mud-select-input").FillAsync(scope);
-        await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").WaitForAsync(new LocatorWaitForOptions
+        var matchingOption = Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text")
+            .Filter(new LocatorFilterOptions
+            {
+                HasTextRegex = new Regex($"^\\s*{Regex.Escape(scope)}\\s*$")
+            })
+            .First;
+
+        try
         {
-             State = WaitForSelectorState.Visible,
-             Timeout = 5000
-        });
-        var exists = (await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").CountAsync()) == 1;
-        if (exists)
-        {
-            await Page.Locator("div.mud-popover-provider div.mud-list div.mud-list-item-text").ClickAsync();
-            await dialog.Locator("button#btnAddScope").ClickAsync();
-            return true;
+            await matchingOption.WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 5000
+            });
         }
-        return false;
+        catch (TimeoutException)
+        {
+            await dialog.Locator(".mud-dialog-title button").ClickAsync();
+            return false;
+        }
+
+        await matchingOption.ClickAsync();
+        await dialog.Locator("button#btnAddScope").ClickAsync();
+        return true;
     }
 
     /// <summary>
