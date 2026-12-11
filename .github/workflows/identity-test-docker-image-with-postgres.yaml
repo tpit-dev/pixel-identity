@@ -6,9 +6,6 @@ jobs:
   
   test-with-postgres-db: 
    runs-on: ubuntu-latest
-   strategy:
-      matrix:
-        dotnet-version: [ '8.0.x' ]
 
    services:
      postgres:
@@ -38,16 +35,18 @@ jobs:
          --name pixel_identity_provider pixel-identity:local 
      - name: Print container details
        run: docker container ls     
-     - name: Setup dotnet ${{ matrix.dotnet-version }}
-       uses: actions/setup-dotnet@v2
+     - name: Setup dotnet
+       uses: actions/setup-dotnet@v6
        with:
-        dotnet-version: ${{ matrix.dotnet-version }}    
+        global-json-file: global.json
      - name: Build test project     
        run: dotnet build src/Pixel.Identity.UI.Tests/Pixel.Identity.UI.Tests.csproj
      - name: print container logs
        run: docker logs pixel_identity_provider
      - name: Install browsers
-       run: pwsh src/Pixel.Identity.UI.Tests/bin/Debug/net8.0/playwright.ps1 install
+       run: |
+         tfm=$(dotnet msbuild src/Pixel.Identity.UI.Tests/Pixel.Identity.UI.Tests.csproj -getProperty:TargetFramework)
+         pwsh "src/Pixel.Identity.UI.Tests/bin/Debug/${tfm}/playwright.ps1" install
      - name:  Execute tests
        run: dotnet test  --logger "trx;" src/Pixel.Identity.UI.Tests/Pixel.Identity.UI.Tests.csproj
      - name: Upload test results
